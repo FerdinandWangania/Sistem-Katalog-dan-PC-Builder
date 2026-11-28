@@ -7,6 +7,7 @@ import { Shell } from '../components/Layout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
+import { Modal } from '../components/Modal.jsx';
 
 const EXPIRY_MS = 24 * 3600e3;
 
@@ -62,6 +63,7 @@ function PesananInner() {
   const [q, setQ] = useState('');
   const [chip, setChip] = useState('semua');
   const [busyId, setBusyId] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
 
   const refresh = async () => {
     try {
@@ -100,6 +102,7 @@ function PesananInner() {
       toast.error(e.message || 'Gagal membatalkan.');
     } finally {
       setBusyId(null);
+      setCancelTarget(null);
     }
   };
 
@@ -202,7 +205,7 @@ function PesananInner() {
                     </span>
                     <span className="ml-auto flex gap-2">
                       {st === 'pending' && (
-                        <button className={btnClasses('secondary', 'sm')} disabled={busyId === o._id} onClick={() => cancel(o)}>
+                        <button className={btnClasses('secondary', 'sm')} disabled={busyId === o._id} onClick={() => setCancelTarget(o)}>
                           Batalkan
                         </button>
                       )}
@@ -228,6 +231,30 @@ function PesananInner() {
           <CircleAlert className="w-4 h-4" /> Riwayat transaksi kosong — mulai dari keranjang.
         </p>
       )}
+
+      <Modal
+        open={!!cancelTarget}
+        title="Batalkan pesanan?"
+        onClose={() => setCancelTarget(null)}
+        footer={[
+          <button key="no" className={btnClasses('secondary', 'sm')} onClick={() => setCancelTarget(null)}>
+            Tidak
+          </button>,
+          <button
+            key="yes"
+            className={btnClasses('primary', 'sm')}
+            disabled={!!busyId}
+            onClick={() => cancelTarget && cancel(cancelTarget)}
+          >
+            {busyId ? 'Membatalkan…' : 'Ya, batalkan'}
+          </button>,
+        ]}
+      >
+        <p className="m-0 text-[0.9rem] text-secondary">
+          Pesanan <strong className="text-ink">{cancelTarget?.order_number}</strong> akan dibatalkan dan stok
+          dikembalikan. Tindakan ini tidak bisa diurungkan.
+        </p>
+      </Modal>
     </div>
   );
 }
