@@ -137,6 +137,62 @@ class BuilderQtyTest extends TestCase
             ->assertJsonPath('data.grand_total', 7_000_000);
     }
 
+    public function test_unknown_gpu_tdp_is_a_hard_error(): void
+    {
+        $noTdpGpu = $this->makeProduct('GPU', ['length' => 240]);
+
+        $payload = $this->payload();
+        $payload['gpu_id'] = (string) $noTdpGpu->_id;
+
+        $response = $this->postJson('/api/builder/validate', $payload);
+
+        $response->assertOk()
+            ->assertJsonPath('data.is_compatible', false)
+            ->assertJsonPath('data.power_analysis.unknown_tdp', ['gpu']);
+
+        $this->assertStringContainsString(
+            'TDP VGA',
+            implode(' ', $response->json('data.errors')),
+        );
+    }
+
+    public function test_unknown_cpu_tdp_is_a_hard_error(): void
+    {
+        $noTdpCpu = $this->makeProduct('CPU', ['socket' => 'AM5']);
+
+        $payload = $this->payload();
+        $payload['cpu_id'] = (string) $noTdpCpu->_id;
+
+        $response = $this->postJson('/api/builder/validate', $payload);
+
+        $response->assertOk()
+            ->assertJsonPath('data.is_compatible', false);
+
+        $this->assertStringContainsString(
+            'TDP CPU',
+            implode(' ', $response->json('data.errors')),
+        );
+    }
+
+    public function test_unknown_tdp_can_be_forced_with_ignore_flag(): void
+    {
+        $noTdpGpu = $this->makeProduct('GPU', ['length' => 240]);
+
+        $payload = $this->payload();
+        $payload['gpu_id'] = (string) $noTdpGpu->_id;
+        $payload['ignore_psu_warning'] = true;
+
+        $response = $this->postJson('/api/builder/validate', $payload);
+
+        $response->assertOk()
+            ->assertJsonPath('data.is_compatible', true);
+
+        $this->assertStringContainsString(
+            'TDP VGA',
+            implode(' ', $response->json('data.warnings')),
+        );
+    }
+
     /**
      * @param  array<string, int>  $quantities
      * @return array<string, mixed>
