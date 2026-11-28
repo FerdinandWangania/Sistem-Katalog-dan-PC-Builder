@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Product;
+use App\Support\PcSpecs;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -32,11 +33,24 @@ class ProductSeeder extends Seeder
         $products = $payload['products'] ?? [];
         $now = Carbon::now();
         $total = 0;
+        $enriched = 0;
 
         foreach (array_chunk($products, 200) as $chunk) {
             $rows = [];
 
             foreach ($chunk as $product) {
+                // Opsi 2 (#36): lengkapi TDP (gpu/cpu) & max_gpu (case) model populer.
+                // Tidak pernah menimpa specs yang sudah ada di dataset.
+                $specs = PcSpecs::enrich(
+                    (string) ($product['category'] ?? ''),
+                    (string) ($product['name'] ?? ''),
+                    $product['specs'] ?? [],
+                );
+
+                if (($specs['tdp'] ?? null) !== null || ($specs['max_gpu_length'] ?? null) !== null) {
+                    $enriched++;
+                }
+
                 $rows[] = [
                     'category' => $product['category'],
                     'brand' => $product['brand'],
@@ -50,7 +64,7 @@ class ProductSeeder extends Seeder
                     'badge' => null,
                     'rating' => 0.0,
                     'review_count' => 0,
-                    'specs' => $product['specs'],
+                    'specs' => $specs,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];
@@ -61,5 +75,6 @@ class ProductSeeder extends Seeder
         }
 
         $this->command->info('✓ '.$total.' produk berhasil di-seed dari dataset BLESSING.');
+        $this->command->info('✓ '.$enriched.' produk diperkaya TDP/max_gpu dari pc_specs.json.');
     }
 }
