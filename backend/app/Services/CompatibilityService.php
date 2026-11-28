@@ -285,13 +285,37 @@ class CompatibilityService
         // ---------------------------------------------------------------
         // RULE-03: daya PSU (error, bisa di-bypass dengan ignore_psu_warning)
         // ---------------------------------------------------------------
-        $cpuTdp = (int) round(SpecNormalizer::number($cpuSpecs['tdp'] ?? null) ?? 0);
-        $gpuTdp = (int) round(SpecNormalizer::number($gpuSpecs['tdp'] ?? null) ?? 0);
+        $cpuTdpRaw = $cpu ? SpecNormalizer::number($cpuSpecs['tdp'] ?? null) : null;
+        $gpuTdpRaw = $gpu ? SpecNormalizer::number($gpuSpecs['tdp'] ?? null) : null;
+        $cpuTdp = (int) round($cpuTdpRaw ?? 0);
+        $gpuTdp = (int) round($gpuTdpRaw ?? 0);
         $ramWatt = $ram ? self::RAM_WATT * $qtyFor($ram->_id) : 0;
         $storageWatt = $ssd ? self::STORAGE_WATT * $qtyFor($ssd->_id) : 0;
         $baseLoad = self::BASE_SYSTEM_LOAD_W;
         $totalWatt = $cpuTdp + $gpuTdp + $ramWatt + $storageWatt + $baseLoad;
         $recommendedW = (int) ceil($totalWatt * self::PSU_SAFETY_MARGIN);
+
+        // Opsi C (ketat): TDP yang tidak tercantum = error, sebab kecukupan
+        // daya tidak bisa diverifikasi. Bisa dipaksa lanjut via ignore_psu_warning.
+        $unknownTdp = [];
+        if ($cpu && $cpuTdpRaw === null) {
+            $unknownTdp[] = 'cpu';
+            $message = "TDP CPU {$cpu->name} tidak tercantum di data, kecukupan daya PSU tidak dapat diverifikasi.";
+            if ($ignorePsuWarning) {
+                $pushWarning($message.' (dipaksa lanjut oleh pengguna)', 'RULE-03', 'cpu');
+            } else {
+                $pushError($message, 'RULE-03', 'cpu');
+            }
+        }
+        if ($gpu && $gpuTdpRaw === null) {
+            $unknownTdp[] = 'gpu';
+            $message = "TDP VGA {$gpu->name} tidak tercantum di data, kecukupan daya PSU tidak dapat diverifikasi.";
+            if ($ignorePsuWarning) {
+                $pushWarning($message.' (dipaksa lanjut oleh pengguna)', 'RULE-03', 'gpu');
+            } else {
+                $pushError($message, 'RULE-03', 'gpu');
+            }
+        }
 
         $selectedPsuWatt = 0;
         $psuStatus = 'unknown';
@@ -362,6 +386,7 @@ class CompatibilityService
                 'selected_psu_watt' => $selectedPsuWatt,
                 'is_psu_sufficient' => $isPsuSufficient,
                 'psu_status' => $psuStatus,
+                'unknown_tdp' => $unknownTdp,
             ],
             'components' => $components,
             'extras' => $extras,
