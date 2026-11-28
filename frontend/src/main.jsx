@@ -1,0 +1,49 @@
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import './index.css';
+import Placeholder from './routes/Placeholder.jsx';
+import UiPreview from './routes/UiPreview.jsx';
+import Home from './routes/Home.jsx';
+import Katalog from './routes/Katalog.jsx';
+import DetailProduk from './routes/DetailProduk.jsx';
+import Builder from './routes/Builder.jsx';
+import Keranjang from './routes/Keranjang.jsx';
+import Checkout from './routes/Checkout.jsx';
+import Pesanan from './routes/Pesanan.jsx';
+import PesananDetail from './routes/PesananDetail.jsx';
+
+const page = (title) => <Placeholder title={title} />;
+
+const router = createBrowserRouter([
+  { path: '/', element: <Home /> },
+  { path: '/katalog', element: <Katalog /> },
+  { path: '/produk/:id', element: <DetailProduk /> },
+  { path: '/builder', element: <Builder /> },
+  { path: '/keranjang', element: <Keranjang /> },
+  { path: '/checkout', element: <Checkout /> },
+  { path: '/login', element: page('Login') },
+  { path: '/pesanan', element: <Pesanan /> },
+  { path: '/pesanan/:id', element: <PesananDetail /> },
+  { path: '/paket', element: page('Paket Rakitan') },
+  { path: '/paket/:id', element: page('Detail Paket') },
+  { path: '/promo', element: page('Semua Promo') },
+  { path: '/promo/:id', element: page('Detail Promo') },
+  { path: '/login-admin', element: page('Login Admin') },
+  { path: '/admin', element: page('Dashboard Admin') },
+  { path: '/admin/produk', element: page('Admin Produk') },
+  { path: '/admin/paket', element: page('Admin Paket') },
+  { path: '/admin/pesanan', element: page('Admin Pesanan') },
+  { path: '/admin/pelanggan', element: page('Admin Pelanggan') },
+  { path: '/admin/promo', element: page('Admin Promo') },
+  { path: '/admin/keuangan', element: page('Keuangan') },
+  { path: '/admin/akun', element: page('Manajemen Akun') },
+  { path: '/ui-preview', element: <UiPreview /> },
+  { path: '*', element: page('404 Tidak Ditemukan') },
+]);
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <RouterProvider router={router} />
+  </React.StrictMode>,
+);
