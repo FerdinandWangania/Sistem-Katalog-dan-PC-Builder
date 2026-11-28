@@ -20,6 +20,7 @@ import { Shell } from '../components/Layout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
+import { Modal } from '../components/Modal.jsx';
 
 const EXPIRY_HOURS = 24;
 // Backend tak menyimpan expired_at (job kedaluwarsa P2 belum ada):
@@ -127,6 +128,7 @@ function PesananDetailInner() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [payFailed, setPayFailed] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const refresh = async () => {
     try {
@@ -181,6 +183,7 @@ function PesananDetailInner() {
       toast.error(e.message || 'Gagal membatalkan.');
     } finally {
       setBusy(false);
+      setConfirmCancel(false);
     }
   };
 
@@ -361,7 +364,7 @@ function PesananDetailInner() {
                     {busy ? 'Memproses…' : payFailed ? 'Bayar Ulang (Order Sama)' : 'Bayar Sekarang (Simulasi)'}
                   </button>
                   {!expired && (
-                  <button className={btnClasses('secondary', null)} disabled={busy} onClick={cancel}>
+                  <button className={btnClasses('secondary', null)} disabled={busy} onClick={() => setConfirmCancel(true)}>
                     Batalkan Pesanan
                   </button>
                   )}
@@ -407,6 +410,25 @@ function PesananDetailInner() {
           </div>
         </>
       )}
+
+      <Modal
+        open={confirmCancel}
+        title="Batalkan pesanan?"
+        onClose={() => setConfirmCancel(false)}
+        footer={[
+          <button key="no" className={btnClasses('secondary', 'sm')} onClick={() => setConfirmCancel(false)}>
+            Tidak
+          </button>,
+          <button key="yes" className={btnClasses('primary', 'sm')} disabled={busy} onClick={cancel}>
+            {busy ? 'Membatalkan…' : 'Ya, batalkan'}
+          </button>,
+        ]}
+      >
+        <p className="m-0 text-[0.9rem] text-secondary">
+          Pesanan <strong className="text-ink">{order?.order_number}</strong> akan dibatalkan dan stok dikembalikan.
+          Tindakan ini tidak bisa diurungkan.
+        </p>
+      </Modal>
     </div>
   );
 }
