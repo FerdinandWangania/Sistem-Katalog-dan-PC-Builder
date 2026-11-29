@@ -190,13 +190,23 @@ export default function AdminPaket() {
   };
 
   const quickToggle = async (pkg) => {
+    if (!editable) return;
+
+    const id = packageId(pkg);
     const next = pkg.is_active === false;
+
+    // Optimistic: switch langsung berubah tanpa memuat ulang tabel.
+    setRows((current) =>
+      (current || []).map((row) => (packageId(row) === id ? { ...row, is_active: next } : row)),
+    );
     setNotice(null);
+
     try {
-      await updatePackage(packageId(pkg), { is_active: next });
-      setNotice(`Paket "${pkg.name}" ${next ? 'diaktifkan' : 'dinonaktifkan'}.`);
-      await load();
+      await updatePackage(id, { is_active: next });
     } catch (err) {
+      setRows((current) =>
+        (current || []).map((row) => (packageId(row) === id ? pkg : row)),
+      );
       if (handleAuthError(err)) return;
       setNotice(err.message || 'Gagal mengubah status paket.');
     }
