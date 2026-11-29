@@ -15,6 +15,14 @@ function PackageCard({ pkg }) {
 
   return (
     <article className="flex flex-col rounded-3xl border border-border bg-surface p-4">
+      {pkg.image && (
+        <img
+          src={pkg.image}
+          alt=""
+          className="mb-3 aspect-[16/9] w-full rounded-2xl border border-border object-cover"
+          loading="lazy"
+        />
+      )}
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="m-0 text-[0.72rem] font-bold tracking-[0.06em] text-muted">PAKET RAKITAN</p>

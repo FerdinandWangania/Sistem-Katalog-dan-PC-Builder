@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Boxes,
+  Eye,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -12,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { ImageDropzone } from '@/components/admin/ImageDropzone';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -164,7 +166,7 @@ export default function AdminPaket() {
   const previewStock = stockOf(selected);
 
   const openCreate = () => {
-    setForm({ mode: 'create', id: null, name: '', tag: 'gaming', products: [] });
+    setForm({ mode: 'create', id: null, name: '', tag: 'gaming', image: '', is_active: true, products: [] });
     setFormError(null);
     setFieldErrors({});
     setPickerQuery('');
@@ -177,12 +179,27 @@ export default function AdminPaket() {
       id: packageId(pkg),
       name: pkg.name || '',
       tag: pkg.tag || 'gaming',
+      image: pkg.image || '',
+      is_active: pkg.is_active !== false,
       products: packageProducts(pkg),
     });
     setFormError(null);
     setFieldErrors({});
     setPickerQuery('');
     setPickerCategory('');
+  };
+
+  const quickToggle = async (pkg) => {
+    const next = pkg.is_active === false;
+    setNotice(null);
+    try {
+      await updatePackage(packageId(pkg), { is_active: next });
+      setNotice(`Paket "${pkg.name}" ${next ? 'diaktifkan' : 'dinonaktifkan'}.`);
+      await load();
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      setNotice(err.message || 'Gagal mengubah status paket.');
+    }
   };
 
   const addProduct = (product) => {
@@ -217,6 +234,8 @@ export default function AdminPaket() {
     const payload = {
       name: form.name.trim(),
       tag: form.tag || null,
+      image: form.image || null,
+      is_active: !!form.is_active,
       product_ids: form.products.map((product) => product._id || product.id),
     };
 
@@ -304,6 +323,7 @@ export default function AdminPaket() {
                   <TableHead>Komponen</TableHead>
                   <TableHead className="text-end">Total</TableHead>
                   <TableHead className="text-end">Stok</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="w-[60px] text-end">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -311,13 +331,13 @@ export default function AdminPaket() {
                 {loading &&
                   Array.from({ length: 4 }).map((_, i) => (
                     <TableRow key={`skeleton-${i}`}>
-                      <TableCell colSpan={5}><Skeleton className="h-6 w-full" /></TableCell>
+                      <TableCell colSpan={6}><Skeleton className="h-6 w-full" /></TableCell>
                     </TableRow>
                   ))}
 
                 {!loading && rows?.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5}>
+                    <TableCell colSpan={6}>
                       <div className="flex flex-col items-center gap-2 py-10 text-center">
                         <Boxes className="size-8 text-muted" />
                         <p className="m-0 font-semibold text-ink">Belum ada paket</p>
@@ -334,13 +354,27 @@ export default function AdminPaket() {
                     return (
                       <TableRow key={packageId(pkg)}>
                         <TableCell>
-                          <div className="flex flex-col">
-                            <span className="font-semibold text-ink">{pkg.name}</span>
-                            {pkg.tag && (
-                              <span className="mt-1">
-                                <Badge variant="secondary">{TAG_LABEL[pkg.tag] || pkg.tag}</Badge>
+                          <div className="flex items-center gap-3">
+                            {pkg.image ? (
+                              <img
+                                src={pkg.image}
+                                alt=""
+                                className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-subtle text-[0.55rem] font-bold text-muted">
+                                N/A
                               </span>
                             )}
+                            <div className="flex flex-col">
+                              <span className="font-semibold text-ink">{pkg.name}</span>
+                              {pkg.tag && (
+                                <span className="mt-1">
+                                  <Badge variant="secondary">{TAG_LABEL[pkg.tag] || pkg.tag}</Badge>
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </TableCell>
                         <TableCell className="text-secondary">
@@ -357,6 +391,11 @@ export default function AdminPaket() {
                             {stock}
                           </Badge>
                         </TableCell>
+                        <TableCell>
+                          <Badge variant={pkg.is_active === false ? 'secondary' : 'success'}>
+                            {pkg.is_active === false ? 'Nonaktif' : 'Aktif'}
+                          </Badge>
+                        </TableCell>
                         <TableCell className="text-end">
                           <DropdownMenu>
                             <DropdownMenuTrigger
@@ -370,6 +409,12 @@ export default function AdminPaket() {
                               {editable && (
                                 <DropdownMenuItem onClick={() => openEdit(pkg)}>
                                   <Pencil className="size-4" /> Ubah
+                                </DropdownMenuItem>
+                              )}
+                              {editable && (
+                                <DropdownMenuItem onClick={() => quickToggle(pkg)}>
+                                  <Eye className="size-4" />
+                                  {pkg.is_active === false ? 'Aktifkan' : 'Nonaktifkan'}
                                 </DropdownMenuItem>
                               )}
                               {editable && <DropdownMenuSeparator />}
@@ -443,6 +488,41 @@ export default function AdminPaket() {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-[1fr_240px]">
+                <div className="grid gap-1.5">
+                  <Label>Foto Paket</Label>
+                  <ImageDropzone
+                    value={form?.image ? [form.image] : []}
+                    onChange={(urls) => setForm((current) => (current ? { ...current, image: urls[0] || '' } : current))}
+                    max={1}
+                    maxSizeMb={5}
+                    disabled={saving}
+                    onUnauthorized={() => {
+                      logoutAdmin();
+                      navigate('/login-admin', { replace: true });
+                    }}
+                  />
+                  <p className="m-0 text-[0.72rem] text-muted">
+                    Maksimal 1 foto, 5 MB. Dipakai di kartu paket pembeli.
+                  </p>
+                </div>
+
+                <div className="grid content-start gap-1.5">
+                  <Label>Status Tampil</Label>
+                  <Button
+                    type="button"
+                    variant={form?.is_active ? 'primary' : 'secondary'}
+                    className="justify-center"
+                    onClick={() => setForm((current) => (current ? { ...current, is_active: !current.is_active } : current))}
+                  >
+                    {form?.is_active ? 'Aktif di Home' : 'Nonaktif'}
+                  </Button>
+                  <p className="m-0 text-[0.72rem] text-muted">
+                    Nonaktif menyembunyikan paket dari Home dan halaman paket pembeli.
+                  </p>
                 </div>
               </div>
 

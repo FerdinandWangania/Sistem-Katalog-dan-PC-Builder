@@ -136,6 +136,13 @@ export default function PaketDetail() {
         <div className="grid items-start gap-4 lg:grid-cols-[1fr_340px]">
           <div className="grid gap-4">
             <section className="rounded-3xl border border-border bg-surface px-6 py-5 max-md:px-4">
+              {pkg.image && (
+                <img
+                  src={pkg.image}
+                  alt=""
+                  className="mb-4 max-h-[320px] w-full rounded-2xl border border-border object-cover"
+                />
+              )}
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="m-0 text-[0.72rem] font-bold tracking-[0.06em] text-muted">PAKET RAKITAN</p>

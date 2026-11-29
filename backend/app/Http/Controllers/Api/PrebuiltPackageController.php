@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\TokenAuth;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\PackageItem;
@@ -10,6 +11,7 @@ use App\Models\PrebuiltPackage;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use MongoDB\BSON\ObjectId;
 
 class PrebuiltPackageController extends Controller
@@ -18,14 +20,20 @@ class PrebuiltPackageController extends Controller
      * List semua paket PC rakitan preset beserta komponennya.
      * GET /api/packages
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $packages = PrebuiltPackage::with('items.product')->get();
+        $query = PrebuiltPackage::with('items.product');
+
+        if (! $this->isAdminRequest($request)) {
+            $query->where('is_active', '!=', false);
+        }
+
+        $packages = $query->orderBy('created_at', 'desc')->get();
 
         return response()->json([
             'status' => 'success',
-            'count'  => $packages->count(),
-            'data'   => $packages,
+            'count' => $packages->count(),
+            'data' => $packages,
         ]);
     }
 
@@ -37,16 +45,16 @@ class PrebuiltPackageController extends Controller
     {
         $package = PrebuiltPackage::with('items.product')->find($id);
 
-        if (!$package) {
+        if (! $package) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Paket PC tidak ditemukan',
             ], 404);
         }
 
         return response()->json([
             'status' => 'success',
-            'data'   => $package,
+            'data' => $package,
         ]);
     }
 
@@ -59,9 +67,9 @@ class PrebuiltPackageController extends Controller
     {
         $package = PrebuiltPackage::with('items.product')->find($id);
 
-        if (!$package) {
+        if (! $package) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Paket PC tidak ditemukan',
             ], 404);
         }
@@ -69,7 +77,7 @@ class PrebuiltPackageController extends Controller
         $products = $package->items->map(fn ($i) => $i->product)->filter();
         if ($products->isEmpty()) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Paket ini belum memiliki komponen',
             ], 422);
         }
@@ -77,7 +85,7 @@ class PrebuiltPackageController extends Controller
         foreach ($products as $product) {
             if ($product->stock < 1) {
                 return response()->json([
-                    'status'  => 'error',
+                    'status' => 'error',
                     'message' => "Stok {$product->name} habis.",
                 ], 422);
             }
@@ -90,15 +98,15 @@ class PrebuiltPackageController extends Controller
             ? Cart::firstOrCreate(['user_id' => $userId], ['total_price' => 0])
             : Cart::firstOrCreate(['session_id' => $sessionId], ['total_price' => 0]);
 
-        $buildId = (string) new ObjectId();
+        $buildId = (string) new ObjectId;
         $total = 0.0;
         foreach ($products as $product) {
             CartItem::create([
-                'cart_id'        => $cart->_id,
-                'product_id'     => $product->_id,
-                'source_type'    => 'package',
-                'build_id'       => $buildId,
-                'qty'            => 1,
+                'cart_id' => $cart->_id,
+                'product_id' => $product->_id,
+                'source_type' => 'package',
+                'build_id' => $buildId,
+                'qty' => 1,
                 'price_snapshot' => $product->effective_price,
             ]);
             $total += $product->effective_price;
@@ -107,11 +115,11 @@ class PrebuiltPackageController extends Controller
         $cart->recalculateTotal();
 
         return response()->json([
-            'status'  => 'success',
+            'status' => 'success',
             'message' => "Paket {$package->name} masuk keranjang!",
-            'data'    => [
-                'build_id'    => $buildId,
-                'cart_id'     => $cart->_id,
+            'data' => [
+                'build_id' => $buildId,
+                'cart_id' => $cart->_id,
                 'total_build' => $total,
                 'items_count' => $products->count(),
             ],
@@ -125,8 +133,10 @@ class PrebuiltPackageController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name'        => 'required|string|max:255',
-            'tag'         => 'nullable|string|max:50',
+            'name' => 'required|string|max:255',
+            'tag' => 'nullable|string|max:50',
+            'image' => ['sometimes', 'nullable', 'string', 'max:2048'],
+            'is_active' => ['sometimes', 'boolean'],
             'product_ids' => 'required|array|min:1',
             'product_ids.*' => 'required|string',
         ]);
@@ -134,14 +144,16 @@ class PrebuiltPackageController extends Controller
         $products = $this->resolveProducts($validated['product_ids']);
         if ($products === null) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Salah satu product_id tidak ditemukan',
             ], 422);
         }
 
         $package = PrebuiltPackage::create([
-            'name'        => $validated['name'],
-            'tag'         => $validated['tag'] ?? null,
+            'name' => $validated['name'],
+            'tag' => $validated['tag'] ?? null,
+            'image' => $validated['image'] ?? null,
+            'is_active' => $validated['is_active'] ?? true,
             'total_price' => $products->sum(fn ($p) => $p->effective_price),
         ]);
 
@@ -150,9 +162,9 @@ class PrebuiltPackageController extends Controller
         }
 
         return response()->json([
-            'status'  => 'success',
+            'status' => 'success',
             'message' => 'Paket berhasil dibuat',
-            'data'    => $package->load('items.product'),
+            'data' => $package->load('items.product'),
         ], 201);
     }
 
@@ -163,13 +175,15 @@ class PrebuiltPackageController extends Controller
     public function update(Request $request, string $id): JsonResponse
     {
         $package = PrebuiltPackage::find($id);
-        if (!$package) {
+        if (! $package) {
             return response()->json(['status' => 'error', 'message' => 'Paket PC tidak ditemukan'], 404);
         }
 
         $validated = $request->validate([
-            'name'        => 'sometimes|string|max:255',
-            'tag'         => 'nullable|string|max:50',
+            'name' => 'sometimes|string|max:255',
+            'tag' => 'nullable|string|max:50',
+            'image' => ['sometimes', 'nullable', 'string', 'max:2048'],
+            'is_active' => ['sometimes', 'boolean'],
             'product_ids' => 'sometimes|array|min:1',
             'product_ids.*' => 'required|string',
         ]);
@@ -180,11 +194,17 @@ class PrebuiltPackageController extends Controller
         if (array_key_exists('tag', $validated)) {
             $package->tag = $validated['tag'];
         }
+        if (array_key_exists('image', $validated)) {
+            $package->image = $validated['image'];
+        }
+        if (array_key_exists('is_active', $validated)) {
+            $package->is_active = (bool) $validated['is_active'];
+        }
         if (array_key_exists('product_ids', $validated)) {
             $products = $this->resolveProducts($validated['product_ids']);
             if ($products === null) {
                 return response()->json([
-                    'status'  => 'error',
+                    'status' => 'error',
                     'message' => 'Salah satu product_id tidak ditemukan',
                 ], 422);
             }
@@ -197,9 +217,9 @@ class PrebuiltPackageController extends Controller
         $package->save();
 
         return response()->json([
-            'status'  => 'success',
+            'status' => 'success',
             'message' => 'Paket berhasil diperbarui',
-            'data'    => $package->load('items.product'),
+            'data' => $package->load('items.product'),
         ]);
     }
 
@@ -210,7 +230,7 @@ class PrebuiltPackageController extends Controller
     public function destroy(string $id): JsonResponse
     {
         $package = PrebuiltPackage::find($id);
-        if (!$package) {
+        if (! $package) {
             return response()->json(['status' => 'error', 'message' => 'Paket PC tidak ditemukan'], 404);
         }
 
@@ -220,15 +240,22 @@ class PrebuiltPackageController extends Controller
         return response()->json(['status' => 'success', 'message' => 'Paket berhasil dihapus']);
     }
 
+    private function isAdminRequest(Request $request): bool
+    {
+        $user = TokenAuth::userFromHeader($request);
+
+        return $user !== null && in_array($user->role, ['admin', 'superadmin', 'keuangan'], true);
+    }
+
     /**
-     * @return \Illuminate\Support\Collection|null
+     * @return Collection|null
      */
     private function resolveProducts(array $ids)
     {
         $products = collect();
         foreach (array_unique($ids) as $pid) {
             $product = Product::find($pid);
-            if (!$product) {
+            if (! $product) {
                 return null;
             }
             $products->push($product);
