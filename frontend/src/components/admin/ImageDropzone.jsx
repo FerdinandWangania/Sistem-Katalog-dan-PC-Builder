@@ -11,6 +11,7 @@ export function ImageDropzone({
   max = 4,
   maxSizeMb = 5,
   disabled = false,
+  onUnauthorized,
 }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
@@ -52,7 +53,12 @@ export function ImageDropzone({
       }
       onChange([...value, ...urls].slice(0, max));
     } catch (err) {
-      setError(err.message || 'Gagal mengunggah foto.');
+      if (err.status === 401) {
+        setError('Sesi admin kedaluwarsa. Silakan login ulang.');
+        onUnauthorized?.();
+      } else {
+        setError(err.message || 'Gagal mengunggah foto.');
+      }
     } finally {
       setBusy(false);
     }

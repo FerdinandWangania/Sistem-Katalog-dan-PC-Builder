@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Copy,
@@ -37,6 +38,7 @@ import {
   listBrands,
   listCategories,
   listProducts,
+  logoutAdmin,
   updateProduct,
 } from '@/lib/admin.js';
 import { normalizeSpecs, templateFor } from '@/lib/productSpecs.js';
@@ -88,6 +90,14 @@ function specsToCustom(specs, template) {
 
 export default function AdminProduk() {
   const editable = canEdit();
+  const navigate = useNavigate();
+
+  const handleAuthError = (err) => {
+    if (err?.status !== 401) return false;
+    logoutAdmin();
+    navigate('/login-admin', { replace: true });
+    return true;
+  };
 
   const [rows, setRows] = useState(null);
   const [meta, setMeta] = useState(null);
@@ -133,6 +143,7 @@ export default function AdminProduk() {
       setRows(res.data || []);
       setMeta(res.meta || null);
     } catch (err) {
+      if (handleAuthError(err)) return;
       setLoadError(err);
       setRows([]);
     } finally {
@@ -317,6 +328,7 @@ export default function AdminProduk() {
       setForm(null);
       await load();
     } catch (err) {
+      if (handleAuthError(err)) return;
       if (err.fields) setFieldErrors(err.fields);
       setFormError(err.payload?.message || err.message || 'Gagal menyimpan produk.');
     } finally {
@@ -334,6 +346,7 @@ export default function AdminProduk() {
       setToDelete(null);
       await load();
     } catch (err) {
+      if (handleAuthError(err)) return;
       setDeleteError(err.message || 'Gagal menghapus produk.');
     } finally {
       setDeleting(false);
@@ -728,6 +741,10 @@ export default function AdminProduk() {
                   max={4}
                   maxSizeMb={5}
                   disabled={saving}
+                  onUnauthorized={() => {
+                    logoutAdmin();
+                    navigate('/login-admin', { replace: true });
+                  }}
                 />
                 <p className="m-0 text-[0.72rem] text-muted">
                   Foto pertama dipakai sebagai gambar utama di katalog dan detail produk.
