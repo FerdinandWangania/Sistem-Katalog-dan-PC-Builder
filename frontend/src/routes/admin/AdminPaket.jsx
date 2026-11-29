@@ -96,6 +96,51 @@ function quantitiesOfItems(pkg) {
   return map;
 }
 
+function normalizeCategory(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_')
+    .replace(/[^a-z0-9_]/g, '');
+}
+
+// Sama dengan batas qty PC Builder (slot wajar + stok).
+const SLOT_MAX_BY_CATEGORY = {
+  cpu: 1,
+  motherboard: 1,
+  ram: 4,
+  case: 1,
+  ssd: 4,
+  harddisk: 4,
+  gpu: 2,
+  psu: 1,
+  case_fan: 6,
+  thermal_paste: 3,
+  operating_system: 1,
+  sound_card: 2,
+  network_card: 2,
+  capture_card: 2,
+  mouse: 2,
+  mousepad: 2,
+  keyboard: 2,
+  monitor: 4,
+};
+
+function maxQtyFor(product, products = []) {
+  const category = normalizeCategory(product?.category);
+  let max = SLOT_MAX_BY_CATEGORY[category] ?? 1;
+
+  if (category === 'ram') {
+    const board = products.find((item) => normalizeCategory(item?.category) === 'motherboard');
+    const formFactor = String(board?.specs?.form_factor || '').toUpperCase().replace(/[^A-Z]/g, '');
+    if (formFactor === 'ITX' || formFactor === 'MINIITX') max = Math.min(max, 2);
+  }
+
+  const stock = Number(product?.stock);
+  if (Number.isFinite(stock) && stock > 0) max = Math.min(max, stock);
+
+  return Math.max(1, max);
+}
+
 export default function AdminPaket() {
   const editable = canEdit();
   const navigate = useNavigate();
@@ -185,8 +230,15 @@ export default function AdminPaket() {
 
   const selected = form?.products || [];
   const selectedIds = useMemo(() => new Set(selected.map((product) => product._id || product.id)), [selected]);
-  const previewTotal = totalOf(selected, form?.quantities || {});
-  const previewStock = stockOf(selected, form?.quantities || {});
+  const previewQuantities = Object.fromEntries(
+    selected.map((product) => {
+      const id = product._id || product.id;
+      const raw = Math.max(1, Number(form?.quantities?.[id]) || 1);
+      return [id, Math.min(raw, maxQtyFor(product, selected))];
+    }),
+  );
+  const previewTotal = totalOf(selected, previewQuantities);
+  const previewStock = stockOf(selected, previewQuantities);
 
   const openCreate = () => {
     setForm({
@@ -277,13 +329,14 @@ export default function AdminPaket() {
 
   const qtyFor = (product) => {
     const id = product._id || product.id;
-    return Math.max(1, Number(form?.quantities?.[id]) || 1);
+    const qty = Math.max(1, Number(form?.quantities?.[id]) || 1);
+    return Math.min(qty, maxQtyFor(product, selected));
   };
 
   const setQty = (product, next) => {
     const id = product._id || product.id;
-    const stock = Number(product.stock) || 1;
-    const value = Math.min(Math.max(1, next), Math.max(1, stock));
+    const maxQty = maxQtyFor(product, selected);
+    const value = Math.min(Math.max(1, next), maxQty);
 
     setForm((current) =>
       current ? { ...current, quantities: { ...(current.quantities || {}), [id]: value } } : current,
@@ -327,7 +380,8 @@ export default function AdminPaket() {
       quantities: Object.fromEntries(
         form.products.map((product) => {
           const id = product._id || product.id;
-          return [id, Math.max(1, Number(form.quantities?.[id]) || 1)];
+          const raw = Math.max(1, Number(form.quantities?.[id]) || 1);
+          return [id, Math.min(raw, maxQtyFor(product, form.products))];
         }),
       ),
       product_ids: form.products.map((product) => product._id || product.id),
@@ -642,7 +696,7 @@ export default function AdminPaket() {
                       {selected.map((product) => {
                         const id = product._id || product.id;
                         const qty = qtyFor(product);
-                        const stock = Math.max(1, Number(product.stock) || 1);
+                        const maxQty = maxQtyFor(product, selected);
                         const highlighted = (form?.highlights || []).includes(id);
                         const highlightLimitReached = (form?.highlights || []).length >= 3;
 
@@ -667,7 +721,7 @@ export default function AdminPaket() {
                               <div className="min-w-0 flex-1">
                                 <span className="block truncate text-[0.85rem] font-semibold text-ink">{product.name}</span>
                                 <span className="text-[0.72rem] text-secondary">
-                                  {String(product.category || '').replace(/_/g, ' ')} · stok {product.stock}
+                                  {String(product.category || '').replace(/_/g, ' ')} · stok {product.stock} · maks {maxQty}
                                 </span>
                               </div>
                             </div>
@@ -694,7 +748,7 @@ export default function AdminPaket() {
                                 variant="outline"
                                 size="icon-xs"
                                 onClick={() => setQty(product, qty + 1)}
-                                disabled={qty >= stock}
+                                disabled={qty >= maxQty}
                                 aria-label={`Tambah jumlah ${product.name}`}
                               >
                                 <Plus className="size-3" />
