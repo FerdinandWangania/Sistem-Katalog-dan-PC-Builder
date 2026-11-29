@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Boxes,
-  Eye,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -29,6 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
@@ -235,9 +235,12 @@ export default function AdminPaket() {
       name: form.name.trim(),
       tag: form.tag || null,
       image: form.image || null,
-      is_active: !!form.is_active,
       product_ids: form.products.map((product) => product._id || product.id),
     };
+
+    if (form.mode === 'create') {
+      payload.is_active = form.is_active !== false;
+    }
 
     setSaving(true);
     setFieldErrors({});
@@ -392,9 +395,17 @@ export default function AdminPaket() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={pkg.is_active === false ? 'secondary' : 'success'}>
-                            {pkg.is_active === false ? 'Nonaktif' : 'Aktif'}
-                          </Badge>
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={pkg.is_active !== false}
+                              onCheckedChange={() => quickToggle(pkg)}
+                              disabled={!editable}
+                              aria-label={`${pkg.is_active === false ? 'Aktifkan' : 'Nonaktifkan'} ${pkg.name}`}
+                            />
+                            <span className="text-[0.78rem] text-secondary">
+                              {pkg.is_active === false ? 'Nonaktif' : 'Aktif'}
+                            </span>
+                          </div>
                         </TableCell>
                         <TableCell className="text-end">
                           <DropdownMenu>
@@ -409,12 +420,6 @@ export default function AdminPaket() {
                               {editable && (
                                 <DropdownMenuItem onClick={() => openEdit(pkg)}>
                                   <Pencil className="size-4" /> Ubah
-                                </DropdownMenuItem>
-                              )}
-                              {editable && (
-                                <DropdownMenuItem onClick={() => quickToggle(pkg)}>
-                                  <Eye className="size-4" />
-                                  {pkg.is_active === false ? 'Aktifkan' : 'Nonaktifkan'}
                                 </DropdownMenuItem>
                               )}
                               {editable && <DropdownMenuSeparator />}
@@ -491,39 +496,22 @@ export default function AdminPaket() {
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-[1fr_240px]">
-                <div className="grid gap-1.5">
-                  <Label>Foto Paket</Label>
-                  <ImageDropzone
-                    value={form?.image ? [form.image] : []}
-                    onChange={(urls) => setForm((current) => (current ? { ...current, image: urls[0] || '' } : current))}
-                    max={1}
-                    maxSizeMb={5}
-                    disabled={saving}
-                    onUnauthorized={() => {
-                      logoutAdmin();
-                      navigate('/login-admin', { replace: true });
-                    }}
-                  />
-                  <p className="m-0 text-[0.72rem] text-muted">
-                    Maksimal 1 foto, 5 MB. Dipakai di kartu paket pembeli.
-                  </p>
-                </div>
-
-                <div className="grid content-start gap-1.5">
-                  <Label>Status Tampil</Label>
-                  <Button
-                    type="button"
-                    variant={form?.is_active ? 'primary' : 'secondary'}
-                    className="justify-center"
-                    onClick={() => setForm((current) => (current ? { ...current, is_active: !current.is_active } : current))}
-                  >
-                    {form?.is_active ? 'Aktif di Home' : 'Nonaktif'}
-                  </Button>
-                  <p className="m-0 text-[0.72rem] text-muted">
-                    Nonaktif menyembunyikan paket dari Home dan halaman paket pembeli.
-                  </p>
-                </div>
+              <div className="grid gap-1.5">
+                <Label>Foto Paket</Label>
+                <ImageDropzone
+                  value={form?.image ? [form.image] : []}
+                  onChange={(urls) => setForm((current) => (current ? { ...current, image: urls[0] || '' } : current))}
+                  max={1}
+                  maxSizeMb={5}
+                  disabled={saving}
+                  onUnauthorized={() => {
+                    logoutAdmin();
+                    navigate('/login-admin', { replace: true });
+                  }}
+                />
+                <p className="m-0 text-[0.72rem] text-muted">
+                  Maksimal 1 foto, 5 MB. Dipakai di kartu paket pembeli.
+                </p>
               </div>
 
               <Separator />
