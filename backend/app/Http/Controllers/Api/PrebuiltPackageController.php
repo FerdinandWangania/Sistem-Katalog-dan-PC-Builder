@@ -24,7 +24,12 @@ class PrebuiltPackageController extends Controller
     {
         $query = PrebuiltPackage::with('items.product');
 
-        if (! $this->isAdminRequest($request)) {
+        // Daftar publik selalu hanya paket aktif. Admin dapat meminta semua
+        // lewat ?include_inactive=1; token saja tidak cukup agar halaman toko
+        // yang terbuka di sesi admin tetap menampilkan data publik.
+        $includeInactive = $request->boolean('include_inactive') && $this->isAdminRequest($request);
+
+        if (! $includeInactive) {
             $query->where('is_active', '!=', false);
         }
 

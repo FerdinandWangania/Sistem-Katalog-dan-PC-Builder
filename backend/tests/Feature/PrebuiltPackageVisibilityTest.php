@@ -72,7 +72,18 @@ class PrebuiltPackageVisibilityTest extends TestCase
             ->assertJsonPath('data.0.name', 'Paket Aktif');
     }
 
-    public function test_admin_list_includes_inactive_packages(): void
+    public function test_admin_list_includes_inactive_only_when_requested(): void
+    {
+        $this->makePackage('Paket Aktif', true);
+        $this->makePackage('Paket Nonaktif', false);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->adminToken)
+            ->getJson('/api/packages?include_inactive=1')
+            ->assertStatus(200)
+            ->assertJsonCount(2, 'data');
+    }
+
+    public function test_admin_token_without_flag_still_gets_public_list(): void
     {
         $this->makePackage('Paket Aktif', true);
         $this->makePackage('Paket Nonaktif', false);
@@ -80,7 +91,8 @@ class PrebuiltPackageVisibilityTest extends TestCase
         $this->withHeader('Authorization', 'Bearer '.$this->adminToken)
             ->getJson('/api/packages')
             ->assertStatus(200)
-            ->assertJsonCount(2, 'data');
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Paket Aktif');
     }
 
     public function test_toggle_active_hides_package_from_public(): void

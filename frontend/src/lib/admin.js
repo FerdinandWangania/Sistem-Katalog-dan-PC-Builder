@@ -76,7 +76,7 @@ export function listBrands(q) {
 }
 
 export function listPackages() {
-  return api.get('/packages');
+  return api.get('/packages', { query: { include_inactive: 1 } });
 }
 
 export function createPackage(payload) {
