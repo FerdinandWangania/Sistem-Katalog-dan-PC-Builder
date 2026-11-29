@@ -601,8 +601,15 @@ function BuilderInner() {
   }, [editBuildId, editLoaded, toast]);
 
   // Prefill dari paket rakitan: /builder?package=<id>.
+  // Dijalankan sekali per packageId; `toast` tidak dipakai sebagai dependency
+  // karena identitasnya berubah tiap render (menyebabkan toast berulang).
+  const packageLoadedRef = useRef(null);
+
   useEffect(() => {
     if (!packageId || editBuildId) return;
+    if (packageLoadedRef.current === packageId) return;
+    packageLoadedRef.current = packageId;
+
     let alive = true;
     (async () => {
       try {
@@ -629,13 +636,17 @@ function BuilderInner() {
         if (cpu?.specs?.socket) setSocketFilter(cpu.specs.socket);
         toast.success('Paket "' + pkg.name + '" dimuat ke Builder.');
       } catch (err) {
-        if (alive) toast.error(err.message || 'Gagal memuat paket.');
+        if (alive) {
+          packageLoadedRef.current = null;
+          toast.error(err.message || 'Gagal memuat paket.');
+        }
       }
     })();
     return () => {
       alive = false;
     };
-  }, [packageId, editBuildId, toast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [packageId, editBuildId]);
 
   // Persistensi lokal agar bolak-balik ke detail produk tidak menghilangkan rakitan.
   useEffect(() => {
