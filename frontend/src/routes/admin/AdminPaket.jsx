@@ -336,7 +336,7 @@ export default function AdminPaket() {
                   <TableHead>Komponen</TableHead>
                   <TableHead className="text-end">Total</TableHead>
                   <TableHead className="text-end">Stok</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead className="w-[140px]">Status</TableHead>
                   <TableHead className="w-[60px] text-end">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -404,7 +404,7 @@ export default function AdminPaket() {
                             {stock}
                           </Badge>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="w-[140px]">
                           <div className="flex items-center gap-2">
                             <Switch
                               checked={pkg.is_active !== false}
@@ -412,7 +412,7 @@ export default function AdminPaket() {
                               disabled={!editable}
                               aria-label={`${pkg.is_active === false ? 'Aktifkan' : 'Nonaktifkan'} ${pkg.name}`}
                             />
-                            <span className="text-[0.78rem] text-secondary">
+                            <span className="w-[64px] text-[0.78rem] text-secondary">
                               {pkg.is_active === false ? 'Nonaktif' : 'Aktif'}
                             </span>
                           </div>
