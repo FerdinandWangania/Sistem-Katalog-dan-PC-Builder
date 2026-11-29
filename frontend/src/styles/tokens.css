@@ -77,4 +77,22 @@
 
   /* Monochrome icons (use currentColor in components) */
   --color-icon: #000000;
+
+  /* --- shadcn/ui aliases (components in src/components/ui) ---
+     Setiap alias menunjuk ke token BuildWise di atas; tidak ada warna baru. */
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-ink);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-ink);
+  --color-popover: var(--color-surface);
+  --color-popover-foreground: var(--color-ink);
+  --color-muted: var(--color-subtle);
+  --color-muted-foreground: var(--color-secondary);
+  --color-primary-foreground: var(--color-surface);
+  --color-secondary-foreground: var(--color-ink);
+  --color-destructive: var(--color-danger);
+  --color-destructive-foreground: var(--color-surface);
+  --color-input: var(--color-border);
+  --color-ring: var(--color-primary);
+  --color-accent-foreground: var(--color-ink);
 }

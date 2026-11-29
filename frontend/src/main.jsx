@@ -12,6 +12,8 @@ import Keranjang from './routes/Keranjang.jsx';
 import Checkout from './routes/Checkout.jsx';
 import Pesanan from './routes/Pesanan.jsx';
 import PesananDetail from './routes/PesananDetail.jsx';
+import LoginAdmin from './routes/LoginAdmin.jsx';
+import AdminProduk from './routes/admin/AdminProduk.jsx';
 
 const page = (title) => <Placeholder title={title} />;
 
@@ -29,9 +31,9 @@ const router = createBrowserRouter([
   { path: '/paket/:id', element: page('Detail Paket') },
   { path: '/promo', element: page('Semua Promo') },
   { path: '/promo/:id', element: page('Detail Promo') },
-  { path: '/login-admin', element: page('Login Admin') },
+  { path: '/login-admin', element: <LoginAdmin /> },
   { path: '/admin', element: page('Dashboard Admin') },
-  { path: '/admin/produk', element: page('Admin Produk') },
+  { path: '/admin/produk', element: <AdminProduk /> },
   { path: '/admin/paket', element: page('Admin Paket') },
   { path: '/admin/pesanan', element: page('Admin Pesanan') },
   { path: '/admin/pelanggan', element: page('Admin Pelanggan') },

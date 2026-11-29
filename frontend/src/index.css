@@ -5,6 +5,8 @@
 @import '@fontsource/plus-jakarta-sans/800.css';
 @import './styles/tokens.css';
 
+@custom-variant dark (&:is(.dark *));
+
 body {
   margin: 0;
   background: var(--color-bg);
@@ -18,3 +20,4 @@ h2 { font-size: 1.5em; font-weight: 800; }
 h3 { font-size: 1.17em; font-weight: 700; }
 
 @keyframes bw-shimmer { to { background-position: -200% 0; } }
+
