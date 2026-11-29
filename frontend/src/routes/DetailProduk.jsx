@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, Minus, Plus, Star, Zap } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus, Star, Zap } from 'lucide-react';
 import { get as getData } from '../lib/data.js';
 import { addToCart } from '../lib/cart.js';
 import { discountPercent, effectivePrice, formatIDR } from '../lib/catalog.js';
