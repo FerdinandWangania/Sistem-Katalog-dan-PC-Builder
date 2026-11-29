@@ -65,7 +65,7 @@ export const TableFooter = (props) => {
 
   return (
     <tfoot
-      className={cn("bg-muted/50 border-t font-medium [&>tr]:last:border-b-0", className)}
+      className={cn("bg-muted/50 border-t border-border font-medium [&>tr]:last:border-b-0", className)}
       data-slot="table-footer"
       {...rest}
     />
