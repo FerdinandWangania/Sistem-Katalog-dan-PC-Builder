@@ -14,6 +14,8 @@ import Pesanan from './routes/Pesanan.jsx';
 import PesananDetail from './routes/PesananDetail.jsx';
 import LoginAdmin from './routes/LoginAdmin.jsx';
 import AdminProduk from './routes/admin/AdminProduk.jsx';
+import Paket from './routes/Paket.jsx';
+import PaketDetail from './routes/PaketDetail.jsx';
 
 const page = (title) => <Placeholder title={title} />;
 
@@ -27,8 +29,8 @@ const router = createBrowserRouter([
   { path: '/login', element: page('Login') },
   { path: '/pesanan', element: <Pesanan /> },
   { path: '/pesanan/:id', element: <PesananDetail /> },
-  { path: '/paket', element: page('Paket Rakitan') },
-  { path: '/paket/:id', element: page('Detail Paket') },
+  { path: '/paket', element: <Paket /> },
+  { path: '/paket/:id', element: <PaketDetail /> },
   { path: '/promo', element: page('Semua Promo') },
   { path: '/promo/:id', element: page('Detail Promo') },
   { path: '/login-admin', element: <LoginAdmin /> },

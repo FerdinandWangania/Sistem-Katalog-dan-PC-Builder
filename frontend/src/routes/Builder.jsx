@@ -35,6 +35,7 @@ import { get as getData, mockEnabled, shouldMock } from '../lib/data.js';
 import { api, ownerParams } from '../lib/api.js';
 import { appendMockCart, getCart, notifyCartChanged, replaceMockBuild } from '../lib/cart.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
+import { getPackage } from '../lib/packages.js';
 import { specRows } from '../components/ProductCard.jsx';
 import { Shell } from '../components/Layout.jsx';
 import { Modal } from '../components/Modal.jsx';
@@ -506,6 +507,7 @@ function BuilderInner() {
   const [compatModal, setCompatModal] = useState(null); // 'brand' | 'socket' | null
   // Mode edit rakitan dari keranjang (FE-07): ?edit_build={build_id}.
   const editBuildId = searchParams.get('edit_build');
+  const packageId = searchParams.get('package');
   const [editLoaded, setEditLoaded] = useState(false);
   const staleNotified = useRef(false);
   const [ignorePsu, setIgnorePsu] = useState(false);
@@ -597,6 +599,43 @@ function BuilderInner() {
       alive = false;
     };
   }, [editBuildId, editLoaded, toast]);
+
+  // Prefill dari paket rakitan: /builder?package=<id>.
+  useEffect(() => {
+    if (!packageId || editBuildId) return;
+    let alive = true;
+    (async () => {
+      try {
+        const res = await getPackage(packageId);
+        const pkg = res.data;
+        const normalize = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const nextSel = {};
+        for (const item of pkg.items || []) {
+          const product = item.product;
+          if (!product) continue;
+          const row = ALL_ROWS.find((r) => normalize(r.category) === normalize(product.category));
+          if (!row) continue;
+          nextSel[row.key] = product;
+        }
+        if (!alive) return;
+        setSel(nextSel);
+        setQty({});
+        if (pkg.name) {
+          setBuildName(String(pkg.name).slice(0, 60));
+          setNameTouched(true);
+        }
+        const cpu = Object.values(nextSel).find((product) => normalize(product?.category) === 'cpu');
+        if (cpu?.brand) setBrandFilter(cpu.brand);
+        if (cpu?.specs?.socket) setSocketFilter(cpu.specs.socket);
+        toast.success('Paket "' + pkg.name + '" dimuat ke Builder.');
+      } catch (err) {
+        if (alive) toast.error(err.message || 'Gagal memuat paket.');
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [packageId, editBuildId, toast]);
 
   // Persistensi lokal agar bolak-balik ke detail produk tidak menghilangkan rakitan.
   useEffect(() => {
