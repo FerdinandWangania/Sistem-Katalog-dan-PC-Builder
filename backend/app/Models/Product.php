@@ -39,6 +39,7 @@ class Product extends Model
         'hpp',
         'stock',
         'image',
+        'images',
         'badge',
         'rating',
         'review_count',

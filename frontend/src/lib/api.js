@@ -58,12 +58,25 @@ export async function request(method, path, { query, body } = {}) {
   return payload;
 }
 
+/** Multipart upload (biarkan browser menetapkan boundary Content-Type). */
+export async function upload(path, formData) {
+  const res = await fetch(buildUrl(path), {
+    method: 'POST',
+    headers: authHeaders(),
+    body: formData,
+  });
+  const payload = await parseBody(res);
+  if (!res.ok) throw new ApiError(res.status, payload);
+  return payload;
+}
+
 export const api = {
   get: (path, opts) => request('GET', path, opts),
   post: (path, opts) => request('POST', path, opts),
   put: (path, opts) => request('PUT', path, opts),
   patch: (path, opts) => request('PATCH', path, opts),
   delete: (path, opts) => request('DELETE', path, opts),
+  upload,
   /** GET /api — backend health/info, no auth needed. */
   health: () => request('GET', ''),
 };

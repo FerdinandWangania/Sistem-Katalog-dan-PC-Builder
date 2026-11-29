@@ -176,6 +176,8 @@ class ProductController extends Controller
             ], 422);
         }
 
+        $validated = $this->syncPrimaryImage($validated);
+
         $product = Product::create($validated);
         $this->promotionService->decorate($product);
 
@@ -225,7 +227,7 @@ class ProductController extends Controller
             ], 422);
         }
 
-        $product->update($validated);
+        $product->update($this->syncPrimaryImage($validated));
         $this->promotionService->decorate($product->fresh());
 
         return response()->json([
@@ -293,9 +295,40 @@ class ProductController extends Controller
             'hpp' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'stock' => [$presence, 'integer', 'min:0'],
             'image' => ['sometimes', 'nullable', 'string', 'max:2048'],
+            'images' => ['sometimes', 'array', 'max:4'],
+            'images.*' => ['string', 'max:2048'],
             'badge' => ['sometimes', 'nullable', 'string', 'max:50'],
             'specs' => ['sometimes', 'nullable', 'array'],
         ];
+    }
+
+    /**
+     * Sinkronkan foto utama: `image` selalu berisi foto pertama dari `images[]`
+     * agar halaman katalog/detail yang sudah ada tetap kompatibel.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function syncPrimaryImage(array $validated): array
+    {
+        if (! array_key_exists('images', $validated)) {
+            return $validated;
+        }
+
+        $images = array_values(array_filter(
+            array_map(static fn ($url): string => trim((string) $url), (array) $validated['images']),
+            static fn (string $url): bool => $url !== '',
+        ));
+
+        $validated['images'] = $images;
+
+        if ($images !== []) {
+            $validated['image'] = $images[0];
+        } elseif (! array_key_exists('image', $validated)) {
+            $validated['image'] = null;
+        }
+
+        return $validated;
     }
 
     private function normalizeCategory(string $category): ?string

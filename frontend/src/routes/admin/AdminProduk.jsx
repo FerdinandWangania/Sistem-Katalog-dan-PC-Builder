@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Copy,
@@ -11,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { ImageDropzone } from '@/components/admin/ImageDropzone';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +38,7 @@ import {
   listBrands,
   listCategories,
   listProducts,
+  logoutAdmin,
   updateProduct,
 } from '@/lib/admin.js';
 import { normalizeSpecs, templateFor } from '@/lib/productSpecs.js';
@@ -51,7 +54,7 @@ const EMPTY_FORM = {
   discount_price: '',
   stock: '0',
   hpp: '',
-  image: '',
+  images: [],
   badge: '',
 };
 
@@ -87,6 +90,14 @@ function specsToCustom(specs, template) {
 
 export default function AdminProduk() {
   const editable = canEdit();
+  const navigate = useNavigate();
+
+  const handleAuthError = (err) => {
+    if (err?.status !== 401) return false;
+    logoutAdmin();
+    navigate('/login-admin', { replace: true });
+    return true;
+  };
 
   const [rows, setRows] = useState(null);
   const [meta, setMeta] = useState(null);
@@ -132,6 +143,7 @@ export default function AdminProduk() {
       setRows(res.data || []);
       setMeta(res.meta || null);
     } catch (err) {
+      if (handleAuthError(err)) return;
       setLoadError(err);
       setRows([]);
     } finally {
@@ -197,7 +209,11 @@ export default function AdminProduk() {
         discount_price: product.discount_price ? String(product.discount_price) : '',
         stock: String(product.stock ?? 0),
         hpp: product.hpp === null || product.hpp === undefined ? '' : String(product.hpp),
-        image: product.image || '',
+        images: Array.isArray(product.images) && product.images.length > 0
+          ? product.images
+          : product.image
+            ? [product.image]
+            : [],
         badge: product.badge || '',
       },
       specs: { ...(product.specs || {}) },
@@ -290,7 +306,7 @@ export default function AdminProduk() {
       price: Number(form.values.price),
       discount_price: form.values.discount_price === '' ? null : Number(form.values.discount_price),
       stock: Number(form.values.stock || 0),
-      image: form.values.image.trim() || null,
+      images: form.values.images,
       badge: form.values.badge.trim() || null,
       specs: mergedSpecs,
     };
@@ -312,6 +328,7 @@ export default function AdminProduk() {
       setForm(null);
       await load();
     } catch (err) {
+      if (handleAuthError(err)) return;
       if (err.fields) setFieldErrors(err.fields);
       setFormError(err.payload?.message || err.message || 'Gagal menyimpan produk.');
     } finally {
@@ -329,6 +346,7 @@ export default function AdminProduk() {
       setToDelete(null);
       await load();
     } catch (err) {
+      if (handleAuthError(err)) return;
       setDeleteError(err.message || 'Gagal menghapus produk.');
     } finally {
       setDeleting(false);
@@ -460,13 +478,27 @@ export default function AdminProduk() {
                     return (
                       <TableRow key={productId(product)}>
                         <TableCell>
-                          <div className="flex flex-col">
-                            <span className="max-w-[420px] truncate font-semibold text-ink" title={product.name}>
-                              {product.name}
-                            </span>
-                            <span className="text-[0.75rem] text-muted">
-                              {product.sku ? `SKU ${product.sku}` : 'Tanpa SKU'}
-                            </span>
+                          <div className="flex items-center gap-3">
+                            {product.image ? (
+                              <img
+                                src={product.image}
+                                alt=""
+                                className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-subtle text-[0.62rem] font-bold text-muted">
+                                N/A
+                              </span>
+                            )}
+                            <div className="flex min-w-0 flex-col">
+                              <span className="max-w-[380px] truncate font-semibold text-ink" title={product.name}>
+                                {product.name}
+                              </span>
+                              <span className="text-[0.75rem] text-muted">
+                                {product.sku ? `SKU ${product.sku}` : 'Tanpa SKU'}
+                              </span>
+                            </div>
                           </div>
                         </TableCell>
                         <TableCell className="capitalize text-secondary">
@@ -558,8 +590,8 @@ export default function AdminProduk() {
       </div>
 
       <Dialog open={!!form} onOpenChange={(open) => (!open ? setForm(null) : null)}>
-        <DialogContent size="2xl" className="max-h-[92vh] overflow-y-auto">
-          <DialogHeader>
+        <DialogContent size="2xl" className="flex h-[min(92vh,880px)] flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="border-b border-border px-4 py-3">
             <DialogTitle>
               {form?.mode === 'edit' ? 'Ubah Produk' : 'Tambah Produk'}
             </DialogTitle>
@@ -569,14 +601,15 @@ export default function AdminProduk() {
           </DialogHeader>
 
           {formError && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" className="mx-4 mt-3">
               <AlertTriangle />
               <AlertTitle>Gagal menyimpan</AlertTitle>
               <AlertDescription>{formError}</AlertDescription>
             </Alert>
           )}
 
-          <form onSubmit={submit} className="grid gap-4">
+          <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="product-id">ID Produk</Label>
@@ -701,14 +734,22 @@ export default function AdminProduk() {
                 </div>
               )}
 
-              <div className="grid gap-1.5">
-                <Label htmlFor="product-image">URL Gambar</Label>
-                <Input
-                  id="product-image"
-                  value={form?.values.image || ''}
-                  onChange={(event) => setValue('image', event.target.value)}
-                  placeholder="https://..."
+              <div className="grid gap-1.5 sm:col-span-2">
+                <Label>Foto Produk</Label>
+                <ImageDropzone
+                  value={form?.values.images || []}
+                  onChange={(images) => setValue('images', images)}
+                  max={4}
+                  maxSizeMb={5}
+                  disabled={saving}
+                  onUnauthorized={() => {
+                    logoutAdmin();
+                    navigate('/login-admin', { replace: true });
+                  }}
                 />
+                <p className="m-0 text-[0.72rem] text-muted">
+                  Foto pertama dipakai sebagai gambar utama di katalog dan detail produk.
+                </p>
               </div>
 
               <div className="grid gap-1.5">
@@ -825,7 +866,9 @@ export default function AdminProduk() {
               </div>
             </div>
 
-            <DialogFooter>
+            </div>
+
+            <DialogFooter className="mx-0 mb-0 rounded-b-xl border-t border-border bg-subtle/50 p-4">
               <Button type="button" variant="outline" onClick={() => setForm(null)} disabled={saving}>
                 Batal
               </Button>
