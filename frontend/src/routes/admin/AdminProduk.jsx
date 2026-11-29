@@ -590,8 +590,8 @@ export default function AdminProduk() {
       </div>
 
       <Dialog open={!!form} onOpenChange={(open) => (!open ? setForm(null) : null)}>
-        <DialogContent size="2xl" className="max-h-[92vh] overflow-y-auto">
-          <DialogHeader>
+        <DialogContent size="2xl" className="flex h-[min(92vh,880px)] flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="border-b border-border px-4 py-3">
             <DialogTitle>
               {form?.mode === 'edit' ? 'Ubah Produk' : 'Tambah Produk'}
             </DialogTitle>
@@ -601,14 +601,15 @@ export default function AdminProduk() {
           </DialogHeader>
 
           {formError && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" className="mx-4 mt-3">
               <AlertTriangle />
               <AlertTitle>Gagal menyimpan</AlertTitle>
               <AlertDescription>{formError}</AlertDescription>
             </Alert>
           )}
 
-          <form onSubmit={submit} className="grid gap-4">
+          <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="product-id">ID Produk</Label>
@@ -865,7 +866,9 @@ export default function AdminProduk() {
               </div>
             </div>
 
-            <DialogFooter>
+            </div>
+
+            <DialogFooter className="mx-0 mb-0 rounded-b-xl border-t border-border bg-subtle/50 p-4">
               <Button type="button" variant="outline" onClick={() => setForm(null)} disabled={saving}>
                 Batal
               </Button>
