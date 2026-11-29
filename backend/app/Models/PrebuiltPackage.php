@@ -24,6 +24,7 @@ class PrebuiltPackage extends Model
         'total_price',
         'image',
         'is_active',
+        'highlights',
     ];
 
     protected $attributes = [

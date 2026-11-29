@@ -122,4 +122,28 @@ class PrebuiltPackageVisibilityTest extends TestCase
         $this->assertSame('/storage/uploads/paket.jpg', $updated->json('data.image'));
         $this->assertTrue($updated->json('data.is_active'));
     }
+
+    public function test_package_stores_up_to_three_highlights(): void
+    {
+        $package = $this->makePackage('Paket Highlight', true);
+        $ids = ['prod-a', 'prod-b', 'prod-c'];
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->adminToken)
+            ->putJson("/api/packages/{$package->id}", ['highlights' => $ids])
+            ->assertStatus(200);
+
+        $this->assertSame($ids, $response->json('data.highlights'));
+    }
+
+    public function test_more_than_three_highlights_is_rejected(): void
+    {
+        $package = $this->makePackage('Paket Highlight Lebih', true);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->adminToken)
+            ->putJson("/api/packages/{$package->id}", [
+                'highlights' => ['a', 'b', 'c', 'd'],
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('highlights');
+    }
 }

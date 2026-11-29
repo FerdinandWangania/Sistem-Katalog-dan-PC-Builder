@@ -8,6 +8,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Star,
   Trash2,
   X,
 } from 'lucide-react';
@@ -166,7 +167,7 @@ export default function AdminPaket() {
   const previewStock = stockOf(selected);
 
   const openCreate = () => {
-    setForm({ mode: 'create', id: null, name: '', tag: 'gaming', image: '', is_active: true, products: [] });
+    setForm({ mode: 'create', id: null, name: '', tag: 'gaming', image: '', is_active: true, highlights: [], products: [] });
     setFormError(null);
     setFieldErrors({});
     setPickerQuery('');
@@ -181,6 +182,7 @@ export default function AdminPaket() {
       tag: pkg.tag || 'gaming',
       image: pkg.image || '',
       is_active: pkg.is_active !== false,
+      highlights: Array.isArray(pkg.highlights) ? pkg.highlights : [],
       products: packageProducts(pkg),
     });
     setFormError(null);
@@ -223,8 +225,29 @@ export default function AdminPaket() {
 
   const removeProduct = (id) => {
     setForm((current) =>
-      current ? { ...current, products: current.products.filter((item) => (item._id || item.id) !== id) } : current,
+      current
+        ? {
+            ...current,
+            products: current.products.filter((item) => (item._id || item.id) !== id),
+            highlights: (current.highlights || []).filter((highlightId) => highlightId !== id),
+          }
+        : current,
     );
+  };
+
+  const toggleHighlight = (id) => {
+    setForm((current) => {
+      if (!current) return current;
+      const highlights = current.highlights || [];
+
+      if (highlights.includes(id)) {
+        return { ...current, highlights: highlights.filter((value) => value !== id) };
+      }
+
+      if (highlights.length >= 3) return current;
+
+      return { ...current, highlights: [...highlights, id] };
+    });
   };
 
   const submit = async (event) => {
@@ -245,6 +268,7 @@ export default function AdminPaket() {
       name: form.name.trim(),
       tag: form.tag || null,
       image: form.image || null,
+      highlights: form.highlights || [],
       product_ids: form.products.map((product) => product._id || product.id),
     };
 
@@ -530,8 +554,11 @@ export default function AdminPaket() {
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
                     <h2 className="m-0 text-[1rem] font-extrabold text-ink">Komponen</h2>
-                    <p className="mt-1 text-[0.8rem] text-secondary">
+                    <p className="m-0 text-[0.8rem] text-secondary">
                       {selected.length} dipilih · total {formatIDR(previewTotal)} · stok terkecil {previewStock}
+                    </p>
+                    <p className="m-0 mt-0.5 text-[0.75rem] text-muted">
+                      Tandai maksimal 3 komponen dengan ikon bintang untuk ditampilkan di kartu paket.
                     </p>
                   </div>
                 </div>
@@ -544,6 +571,9 @@ export default function AdminPaket() {
                   <ul className="m-0 grid list-none gap-1.5 p-0">
                     {selected.map((product) => {
                       const id = product._id || product.id;
+                      const highlighted = (form?.highlights || []).includes(id);
+                      const highlightLimitReached = (form?.highlights || []).length >= 3;
+
                       return (
                         <li
                           key={id}
@@ -569,15 +599,29 @@ export default function AdminPaket() {
                               </span>
                             </div>
                           </div>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => removeProduct(id)}
-                            aria-label={`Hapus ${product.name}`}
-                          >
-                            <X className="size-4" />
-                          </Button>
+
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              variant={highlighted ? 'primary' : 'ghost'}
+                              size="icon-sm"
+                              disabled={!highlighted && highlightLimitReached}
+                              onClick={() => toggleHighlight(id)}
+                              title={highlighted ? 'Hapus dari highlight' : 'Jadikan highlight kartu'}
+                              aria-label={highlighted ? `Hapus ${product.name} dari highlight` : `Tandai ${product.name} sebagai highlight`}
+                            >
+                              <Star className={highlighted ? 'size-4 fill-current' : 'size-4'} />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => removeProduct(id)}
+                              aria-label={`Hapus ${product.name}`}
+                            >
+                              <X className="size-4" />
+                            </Button>
+                          </div>
                         </li>
                       );
                     })}

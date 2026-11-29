@@ -142,6 +142,8 @@ class PrebuiltPackageController extends Controller
             'tag' => 'nullable|string|max:50',
             'image' => ['sometimes', 'nullable', 'string', 'max:2048'],
             'is_active' => ['sometimes', 'boolean'],
+            'highlights' => ['sometimes', 'array', 'max:3'],
+            'highlights.*' => ['string'],
             'product_ids' => 'required|array|min:1',
             'product_ids.*' => 'required|string',
         ]);
@@ -159,6 +161,7 @@ class PrebuiltPackageController extends Controller
             'tag' => $validated['tag'] ?? null,
             'image' => $validated['image'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
+            'highlights' => array_slice(array_values($validated['highlights'] ?? []), 0, 3),
             'total_price' => $products->sum(fn ($p) => $p->effective_price),
         ]);
 
@@ -189,6 +192,8 @@ class PrebuiltPackageController extends Controller
             'tag' => 'nullable|string|max:50',
             'image' => ['sometimes', 'nullable', 'string', 'max:2048'],
             'is_active' => ['sometimes', 'boolean'],
+            'highlights' => ['sometimes', 'array', 'max:3'],
+            'highlights.*' => ['string'],
             'product_ids' => 'sometimes|array|min:1',
             'product_ids.*' => 'required|string',
         ]);
@@ -204,6 +209,9 @@ class PrebuiltPackageController extends Controller
         }
         if (array_key_exists('is_active', $validated)) {
             $package->is_active = (bool) $validated['is_active'];
+        }
+        if (array_key_exists('highlights', $validated)) {
+            $package->highlights = array_slice(array_values($validated['highlights']), 0, 3);
         }
         if (array_key_exists('product_ids', $validated)) {
             $products = $this->resolveProducts($validated['product_ids']);
