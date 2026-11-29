@@ -75,6 +75,22 @@ export function listBrands(q) {
   return api.get('/brands', { query: q ? { q } : undefined });
 }
 
+export function listPackages() {
+  return api.get('/packages');
+}
+
+export function createPackage(payload) {
+  return api.post('/packages', { body: payload });
+}
+
+export function updatePackage(id, payload) {
+  return api.put(`/packages/${id}`, { body: payload });
+}
+
+export function deletePackage(id) {
+  return api.delete(`/packages/${id}`);
+}
+
 /** Unggah satu foto produk (jpg/png/webp, maks 5 MB). Mengembalikan URL publik. */
 export async function uploadProductImage(file) {
   const form = new FormData();
@@ -89,4 +105,24 @@ export function formatIDR(value) {
     currency: 'IDR',
     maximumFractionDigits: 0,
   }).format(Number(value) || 0);
+}
+
+export function listOrders(params) {
+  return api.get('/orders', { query: params });
+}
+
+export function getOrder(id) {
+  return api.get(`/orders/${id}`);
+}
+
+export function updateOrderStatus(id, status) {
+  return api.patch(`/orders/${id}/status`, { body: { status } });
+}
+
+export function listCustomers() {
+  return api.get('/users', { query: { role: 'customer' } });
+}
+
+export function getUser(id) {
+  return api.get(`/users/${id}`);
 }

@@ -14,8 +14,11 @@ import Pesanan from './routes/Pesanan.jsx';
 import PesananDetail from './routes/PesananDetail.jsx';
 import LoginAdmin from './routes/LoginAdmin.jsx';
 import AdminProduk from './routes/admin/AdminProduk.jsx';
+import AdminPaket from './routes/admin/AdminPaket.jsx';
 import Paket from './routes/Paket.jsx';
 import PaketDetail from './routes/PaketDetail.jsx';
+import AdminPesanan from './routes/admin/AdminPesanan.jsx';
+import AdminPelanggan from './routes/admin/AdminPelanggan.jsx';
 
 const page = (title) => <Placeholder title={title} />;
 
@@ -36,9 +39,9 @@ const router = createBrowserRouter([
   { path: '/login-admin', element: <LoginAdmin /> },
   { path: '/admin', element: page('Dashboard Admin') },
   { path: '/admin/produk', element: <AdminProduk /> },
-  { path: '/admin/paket', element: page('Admin Paket') },
-  { path: '/admin/pesanan', element: page('Admin Pesanan') },
-  { path: '/admin/pelanggan', element: page('Admin Pelanggan') },
+  { path: '/admin/paket', element: <AdminPaket /> },
+  { path: '/admin/pesanan', element: <AdminPesanan /> },
+  { path: '/admin/pelanggan', element: <AdminPelanggan /> },
   { path: '/admin/promo', element: page('Admin Promo') },
   { path: '/admin/keuangan', element: page('Keuangan') },
   { path: '/admin/akun', element: page('Manajemen Akun') },
