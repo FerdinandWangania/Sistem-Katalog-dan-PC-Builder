@@ -41,7 +41,7 @@ export const TableHeader = (props) => {
 
   return (
     <thead
-      className={cn("[&_tr]:border-b", className)}
+      className={cn("[&_tr]:border-b [&_tr]:border-border bg-subtle/60", className)}
       data-slot="table-header"
       {...rest}
     />
@@ -77,7 +77,7 @@ export const TableRow = (props) => {
 
   return (
     <tr
-      className={cn("hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors has-aria-expanded:bg-muted/50", className)}
+      className={cn("hover:bg-subtle/50 data-[state=selected]:bg-muted border-b border-border transition-colors has-aria-expanded:bg-muted/50", className)}
       data-slot="table-row"
       {...rest}
     />
@@ -89,7 +89,7 @@ export const TableHead = (props) => {
 
   return (
     <th
-      className={cn("text-foreground h-10 px-2 text-start align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pe-0", className)}
+      className={cn("text-muted-foreground h-11 px-3 text-start align-middle text-[0.72rem] font-bold tracking-[0.06em] uppercase whitespace-nowrap [&:has([role=checkbox])]:pe-0", className)}
       data-slot="table-head"
       {...rest}
     />
@@ -101,7 +101,7 @@ export const TableCell = (props) => {
 
   return (
     <td
-      className={cn("p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pe-0", className)}
+      className={cn("px-3 py-3 align-middle whitespace-nowrap [&:has([role=checkbox])]:pe-0", className)}
       data-slot="table-cell"
       {...rest}
     />

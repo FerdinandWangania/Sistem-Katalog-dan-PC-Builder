@@ -59,6 +59,25 @@ function productId(product) {
   return product?._id || product?.id;
 }
 
+const ACRONYMS = {
+  cpu: 'CPU',
+  gpu: 'GPU',
+  ssd: 'SSD',
+  hdd: 'HDD',
+  psu: 'PSU',
+  ram: 'RAM',
+  os: 'OS',
+  usb: 'USB',
+  rgb: 'RGB',
+};
+
+function humanizeCategory(value) {
+  return String(value || '')
+    .split('_')
+    .map((part) => ACRONYMS[part] || part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
 function specsToCustom(specs, template) {
   const templateKeys = new Set(template.map((field) => field.key));
   return Object.entries(specs || {})
@@ -442,24 +461,28 @@ export default function AdminProduk() {
                       <TableRow key={productId(product)}>
                         <TableCell>
                           <div className="flex flex-col">
-                            <span className="font-semibold text-ink">{product.name}</span>
+                            <span className="max-w-[420px] truncate font-semibold text-ink" title={product.name}>
+                              {product.name}
+                            </span>
                             <span className="text-[0.75rem] text-muted">
                               {product.sku ? `SKU ${product.sku}` : 'Tanpa SKU'}
                             </span>
                           </div>
                         </TableCell>
-                        <TableCell className="capitalize text-secondary">{product.category}</TableCell>
+                        <TableCell className="capitalize text-secondary">
+                          {humanizeCategory(product.category)}
+                        </TableCell>
                         <TableCell className="text-secondary">{product.brand}</TableCell>
-                        <TableCell className="text-end font-semibold">
+                        <TableCell className="text-end font-semibold tabular-nums">
                           {formatIDR(product.discount_price > 0 ? product.discount_price : product.price)}
                         </TableCell>
                         <TableCell className="text-end">
-                          <Badge variant={stock < 5 ? 'destructive' : 'secondary'}>
+                          <Badge variant={stock < 5 ? 'destructive' : 'secondary'} className="tabular-nums">
                             {stock < 5 ? `Kritis · ${stock}` : stock}
                           </Badge>
                         </TableCell>
                         {editable && (
-                          <TableCell className="text-end text-secondary">
+                          <TableCell className="text-end text-secondary tabular-nums">
                             {product.hpp === null || product.hpp === undefined ? '—' : formatIDR(product.hpp)}
                           </TableCell>
                         )}
