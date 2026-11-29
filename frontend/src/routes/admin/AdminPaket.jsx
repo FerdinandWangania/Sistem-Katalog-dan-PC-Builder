@@ -471,11 +471,25 @@ export default function AdminPaket() {
                           key={id}
                           className="flex items-center justify-between gap-2 rounded-xl border border-border bg-subtle/60 px-3 py-2"
                         >
-                          <div className="min-w-0">
-                            <span className="block truncate text-[0.85rem] font-semibold text-ink">{product.name}</span>
-                            <span className="text-[0.72rem] text-muted">
-                              {String(product.category || '').replace(/_/g, ' ')} · stok {product.stock} · {formatIDR(priceOf(product))}
-                            </span>
+                          <div className="flex min-w-0 items-center gap-2">
+                            {product.image ? (
+                              <img
+                                src={product.image}
+                                alt=""
+                                className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-[0.58rem] font-bold text-muted">
+                                N/A
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <span className="block truncate text-[0.85rem] font-semibold text-ink">{product.name}</span>
+                              <span className="text-[0.72rem] text-muted">
+                                {String(product.category || '').replace(/_/g, ' ')} · stok {product.stock} · {formatIDR(priceOf(product))}
+                              </span>
+                            </div>
                           </div>
                           <Button
                             type="button"
@@ -526,11 +540,25 @@ export default function AdminPaket() {
                         const already = selectedIds.has(id);
                         return (
                           <div key={id} className="flex items-center justify-between gap-2 py-1">
-                            <div className="min-w-0">
-                              <span className="block truncate text-[0.82rem] text-ink">{product.name}</span>
-                              <span className="text-[0.72rem] text-muted">
-                                {formatIDR(priceOf(product))} · stok {product.stock}
-                              </span>
+                            <div className="flex min-w-0 items-center gap-2">
+                              {product.image ? (
+                                <img
+                                  src={product.image}
+                                  alt=""
+                                  className="size-9 shrink-0 rounded-lg border border-border object-cover"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-subtle text-[0.55rem] font-bold text-muted">
+                                  N/A
+                                </span>
+                              )}
+                              <div className="min-w-0">
+                                <span className="block truncate text-[0.82rem] text-ink">{product.name}</span>
+                                <span className="text-[0.72rem] text-muted">
+                                  {formatIDR(priceOf(product))} · stok {product.stock}
+                                </span>
+                              </div>
                             </div>
                             <Button
                               type="button"
