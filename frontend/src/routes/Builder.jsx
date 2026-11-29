@@ -617,16 +617,19 @@ function BuilderInner() {
         const pkg = res.data;
         const normalize = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const nextSel = {};
+        const nextQty = {};
         for (const item of pkg.items || []) {
           const product = item.product;
           if (!product) continue;
           const row = ALL_ROWS.find((r) => normalize(r.category) === normalize(product.category));
           if (!row) continue;
           nextSel[row.key] = product;
+          const qty = Math.max(1, Number(item.qty) || 1);
+          if (qty > 1) nextQty[row.key] = qty;
         }
         if (!alive) return;
         setSel(nextSel);
-        setQty({});
+        setQty(nextQty);
         if (pkg.name) {
           setBuildName(String(pkg.name).slice(0, 60));
           setNameTouched(true);

@@ -182,12 +182,15 @@ export default function PaketDetail() {
                         <span className="text-[0.78rem] text-secondary">{product.brand}</span>
                       </div>
 
-                      <div className="flex items-center gap-3 sm:justify-end">
+                      <div className="flex flex-wrap items-center gap-3 sm:justify-end">
                         <Badge variant={Number(product.stock) < 5 ? 'destructive' : 'secondary'} className="tabular-nums">
                           stok {product.stock ?? 0}
                         </Badge>
+                        <span className="text-[0.78rem] text-secondary tabular-nums">
+                          {Math.max(1, Number(item.qty) || 1)} × {formatIDR(product.discount_price > 0 ? product.discount_price : product.price)}
+                        </span>
                         <strong className="whitespace-nowrap text-[0.88rem] tabular-nums">
-                          {formatIDR(product.discount_price > 0 ? product.discount_price : product.price)}
+                          {formatIDR((product.discount_price > 0 ? product.discount_price : product.price) * Math.max(1, Number(item.qty) || 1))}
                         </strong>
                       </div>
                     </li>

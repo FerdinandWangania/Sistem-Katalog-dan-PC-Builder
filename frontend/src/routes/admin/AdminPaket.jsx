@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Boxes,
+  Minus,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -65,13 +66,34 @@ function priceOf(product) {
   return discount > 0 ? discount : price;
 }
 
-function totalOf(products) {
-  return products.reduce((sum, product) => sum + priceOf(product), 0);
+function totalOf(products, quantities = {}) {
+  return products.reduce((sum, product) => {
+    const id = product?._id || product?.id;
+    const qty = Math.max(1, Number(quantities[id]) || 1);
+    return sum + priceOf(product) * qty;
+  }, 0);
 }
 
-function stockOf(products) {
-  const stocks = products.map((product) => Number(product?.stock)).filter(Number.isFinite);
-  return stocks.length === 0 ? 0 : Math.min(...stocks);
+function stockOf(products, quantities = {}) {
+  const values = products
+    .map((product) => {
+      const id = product?._id || product?.id;
+      const qty = Math.max(1, Number(quantities[id]) || 1);
+      const stock = Number(product?.stock);
+      return Number.isFinite(stock) ? Math.floor(stock / qty) : null;
+    })
+    .filter((value) => value !== null);
+
+  return values.length === 0 ? 0 : Math.min(...values);
+}
+
+function quantitiesOfItems(pkg) {
+  const map = {};
+  for (const item of pkg?.items || []) {
+    const id = item.product_id || item.product?._id || item.product?.id;
+    if (id) map[String(id)] = Math.max(1, Number(item.qty) || 1);
+  }
+  return map;
 }
 
 export default function AdminPaket() {
@@ -163,11 +185,21 @@ export default function AdminPaket() {
 
   const selected = form?.products || [];
   const selectedIds = useMemo(() => new Set(selected.map((product) => product._id || product.id)), [selected]);
-  const previewTotal = totalOf(selected);
-  const previewStock = stockOf(selected);
+  const previewTotal = totalOf(selected, form?.quantities || {});
+  const previewStock = stockOf(selected, form?.quantities || {});
 
   const openCreate = () => {
-    setForm({ mode: 'create', id: null, name: '', tag: 'gaming', image: '', is_active: true, highlights: [], products: [] });
+    setForm({
+      mode: 'create',
+      id: null,
+      name: '',
+      tag: 'gaming',
+      image: '',
+      is_active: true,
+      highlights: [],
+      quantities: {},
+      products: [],
+    });
     setFormError(null);
     setFieldErrors({});
     setPickerQuery('');
@@ -183,6 +215,7 @@ export default function AdminPaket() {
       image: pkg.image || '',
       is_active: pkg.is_active !== false,
       highlights: Array.isArray(pkg.highlights) ? pkg.highlights : [],
+      quantities: quantitiesOfItems(pkg),
       products: packageProducts(pkg),
     });
     setFormError(null);
@@ -219,19 +252,41 @@ export default function AdminPaket() {
       if (!current) return current;
       const id = product._id || product.id;
       if (current.products.some((item) => (item._id || item.id) === id)) return current;
-      return { ...current, products: [...current.products, product] };
+      return {
+        ...current,
+        products: [...current.products, product],
+        quantities: { ...(current.quantities || {}), [id]: 1 },
+      };
     });
   };
 
   const removeProduct = (id) => {
+    setForm((current) => {
+      if (!current) return current;
+      const quantities = { ...(current.quantities || {}) };
+      delete quantities[id];
+
+      return {
+        ...current,
+        products: current.products.filter((item) => (item._id || item.id) !== id),
+        highlights: (current.highlights || []).filter((highlightId) => highlightId !== id),
+        quantities,
+      };
+    });
+  };
+
+  const qtyFor = (product) => {
+    const id = product._id || product.id;
+    return Math.max(1, Number(form?.quantities?.[id]) || 1);
+  };
+
+  const setQty = (product, next) => {
+    const id = product._id || product.id;
+    const stock = Number(product.stock) || 1;
+    const value = Math.min(Math.max(1, next), Math.max(1, stock));
+
     setForm((current) =>
-      current
-        ? {
-            ...current,
-            products: current.products.filter((item) => (item._id || item.id) !== id),
-            highlights: (current.highlights || []).filter((highlightId) => highlightId !== id),
-          }
-        : current,
+      current ? { ...current, quantities: { ...(current.quantities || {}), [id]: value } } : current,
     );
   };
 
@@ -269,6 +324,12 @@ export default function AdminPaket() {
       tag: form.tag || null,
       image: form.image || null,
       highlights: form.highlights || [],
+      quantities: Object.fromEntries(
+        form.products.map((product) => {
+          const id = product._id || product.id;
+          return [id, Math.max(1, Number(form.quantities?.[id]) || 1)];
+        }),
+      ),
       product_ids: form.products.map((product) => product._id || product.id),
     };
 
@@ -387,7 +448,7 @@ export default function AdminPaket() {
                 {!loading &&
                   rows?.map((pkg) => {
                     const products = packageProducts(pkg);
-                    const stock = stockOf(products);
+                    const stock = stockOf(products, quantitiesOfItems(pkg));
                     return (
                       <TableRow key={packageId(pkg)}>
                         <TableCell>
@@ -568,64 +629,112 @@ export default function AdminPaket() {
                 )}
 
                 {selected.length > 0 && (
-                  <ul className="m-0 grid min-w-0 list-none gap-1.5 p-0">
-                    {selected.map((product) => {
-                      const id = product._id || product.id;
-                      const highlighted = (form?.highlights || []).includes(id);
-                      const highlightLimitReached = (form?.highlights || []).length >= 3;
+                  <>
+                    <div className="hidden items-center gap-3 px-3 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-muted sm:flex">
+                      <span className="min-w-0 flex-1 basis-[240px]">Komponen</span>
+                      <span className="w-[96px] shrink-0 text-end">Harga</span>
+                      <span className="w-[92px] shrink-0 text-center">Jumlah</span>
+                      <span className="w-[104px] shrink-0 text-end">Subtotal</span>
+                      <span className="w-[64px] shrink-0" />
+                    </div>
 
-                      return (
-                        <li
-                          key={id}
-                          className="flex min-w-0 items-center justify-between gap-2 overflow-hidden rounded-xl border border-border bg-subtle/60 px-3 py-2"
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            {product.image ? (
-                              <img
-                                src={product.image}
-                                alt=""
-                                className="size-10 shrink-0 rounded-lg border border-border object-cover"
-                                loading="lazy"
-                              />
-                            ) : (
-                              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-[0.58rem] font-bold text-muted">
-                                N/A
-                              </span>
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <span className="block truncate text-[0.85rem] font-semibold text-ink">{product.name}</span>
-                              <span className="text-[0.72rem] text-muted">
-                                {String(product.category || '').replace(/_/g, ' ')} · stok {product.stock} · {formatIDR(priceOf(product))}
+                    <ul className="m-0 grid min-w-0 list-none gap-1.5 p-0">
+                      {selected.map((product) => {
+                        const id = product._id || product.id;
+                        const qty = qtyFor(product);
+                        const stock = Math.max(1, Number(product.stock) || 1);
+                        const highlighted = (form?.highlights || []).includes(id);
+                        const highlightLimitReached = (form?.highlights || []).length >= 3;
+
+                        return (
+                          <li
+                            key={id}
+                            className="flex min-w-0 flex-wrap items-center gap-3 overflow-hidden rounded-xl border border-border bg-subtle/60 px-3 py-2"
+                          >
+                            <div className="flex min-w-0 flex-1 basis-[240px] items-center gap-2">
+                              {product.image ? (
+                                <img
+                                  src={product.image}
+                                  alt=""
+                                  className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-[0.58rem] font-bold text-muted">
+                                  N/A
+                                </span>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <span className="block truncate text-[0.85rem] font-semibold text-ink">{product.name}</span>
+                                <span className="text-[0.72rem] text-muted">
+                                  {String(product.category || '').replace(/_/g, ' ')} · stok {product.stock}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="w-[96px] shrink-0 text-end">
+                              <span className="block text-[0.68rem] text-muted sm:hidden">Harga</span>
+                              <span className="text-[0.82rem] tabular-nums">{formatIDR(priceOf(product))}</span>
+                            </div>
+
+                            <div className="flex w-[92px] shrink-0 items-center justify-center gap-1">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-xs"
+                                onClick={() => setQty(product, qty - 1)}
+                                disabled={qty <= 1}
+                                aria-label={`Kurangi jumlah ${product.name}`}
+                              >
+                                <Minus className="size-3" />
+                              </Button>
+                              <span className="w-6 text-center text-[0.82rem] font-semibold tabular-nums">{qty}</span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-xs"
+                                onClick={() => setQty(product, qty + 1)}
+                                disabled={qty >= stock}
+                                aria-label={`Tambah jumlah ${product.name}`}
+                              >
+                                <Plus className="size-3" />
+                              </Button>
+                            </div>
+
+                            <div className="w-[104px] shrink-0 text-end">
+                              <span className="block text-[0.68rem] text-muted sm:hidden">Subtotal</span>
+                              <span className="text-[0.85rem] font-bold tabular-nums">
+                                {formatIDR(priceOf(product) * qty)}
                               </span>
                             </div>
-                          </div>
 
-                          <div className="flex shrink-0 items-center gap-1">
-                            <Button
-                              type="button"
-                              variant={highlighted ? 'primary' : 'ghost'}
-                              size="icon-sm"
-                              disabled={!highlighted && highlightLimitReached}
-                              onClick={() => toggleHighlight(id)}
-                              title={highlighted ? 'Hapus dari highlight' : 'Jadikan highlight kartu'}
-                              aria-label={highlighted ? `Hapus ${product.name} dari highlight` : `Tandai ${product.name} sebagai highlight`}
-                            >
-                              <Star className={highlighted ? 'size-4 fill-current' : 'size-4'} />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => removeProduct(id)}
-                              aria-label={`Hapus ${product.name}`}
-                            >
-                              <X className="size-4" />
-                            </Button>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                            <div className="flex w-[64px] shrink-0 items-center justify-end gap-1">
+                              <Button
+                                type="button"
+                                variant={highlighted ? 'primary' : 'ghost'}
+                                size="icon-sm"
+                                disabled={!highlighted && highlightLimitReached}
+                                onClick={() => toggleHighlight(id)}
+                                title={highlighted ? 'Hapus dari highlight' : 'Jadikan highlight kartu'}
+                                aria-label={highlighted ? `Hapus ${product.name} dari highlight` : `Tandai ${product.name} sebagai highlight`}
+                              >
+                                <Star className={highlighted ? 'size-4 fill-current' : 'size-4'} />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => removeProduct(id)}
+                                aria-label={`Hapus ${product.name}`}
+                              >
+                                <X className="size-4" />
+                              </Button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
                 )}
 
                 <div className="grid gap-2 rounded-xl border border-border p-3">

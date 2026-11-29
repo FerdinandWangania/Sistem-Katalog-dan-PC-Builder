@@ -79,25 +79,29 @@ class PrebuiltPackageController extends Controller
             ], 404);
         }
 
-        $products = $package->items->map(fn ($i) => $i->product)->filter();
-        if ($products->isEmpty()) {
+        $items = $package->items->filter(fn ($item) => $item->product !== null);
+
+        if ($items->isEmpty()) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Paket ini belum memiliki komponen',
             ], 422);
         }
 
-        foreach ($products as $product) {
-            if ($product->stock < 1) {
+        foreach ($items as $item) {
+            $product = $item->product;
+            $qty = max(1, (int) $item->qty);
+
+            if ($product->stock < $qty) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => "Stok {$product->name} habis.",
+                    'message' => "Stok {$product->name} tersisa {$product->stock}, diminta {$qty}.",
                 ], 422);
             }
         }
 
-        $userId = $request->input('user_id');
-        $sessionId = $request->input('session_id', 'guest-demo-session');
+        $userId = $request->input('user_id') ?? $request->query('user_id');
+        $sessionId = $request->input('session_id') ?? $request->query('session_id') ?? 'guest-demo-session';
 
         $cart = $userId
             ? Cart::firstOrCreate(['user_id' => $userId], ['total_price' => 0])
@@ -105,16 +109,23 @@ class PrebuiltPackageController extends Controller
 
         $buildId = (string) new ObjectId;
         $total = 0.0;
-        foreach ($products as $product) {
+        $itemCount = 0;
+        foreach ($items as $item) {
+            $product = $item->product;
+            $qty = max(1, (int) $item->qty);
+            $subtotal = $product->effective_price * $qty;
+
             CartItem::create([
                 'cart_id' => $cart->_id,
                 'product_id' => $product->_id,
                 'source_type' => 'package',
                 'build_id' => $buildId,
-                'qty' => 1,
+                'qty' => $qty,
                 'price_snapshot' => $product->effective_price,
             ]);
-            $total += $product->effective_price;
+
+            $total += $subtotal;
+            $itemCount += $qty;
         }
 
         $cart->recalculateTotal();
@@ -126,7 +137,7 @@ class PrebuiltPackageController extends Controller
                 'build_id' => $buildId,
                 'cart_id' => $cart->_id,
                 'total_build' => $total,
-                'items_count' => $products->count(),
+                'items_count' => $itemCount,
             ],
         ], 201);
     }
@@ -144,6 +155,8 @@ class PrebuiltPackageController extends Controller
             'is_active' => ['sometimes', 'boolean'],
             'highlights' => ['sometimes', 'array', 'max:3'],
             'highlights.*' => ['string'],
+            'quantities' => ['sometimes', 'array'],
+            'quantities.*' => ['integer', 'min:1'],
             'product_ids' => 'required|array|min:1',
             'product_ids.*' => 'required|string',
         ]);
@@ -162,11 +175,15 @@ class PrebuiltPackageController extends Controller
             'image' => $validated['image'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
             'highlights' => array_slice(array_values($validated['highlights'] ?? []), 0, 3),
-            'total_price' => $products->sum(fn ($p) => $p->effective_price),
+            'total_price' => $this->packageTotal($products, $validated['quantities'] ?? []),
         ]);
 
         foreach ($products as $product) {
-            PackageItem::create(['package_id' => $package->_id, 'product_id' => $product->_id]);
+            PackageItem::create([
+                'package_id' => $package->_id,
+                'product_id' => $product->_id,
+                'qty' => $this->quantityFor($validated['quantities'] ?? [], (string) $product->_id),
+            ]);
         }
 
         return response()->json([
@@ -194,6 +211,8 @@ class PrebuiltPackageController extends Controller
             'is_active' => ['sometimes', 'boolean'],
             'highlights' => ['sometimes', 'array', 'max:3'],
             'highlights.*' => ['string'],
+            'quantities' => ['sometimes', 'array'],
+            'quantities.*' => ['integer', 'min:1'],
             'product_ids' => 'sometimes|array|min:1',
             'product_ids.*' => 'required|string',
         ]);
@@ -223,9 +242,13 @@ class PrebuiltPackageController extends Controller
             }
             PackageItem::where('package_id', $package->_id)->delete();
             foreach ($products as $product) {
-                PackageItem::create(['package_id' => $package->_id, 'product_id' => $product->_id]);
+                PackageItem::create([
+                    'package_id' => $package->_id,
+                    'product_id' => $product->_id,
+                    'qty' => $this->quantityFor($validated['quantities'] ?? [], (string) $product->_id),
+                ]);
             }
-            $package->total_price = $products->sum(fn ($p) => $p->effective_price);
+            $package->total_price = $this->packageTotal($products, $validated['quantities'] ?? []);
         }
         $package->save();
 
@@ -251,6 +274,21 @@ class PrebuiltPackageController extends Controller
         $package->delete();
 
         return response()->json(['status' => 'success', 'message' => 'Paket berhasil dihapus']);
+    }
+
+    private function quantityFor(array $quantities, string $productId): int
+    {
+        return max(1, (int) ($quantities[$productId] ?? 1));
+    }
+
+    /**
+     * @param  Collection<int, Product>  $products
+     */
+    private function packageTotal($products, array $quantities): float
+    {
+        return (float) $products->sum(
+            fn (Product $product): float => $product->effective_price * $this->quantityFor($quantities, (string) $product->_id),
+        );
     }
 
     private function isAdminRequest(Request $request): bool

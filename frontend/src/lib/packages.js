@@ -12,14 +12,18 @@ export function addPackageToCart(id) {
   return api.post(`/packages/${id}/add-to-cart`, { query: ownerParams() });
 }
 
-/** Stok paket = stok terkecil komponennya. */
+/** Stok paket = stok terkecil dibagi qty komponennya. */
 export function packageStock(pkg) {
-  const stocks = (pkg?.items || [])
-    .map((item) => Number(item.product?.stock))
-    .filter((stock) => Number.isFinite(stock));
+  const values = (pkg?.items || [])
+    .map((item) => {
+      const stock = Number(item.product?.stock);
+      const qty = Math.max(1, Number(item.qty) || 1);
+      return Number.isFinite(stock) ? Math.floor(stock / qty) : null;
+    })
+    .filter((value) => value !== null);
 
-  if (stocks.length === 0) return 0;
-  return Math.min(...stocks);
+  if (values.length === 0) return 0;
+  return Math.min(...values);
 }
 
 export function packageComponentCount(pkg) {
