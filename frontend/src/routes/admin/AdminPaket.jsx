@@ -437,7 +437,7 @@ export default function AdminPaket() {
                   <TableRow>
                     <TableCell colSpan={6}>
                       <div className="flex flex-col items-center gap-2 py-10 text-center">
-                        <Boxes className="size-8 text-muted" />
+                        <Boxes className="size-8 text-secondary" />
                         <p className="m-0 font-semibold text-ink">Belum ada paket</p>
                         <p className="m-0 text-[0.85rem] text-secondary">Tambahkan paket dari komponen katalog.</p>
                       </div>
@@ -461,7 +461,7 @@ export default function AdminPaket() {
                                 loading="lazy"
                               />
                             ) : (
-                              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-subtle text-[0.55rem] font-bold text-muted">
+                              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-subtle text-[0.55rem] font-bold text-secondary">
                                 N/A
                               </span>
                             )}
@@ -477,7 +477,7 @@ export default function AdminPaket() {
                         </TableCell>
                         <TableCell className="text-secondary">
                           {products.length} item
-                          <span className="block max-w-[360px] truncate text-[0.75rem] text-muted">
+                          <span className="block max-w-[360px] truncate text-[0.75rem] text-secondary">
                             {products.map((product) => product.name).join(' · ')}
                           </span>
                         </TableCell>
@@ -604,7 +604,7 @@ export default function AdminPaket() {
                     navigate('/login-admin', { replace: true });
                   }}
                 />
-                <p className="m-0 text-[0.72rem] text-muted">
+                <p className="m-0 text-[0.72rem] text-secondary">
                   Maksimal 1 foto, 5 MB. Dipakai di kartu paket pembeli.
                 </p>
               </div>
@@ -618,7 +618,7 @@ export default function AdminPaket() {
                     <p className="m-0 text-[0.8rem] text-secondary">
                       {selected.length} dipilih · total {formatIDR(previewTotal)} · stok terkecil {previewStock}
                     </p>
-                    <p className="m-0 mt-0.5 text-[0.75rem] text-muted">
+                    <p className="m-0 mt-0.5 text-[0.75rem] text-secondary">
                       Tandai maksimal 3 komponen dengan ikon bintang untuk ditampilkan di kartu paket.
                     </p>
                   </div>
@@ -630,7 +630,7 @@ export default function AdminPaket() {
 
                 {selected.length > 0 && (
                   <>
-                    <div className="hidden items-center gap-3 px-3 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-muted sm:flex">
+                    <div className="hidden items-center gap-3 px-3 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-secondary sm:flex">
                       <span className="min-w-0 flex-1 basis-[240px]">Komponen</span>
                       <span className="w-[96px] shrink-0 text-end">Harga</span>
                       <span className="w-[92px] shrink-0 text-center">Jumlah</span>
@@ -660,20 +660,20 @@ export default function AdminPaket() {
                                   loading="lazy"
                                 />
                               ) : (
-                                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-[0.58rem] font-bold text-muted">
+                                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-[0.58rem] font-bold text-secondary">
                                   N/A
                                 </span>
                               )}
                               <div className="min-w-0 flex-1">
                                 <span className="block truncate text-[0.85rem] font-semibold text-ink">{product.name}</span>
-                                <span className="text-[0.72rem] text-muted">
+                                <span className="text-[0.72rem] text-secondary">
                                   {String(product.category || '').replace(/_/g, ' ')} · stok {product.stock}
                                 </span>
                               </div>
                             </div>
 
                             <div className="w-[96px] shrink-0 text-end">
-                              <span className="block text-[0.68rem] text-muted sm:hidden">Harga</span>
+                              <span className="block text-[0.68rem] text-secondary sm:hidden">Harga</span>
                               <span className="text-[0.82rem] tabular-nums">{formatIDR(priceOf(product))}</span>
                             </div>
 
@@ -702,7 +702,7 @@ export default function AdminPaket() {
                             </div>
 
                             <div className="w-[104px] shrink-0 text-end">
-                              <span className="block text-[0.68rem] text-muted sm:hidden">Subtotal</span>
+                              <span className="block text-[0.68rem] text-secondary sm:hidden">Subtotal</span>
                               <span className="text-[0.85rem] font-bold tabular-nums">
                                 {formatIDR(priceOf(product) * qty)}
                               </span>
@@ -740,7 +740,7 @@ export default function AdminPaket() {
                 <div className="grid gap-2 rounded-xl border border-border p-3">
                   <div className="flex flex-wrap gap-2">
                     <div className="relative min-w-[200px] flex-1">
-                      <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                      <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-secondary" />
                       <Input
                         value={pickerQuery}
                         onChange={(event) => setPickerQuery(event.target.value)}
@@ -780,13 +780,13 @@ export default function AdminPaket() {
                                   loading="lazy"
                                 />
                               ) : (
-                                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-subtle text-[0.55rem] font-bold text-muted">
+                                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-subtle text-[0.55rem] font-bold text-secondary">
                                   N/A
                                 </span>
                               )}
                               <div className="min-w-0 flex-1">
                                 <span className="block truncate text-[0.82rem] text-ink">{product.name}</span>
-                                <span className="text-[0.72rem] text-muted">
+                                <span className="text-[0.72rem] text-secondary">
                                   {formatIDR(priceOf(product))} · stok {product.stock}
                                 </span>
                               </div>

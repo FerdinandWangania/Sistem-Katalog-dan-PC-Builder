@@ -65,7 +65,7 @@ export const TableFooter = (props) => {
 
   return (
     <tfoot
-      className={cn("bg-muted/50 border-t border-border font-medium [&>tr]:last:border-b-0", className)}
+      className={cn("bg-subtle/50 border-t border-border font-medium [&>tr]:last:border-b-0", className)}
       data-slot="table-footer"
       {...rest}
     />
@@ -77,7 +77,7 @@ export const TableRow = (props) => {
 
   return (
     <tr
-      className={cn("hover:bg-subtle/50 data-[state=selected]:bg-muted border-b border-border transition-colors has-aria-expanded:bg-muted/50", className)}
+      className={cn("hover:bg-subtle/50 data-[state=selected]:bg-subtle border-b border-border transition-colors has-aria-expanded:bg-subtle/50", className)}
       data-slot="table-row"
       {...rest}
     />
