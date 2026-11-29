@@ -1,13 +1,18 @@
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
+  BadgePercent,
   Boxes,
+  CreditCard,
+  Layers,
   LayoutDashboard,
   LogOut,
   Package,
   ReceiptText,
   ShieldCheck,
+  Star,
   Store,
   Tag,
+  Tags,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -23,6 +28,11 @@ const NAV = [
   { to: '/admin/pesanan', label: 'Pesanan', icon: ReceiptText, roles: ['admin', 'superadmin', 'keuangan'] },
   { to: '/admin/pelanggan', label: 'Pelanggan', icon: Users, roles: ['admin', 'superadmin', 'keuangan'] },
   { to: '/admin/promo', label: 'Promo', icon: Tag, roles: ['admin', 'superadmin'] },
+  { to: '/admin/promo-kode', label: 'Kode Promo', icon: BadgePercent, roles: ['admin', 'superadmin'] },
+  { to: '/admin/ulasan', label: 'Ulasan', icon: Star, roles: ['admin', 'superadmin'] },
+  { to: '/admin/kategori', label: 'Kategori', icon: Layers, roles: ['admin', 'superadmin'] },
+  { to: '/admin/brand', label: 'Brand', icon: Tags, roles: ['admin', 'superadmin'] },
+  { to: '/admin/pembayaran', label: 'Riwayat Transaksi', icon: CreditCard, roles: ['admin', 'superadmin', 'keuangan'] },
   { to: '/admin/keuangan', label: 'Keuangan', icon: Wallet, roles: ['keuangan', 'superadmin'] },
   { to: '/admin/akun', label: 'Manajemen Akun', icon: ShieldCheck, roles: ['superadmin'] },
 ];

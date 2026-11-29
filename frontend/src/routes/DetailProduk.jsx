@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus, Star, Zap } from 'lucide-react';
 import { get as getData } from '../lib/data.js';
 import { addToCart } from '../lib/cart.js';
+import { getAuth } from '../lib/session.js';
+import { createReview, listReviews } from '../lib/reviews.js';
 import { discountPercent, effectivePrice, formatIDR } from '../lib/catalog.js';
 import { ProductCard, specLabel } from '../components/ProductCard.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
@@ -51,7 +53,15 @@ function DetailInner() {
   const [tab, setTab] = useState('deskripsi');
   const [related, setRelated] = useState(null);
   const [variantIdx, setVariantIdx] = useState(0);
+  const [reviews, setReviews] = useState(null);
+  const [reviewsError, setReviewsError] = useState(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewFormError, setReviewFormError] = useState(null);
+  const [reviewNotice, setReviewNotice] = useState(null);
   const stripRef = useRef(null);
+  const auth = getAuth();
 
   useEffect(() => {
     let alive = true;
@@ -96,6 +106,27 @@ function DetailInner() {
       alive = false;
     };
   }, [product]);
+
+  // Ulasan produk (FR-016): list publik dimuat per produk.
+  useEffect(() => {
+    let alive = true;
+    setReviews(null);
+    setReviewsError(null);
+    (async () => {
+      try {
+        const res = await listReviews({ product_id: id, per_page: 50 });
+        if (alive) setReviews(res.data || []);
+      } catch (e) {
+        if (alive) {
+          setReviewsError(e);
+          setReviews([]);
+        }
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [id]);
 
   const loading = product === null && !error;
   const pct = discountPercent(product);
@@ -146,6 +177,47 @@ function DetailInner() {
       toast.success(`${product.name} ×${qty} masuk keranjang.`);
     } catch (e) {
       toast.error(e.message || 'Gagal menambah ke keranjang.');
+    }
+  };
+
+  const reviewCount = product?.review_count ?? (reviews ? reviews.length : 0);
+  const reviewAverage = Number(product?.rating)
+    || (reviews && reviews.length > 0
+      ? reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviews.length
+      : 0);
+  const myReview = auth?.user_id && reviews
+    ? reviews.find((review) => String(review.user_id) === String(auth.user_id))
+    : null;
+
+  const submitReview = async (event) => {
+    event?.preventDefault?.();
+    if (!product || reviewBusy) return;
+    if (!reviewComment.trim()) {
+      setReviewFormError(new Error('Komentar wajib diisi.'));
+      return;
+    }
+    setReviewBusy(true);
+    setReviewFormError(null);
+    setReviewNotice(null);
+    try {
+      const res = await createReview({
+        product_id: product._id || product.id,
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      });
+      setReviews((current) => [res.data, ...(current || [])]);
+      setReviewComment('');
+      setReviewNotice('Ulasan berhasil dikirim. Terima kasih!');
+      try {
+        const fresh = await getData(`/products/${id}`);
+        if (fresh.data) setProduct(fresh.data);
+      } catch {
+        // Rating akan ikut ter-update saat halaman dimuat ulang.
+      }
+    } catch (e) {
+      setReviewFormError(e);
+    } finally {
+      setReviewBusy(false);
     }
   };
 
@@ -265,16 +337,30 @@ function DetailInner() {
               <h1 className="m-0 text-[1.9rem] leading-tight max-md:text-[1.4rem]">{product.name}</h1>
 
               <div className="flex items-center gap-2 flex-wrap text-[0.85rem]">
-                <div className="flex gap-[0.15rem]" role="img" aria-label="Belum ada rating">
+                <div className="flex gap-[0.15rem]" role="img" aria-label={`Rating ${Number(reviewAverage).toFixed(1)} dari 5`}>
                   {[0, 1, 2, 3, 4].map((i) => (
-                    <Star key={i} className="w-4 h-4 text-warning fill-current" />
+                    <Star
+                      key={i}
+                      className={`w-4 h-4 ${i < Math.round(reviewAverage) ? 'text-warning fill-current' : 'text-border'}`}
+                    />
                   ))}
                 </div>
-                <span className="text-muted">Belum ada ulasan</span>
-                <span className="text-border">|</span>
-                <span className="text-primary font-semibold cursor-not-allowed" title="Fitur tulis ulasan belum tersedia">
-                  Tambah ulasan Anda
+                <span className="text-muted">
+                  {reviewCount > 0
+                    ? `${Number(reviewAverage).toFixed(1)} · ${reviewCount} ulasan`
+                    : 'Belum ada ulasan'}
                 </span>
+                <span className="text-border">|</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('ulasan');
+                    document.getElementById('ulasan-produk')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }}
+                  className="text-primary font-semibold bg-transparent border-0 p-0 cursor-pointer"
+                >
+                  {auth ? 'Tambah ulasan Anda' : 'Masuk untuk menulis ulasan'}
+                </button>
               </div>
 
               <div className="mt-1">
@@ -409,7 +495,7 @@ function DetailInner() {
                   tab === 'ulasan' ? 'text-danger border-danger' : 'text-secondary border-transparent'
                 }`}
               >
-                ULASAN (0)
+                ULASAN ({reviewCount})
               </button>
             </div>
 
@@ -438,16 +524,102 @@ function DetailInner() {
                 )}
               </div>
             ) : (
-              <div className="pt-6 text-center">
-                <div className="flex gap-1 justify-center" role="img" aria-label="Belum ada rating">
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <Star key={i} className="w-5 h-5 text-muted" />
-                  ))}
+              <div id="ulasan-produk" className="pt-6 flex flex-col gap-5">
+                {reviewsError && (
+                  <p className="m-0 text-[0.82rem] text-danger">Gagal memuat ulasan. Coba muat ulang halaman.</p>
+                )}
+
+                {reviews === null ? (
+                  <Skeleton height="120px" />
+                ) : reviews.length === 0 ? (
+                  <div className="text-center py-4">
+                    <div className="flex gap-1 justify-center" role="img" aria-label="Belum ada rating">
+                      {[0, 1, 2, 3, 4].map((i) => (
+                        <Star key={i} className="w-5 h-5 text-muted" />
+                      ))}
+                    </div>
+                    <p className="text-secondary text-[0.9rem]">Belum ada ulasan untuk produk ini.</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {reviews.map((review) => (
+                      <article key={review._id || review.id} className="border border-border rounded-2xl px-4 py-3">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div>
+                            <strong className="block text-[0.9rem] text-ink">{review.user_name || 'Pengguna'}</strong>
+                            <span className="text-[0.72rem] text-muted">
+                              {review.created_at
+                                ? new Date(review.created_at).toLocaleDateString('id-ID', { dateStyle: 'medium' })
+                                : ''}
+                            </span>
+                          </div>
+                          <span className="flex gap-0.5" aria-label={`${review.rating} dari 5 bintang`}>
+                            {[1, 2, 3, 4, 5].map((n) => (
+                              <Star
+                                key={n}
+                                className={`w-4 h-4 ${n <= Number(review.rating) ? 'text-warning fill-current' : 'text-border'}`}
+                              />
+                            ))}
+                          </span>
+                        </div>
+                        <p className="m-0 mt-2 text-[0.9rem] text-secondary whitespace-pre-wrap">{review.comment}</p>
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                <div className="border-t border-border pt-4">
+                  {reviewNotice && (
+                    <p className="m-0 mb-3 text-[0.82rem] font-semibold text-success">{reviewNotice}</p>
+                  )}
+
+                  {!auth ? (
+                    <p className="m-0 text-[0.85rem] text-secondary">
+                      <Link to="/login" className="text-primary font-semibold">Masuk</Link> dulu untuk menulis ulasan.
+                    </p>
+                  ) : myReview ? (
+                    <p className="m-0 text-[0.85rem] text-secondary">
+                      Anda sudah mengulas produk ini ({myReview.rating}/5).
+                    </p>
+                  ) : (
+                    <form onSubmit={submitReview} className="flex flex-col gap-3">
+                      <p className="m-0 text-[0.9rem] font-extrabold text-ink">Tulis ulasan</p>
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => setReviewRating(n)}
+                            aria-label={`Beri ${n} bintang`}
+                            aria-pressed={reviewRating === n}
+                            className="bg-transparent border-0 p-0 cursor-pointer"
+                          >
+                            <Star className={`w-6 h-6 ${n <= reviewRating ? 'text-warning fill-current' : 'text-border'}`} />
+                          </button>
+                        ))}
+                        <span className="ms-1 text-[0.8rem] text-muted">{reviewRating}/5</span>
+                      </div>
+                      <textarea
+                        value={reviewComment}
+                        onChange={(event) => { setReviewComment(event.target.value); setReviewFormError(null); }}
+                        rows={3}
+                        maxLength={1000}
+                        placeholder="Ceritakan pengalamanmu memakai produk ini..."
+                        className="w-full bg-subtle border border-border rounded-xl px-3 py-2 text-[0.85rem] text-ink outline-none focus:border-primary"
+                      />
+                      {reviewFormError && (
+                        <p className="m-0 text-[0.78rem] font-semibold text-danger">{reviewFormError.message}</p>
+                      )}
+                      <button
+                        type="submit"
+                        className={btnClasses('primary', 'sm', 'self-start')}
+                        disabled={reviewBusy}
+                      >
+                        {reviewBusy ? 'Mengirim…' : 'Kirim Ulasan'}
+                      </button>
+                    </form>
+                  )}
                 </div>
-                <p className="text-secondary text-[0.9rem]">Belum ada ulasan untuk produk ini.</p>
-                <button className={btnClasses('secondary', 'sm')} disabled title="Fitur tulis ulasan belum tersedia">
-                  Tulis Ulasan
-                </button>
               </div>
             )}
           </div>

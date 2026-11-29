@@ -184,8 +184,9 @@ export async function getCart() {
 
 /** DELETE /cart/items/{id} — terima objek item (mock dicocokkan via produk). */
 export async function removeCartItem(item) {
+  const itemId = item.id || item._id;
   try {
-    await api.delete(`/cart/items/${item._id}`, { query: ownerParams() });
+    await api.delete(`/cart/items/${itemId}`, { query: ownerParams() });
   } catch (e) {
     if (!shouldMock(e)) throw e;
     writeMockCart(
@@ -213,7 +214,7 @@ export async function setCartItemQty(item, newQty) {
     if (target > item.qty) {
       await api.post('/cart/items', { body: { ...ownerParams(), product_id: item.product_id, qty: target - item.qty, source_type: 'catalog' } });
     } else {
-      await api.delete(`/cart/items/${item._id}`, { query: ownerParams() });
+      await api.delete(`/cart/items/${item.id || item._id}`, { query: ownerParams() });
       await api.post('/cart/items', { body: { ...ownerParams(), product_id: item.product_id, qty: target, source_type: 'catalog' } });
     }
   } catch (e) {

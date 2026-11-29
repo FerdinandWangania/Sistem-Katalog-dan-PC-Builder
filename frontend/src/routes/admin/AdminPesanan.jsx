@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Eye, ReceiptText, RefreshCw, Search } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertTriangle, CreditCard, Eye, ReceiptText, RefreshCw, Search } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -54,6 +54,7 @@ function StatusBadge({ status }) {
 
 export default function AdminPesanan() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [rows, setRows] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -139,6 +140,18 @@ export default function AdminPesanan() {
   };
 
   const detailFinal = detail ? !!STATUS[detail.status]?.final : false;
+
+  // Tautan dari Riwayat Transaksi: /admin/pesanan?order=<id> langsung membuka detail.
+  useEffect(() => {
+    const wanted = searchParams.get('order');
+    if (!wanted || !rows || detail) return;
+    const found = rows.find((order) => String(order._id || order.id) === wanted);
+    if (found) {
+      openDetail(found);
+      setSearchParams({}, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, searchParams]);
 
   return (
     <AdminShell
@@ -277,6 +290,18 @@ export default function AdminPesanan() {
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={detail.status} />
                   <span className="text-[0.8rem] text-secondary">Dibuat {formatDate(detail.created_at)}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="ms-auto"
+                    onClick={() => {
+                      const orderId = detail.id || detail._id;
+                      setDetail(null);
+                      navigate(`/admin/pembayaran?order_id=${orderId}`);
+                    }}
+                  >
+                    <CreditCard className="size-4" /> Lihat Log Pembayaran
+                  </Button>
                 </div>
 
                 <div className="rounded-xl border border-border">

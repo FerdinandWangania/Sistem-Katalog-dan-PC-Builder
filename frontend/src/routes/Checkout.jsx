@@ -11,11 +11,14 @@ import {
   Plus,
   QrCode,
   Store,
+  TicketPercent,
   Trash2,
   Truck,
   Wallet,
+  X,
 } from 'lucide-react';
 import { getCart } from '../lib/cart.js';
+import { api, ownerParams } from '../lib/api.js';
 import { checkoutOrder } from '../lib/orders.js';
 import { createAddress, deleteAddress, formatAddress, listAddresses, updateAddress } from '../lib/addresses.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
@@ -28,6 +31,8 @@ import { btnClasses } from '../components/Button.jsx';
 const QRIS_LIMIT = 10000000;
 const SHIPPING_FLAT = 25000;
 const CC_FEE_RATE = 0.02;
+
+const cartItemId = (item) => item?.id || item?._id;
 
 const METHODS = [
   { key: 'qris', label: 'QRIS', sub: 'QR', provider: 'midtrans', Icon: QrCode },
@@ -65,6 +70,10 @@ function CheckoutInner() {
   const [showAllMethods, setShowAllMethods] = useState(false);
   const [busy, setBusy] = useState(false);
   const [buildErrors, setBuildErrors] = useState([]);
+  const [promoInput, setPromoInput] = useState('');
+  const [promo, setPromo] = useState(null);
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoError, setPromoError] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -101,8 +110,11 @@ function CheckoutInner() {
 
   const subtotal = cart?.total_price ?? 0;
   const ongkir = shipping === 'pickup' ? 0 : SHIPPING_FLAT;
-  const fee = method === 'cc' ? Math.round((subtotal + ongkir) * CC_FEE_RATE) : 0;
-  const total = subtotal + ongkir + fee;
+  const promoDiscount = Number(promo?.discount_amount) || 0;
+  const discountedSubtotal = Math.max(0, subtotal - promoDiscount);
+  const fee = method === 'cc' ? Math.round((discountedSubtotal + ongkir) * CC_FEE_RATE) : 0;
+  const total = discountedSubtotal + ongkir + fee;
+  const promoItemsById = new Map((promo?.items || []).map((line) => [String(line.cart_item_id), line]));
   const qrisBlocked = total > QRIS_LIMIT;
   const methodCfg = METHODS.find((m) => m.key === method) || METHODS[2];
   const visibleMethods = showAllMethods ? METHODS : METHODS.slice(0, 3);
@@ -178,6 +190,30 @@ function CheckoutInner() {
     }
   };
 
+  const applyPromo = async () => {
+    const code = promoInput.trim();
+    if (!code || promoBusy) return;
+    setPromoBusy(true);
+    setPromoError(null);
+    try {
+      const res = await api.post('/promo-codes/validate', { body: { ...ownerParams(), code } });
+      setPromo(res.data || null);
+      setPromoInput(res.data?.code || code.toUpperCase());
+      toast.success(res.message || 'Kode promo diterapkan.');
+    } catch (e) {
+      setPromo(null);
+      setPromoError(e.payload?.message || e.message || 'Kode promo tidak valid.');
+    } finally {
+      setPromoBusy(false);
+    }
+  };
+
+  const removePromo = () => {
+    setPromo(null);
+    setPromoError(null);
+    setPromoInput('');
+  };
+
   const submit = async () => {
     if (busy) return; // kunci anti double-order
     if (method === 'qris' && qrisBlocked) {
@@ -199,11 +235,12 @@ function CheckoutInner() {
         gateway_provider: methodCfg.provider,
         payment_method: method === 'qris' ? 'qris' : method === 'cc' ? 'credit_card' : 'bank_transfer',
       };
+      if (promo?.code) body.promo_code = promo.code;
       if (addrsAreMock) body.shipping_address = formatAddress(selectedAddress);
       else body.address_id = selectedAddress._id || selectedAddress.id;
       // Simulasi: backend tak punya field fee khusus, jadi fee CC digabung ke shipping_fee.
       const res = await checkoutOrder(body);
-      const orderId = res.data?.order?._id;
+      const orderId = res.data?.order?.id || res.data?.order?._id;
       toast.success('Checkout berhasil! Lanjut ke pembayaran.');
       navigate(orderId ? `/pesanan/${orderId}` : '/pesanan');
     } catch (e) {
@@ -445,12 +482,17 @@ function CheckoutInner() {
               <ul className="m-0 mt-2 p-0 list-none">
                 {catalogItems.map((item) => {
                   const p = item.product || {};
+                  const promoLine = promoItemsById.get(String(cartItemId(item)));
+                  const lineDiscount = Number(promoLine?.discount_amount) || 0;
                   return (
-                    <li key={item._id} className="flex items-center gap-3 py-2.5 border-t border-border">
+                    <li key={cartItemId(item)} className="flex items-center gap-3 py-2.5 border-t border-border">
                       {thumbOf(item, p)}
                       <span className="flex-1 min-w-0">
                         <span className="block font-bold text-[0.9rem] truncate">{p.name || 'Produk'}</span>
                         <span className="block text-success font-extrabold">{formatIDR(item.price_snapshot ?? effectivePrice(p))}</span>
+                        {lineDiscount > 0 && (
+                          <span className="block text-[0.72rem] font-semibold text-success">Hemat {formatIDR(lineDiscount)}</span>
+                        )}
                         <span className="block text-[0.75rem] text-muted">Jumlah: {item.qty || 1}</span>
                       </span>
                     </li>
@@ -504,6 +546,51 @@ function CheckoutInner() {
           {/* Ringkasan */}
           <aside className="bg-surface border border-border rounded-3xl px-5 py-4 lg:sticky lg:top-[76px]">
             <h2 className="m-0 text-[1rem] font-extrabold">Ringkasan Pembelian</h2>
+
+            <div className="mt-3 pt-3 border-t border-border">
+              <p className="m-0 flex items-center gap-1 text-[0.78rem] font-bold text-secondary">
+                <TicketPercent className="w-3.5 h-3.5" /> Kode Promo
+              </p>
+              {promo ? (
+                <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-success/40 bg-success/10 px-3 py-2">
+                  <span className="min-w-0">
+                    <strong className="block text-[0.85rem] text-success-ink">{promo.code}</strong>
+                    <span className="block text-[0.72rem] text-secondary">Hemat {formatIDR(promoDiscount)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={removePromo}
+                    aria-label="Lepas kode promo"
+                    className="inline-flex items-center justify-center w-6 h-6 rounded-full border border-success/40 bg-transparent text-success-ink cursor-pointer hover:bg-success/20"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="mt-1.5 flex gap-2">
+                    <input
+                      value={promoInput}
+                      onChange={(e) => { setPromoInput(e.target.value.toUpperCase()); setPromoError(null); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyPromo(); } }}
+                      placeholder="cth. GAMING10"
+                      className={`${inputCls(false)} font-mono uppercase tracking-wide`}
+                      aria-label="Kode promo"
+                    />
+                    <button
+                      type="button"
+                      className={btnClasses('secondary', 'sm', 'shrink-0')}
+                      disabled={promoBusy || !promoInput.trim()}
+                      onClick={applyPromo}
+                    >
+                      {promoBusy ? '…' : 'Terapkan'}
+                    </button>
+                  </div>
+                  {promoError && <p className="m-0 mt-1 text-[0.75rem] font-semibold text-danger">{promoError}</p>}
+                </>
+              )}
+            </div>
+
             <div className="flex justify-between text-[0.85rem] mt-3 pt-3 border-t border-border">
               <span className="text-secondary">Item</span>
               <strong>{itemCount}</strong>
@@ -512,6 +599,12 @@ function CheckoutInner() {
               <span className="text-secondary">Subtotal</span>
               <strong>{formatIDR(subtotal)}</strong>
             </div>
+            {promoDiscount > 0 && (
+              <div className="flex justify-between text-[0.85rem] mt-2">
+                <span className="text-secondary">Diskon ({promo?.code})</span>
+                <strong className="text-success">-{formatIDR(promoDiscount)}</strong>
+              </div>
+            )}
             <div className="flex justify-between text-[0.85rem] mt-2">
               <span className="text-secondary">Ongkos Kirim</span>
               <strong>{formatIDR(ongkir)}</strong>

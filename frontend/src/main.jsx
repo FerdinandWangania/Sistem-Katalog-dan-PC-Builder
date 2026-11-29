@@ -19,6 +19,14 @@ import Paket from './routes/Paket.jsx';
 import PaketDetail from './routes/PaketDetail.jsx';
 import AdminPesanan from './routes/admin/AdminPesanan.jsx';
 import AdminPelanggan from './routes/admin/AdminPelanggan.jsx';
+import AdminKeuangan from './routes/admin/AdminKeuangan.jsx';
+import AdminPromo from './routes/admin/AdminPromo.jsx';
+import AdminPromoKode from './routes/admin/AdminPromoKode.jsx';
+import AdminAkun from './routes/admin/AdminAkun.jsx';
+import AdminKategori from './routes/admin/AdminKategori.jsx';
+import AdminBrand from './routes/admin/AdminBrand.jsx';
+import AdminPembayaran from './routes/admin/AdminPembayaran.jsx';
+import AdminUlasan from './routes/admin/AdminUlasan.jsx';
 
 const page = (title) => <Placeholder title={title} />;
 
@@ -42,9 +50,14 @@ const router = createBrowserRouter([
   { path: '/admin/paket', element: <AdminPaket /> },
   { path: '/admin/pesanan', element: <AdminPesanan /> },
   { path: '/admin/pelanggan', element: <AdminPelanggan /> },
-  { path: '/admin/promo', element: page('Admin Promo') },
-  { path: '/admin/keuangan', element: page('Keuangan') },
-  { path: '/admin/akun', element: page('Manajemen Akun') },
+  { path: '/admin/promo', element: <AdminPromo /> },
+  { path: '/admin/promo-kode', element: <AdminPromoKode /> },
+  { path: '/admin/ulasan', element: <AdminUlasan /> },
+  { path: '/admin/kategori', element: <AdminKategori /> },
+  { path: '/admin/brand', element: <AdminBrand /> },
+  { path: '/admin/pembayaran', element: <AdminPembayaran /> },
+  { path: '/admin/keuangan', element: <AdminKeuangan /> },
+  { path: '/admin/akun', element: <AdminAkun /> },
   { path: '/ui-preview', element: <UiPreview /> },
   { path: '*', element: page('404 Tidak Ditemukan') },
 ]);
