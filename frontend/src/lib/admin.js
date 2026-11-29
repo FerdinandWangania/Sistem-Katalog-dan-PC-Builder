@@ -75,6 +75,26 @@ export function listBrands(q) {
   return api.get('/brands', { query: q ? { q } : undefined });
 }
 
+export function listOrders(params) {
+  return api.get('/orders', { query: params });
+}
+
+export function getOrder(id) {
+  return api.get(`/orders/${id}`);
+}
+
+export function updateOrderStatus(id, status) {
+  return api.patch(`/orders/${id}/status`, { body: { status } });
+}
+
+export function listCustomers() {
+  return api.get('/users', { query: { role: 'customer' } });
+}
+
+export function getUser(id) {
+  return api.get(`/users/${id}`);
+}
+
 /** Unggah satu foto produk (jpg/png/webp, maks 5 MB). Mengembalikan URL publik. */
 export async function uploadProductImage(file) {
   const form = new FormData();
