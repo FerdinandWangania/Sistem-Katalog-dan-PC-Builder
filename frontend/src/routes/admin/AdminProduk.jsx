@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { ImageDropzone } from '@/components/admin/ImageDropzone';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,7 +52,7 @@ const EMPTY_FORM = {
   discount_price: '',
   stock: '0',
   hpp: '',
-  image: '',
+  images: [],
   badge: '',
 };
 
@@ -197,7 +198,11 @@ export default function AdminProduk() {
         discount_price: product.discount_price ? String(product.discount_price) : '',
         stock: String(product.stock ?? 0),
         hpp: product.hpp === null || product.hpp === undefined ? '' : String(product.hpp),
-        image: product.image || '',
+        images: Array.isArray(product.images) && product.images.length > 0
+          ? product.images
+          : product.image
+            ? [product.image]
+            : [],
         badge: product.badge || '',
       },
       specs: { ...(product.specs || {}) },
@@ -290,7 +295,7 @@ export default function AdminProduk() {
       price: Number(form.values.price),
       discount_price: form.values.discount_price === '' ? null : Number(form.values.discount_price),
       stock: Number(form.values.stock || 0),
-      image: form.values.image.trim() || null,
+      images: form.values.images,
       badge: form.values.badge.trim() || null,
       specs: mergedSpecs,
     };
@@ -460,13 +465,27 @@ export default function AdminProduk() {
                     return (
                       <TableRow key={productId(product)}>
                         <TableCell>
-                          <div className="flex flex-col">
-                            <span className="max-w-[420px] truncate font-semibold text-ink" title={product.name}>
-                              {product.name}
-                            </span>
-                            <span className="text-[0.75rem] text-muted">
-                              {product.sku ? `SKU ${product.sku}` : 'Tanpa SKU'}
-                            </span>
+                          <div className="flex items-center gap-3">
+                            {product.image ? (
+                              <img
+                                src={product.image}
+                                alt=""
+                                className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-subtle text-[0.62rem] font-bold text-muted">
+                                N/A
+                              </span>
+                            )}
+                            <div className="flex min-w-0 flex-col">
+                              <span className="max-w-[380px] truncate font-semibold text-ink" title={product.name}>
+                                {product.name}
+                              </span>
+                              <span className="text-[0.75rem] text-muted">
+                                {product.sku ? `SKU ${product.sku}` : 'Tanpa SKU'}
+                              </span>
+                            </div>
                           </div>
                         </TableCell>
                         <TableCell className="capitalize text-secondary">
@@ -701,14 +720,18 @@ export default function AdminProduk() {
                 </div>
               )}
 
-              <div className="grid gap-1.5">
-                <Label htmlFor="product-image">URL Gambar</Label>
-                <Input
-                  id="product-image"
-                  value={form?.values.image || ''}
-                  onChange={(event) => setValue('image', event.target.value)}
-                  placeholder="https://..."
+              <div className="grid gap-1.5 sm:col-span-2">
+                <Label>Foto Produk</Label>
+                <ImageDropzone
+                  value={form?.values.images || []}
+                  onChange={(images) => setValue('images', images)}
+                  max={4}
+                  maxSizeMb={5}
+                  disabled={saving}
                 />
+                <p className="m-0 text-[0.72rem] text-muted">
+                  Foto pertama dipakai sebagai gambar utama di katalog dan detail produk.
+                </p>
               </div>
 
               <div className="grid gap-1.5">

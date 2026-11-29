@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\PromoCodeController;
 use App\Http\Controllers\Api\PromotionController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\StatsController;
+use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -61,6 +62,9 @@ Route::patch('/users/{id}/role', [UserController::class, 'setRole'])->middleware
 Route::post('/admin/users', [UserController::class, 'store'])->middleware(['auth.token', 'superadmin']);
 Route::put('/admin/users/{id}', [UserController::class, 'update'])->middleware(['auth.token', 'superadmin']);
 Route::delete('/admin/users/{id}', [UserController::class, 'destroy'])->middleware(['auth.token', 'superadmin']);
+
+// Upload gambar (admin): dipakai form produk, nanti banner & avatar
+Route::post('/uploads', [UploadController::class, 'store'])->middleware(['auth.token', 'admin']);
 
 // Products (baca publik, tulis admin only)
 Route::get('/products', [ProductController::class, 'index']);
