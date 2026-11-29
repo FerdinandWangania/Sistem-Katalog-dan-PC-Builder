@@ -14,10 +14,10 @@ import Pesanan from './routes/Pesanan.jsx';
 import PesananDetail from './routes/PesananDetail.jsx';
 import LoginAdmin from './routes/LoginAdmin.jsx';
 import AdminProduk from './routes/admin/AdminProduk.jsx';
-import AdminPesanan from './routes/admin/AdminPesanan.jsx';
-import AdminPelanggan from './routes/admin/AdminPelanggan.jsx';
 import Paket from './routes/Paket.jsx';
 import PaketDetail from './routes/PaketDetail.jsx';
+import AdminPesanan from './routes/admin/AdminPesanan.jsx';
+import AdminPelanggan from './routes/admin/AdminPelanggan.jsx';
 
 const page = (title) => <Placeholder title={title} />;
 
