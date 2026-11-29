@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Copy,
@@ -91,6 +91,8 @@ function specsToCustom(specs, template) {
 export default function AdminProduk() {
   const editable = canEdit();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get('q') || '';
 
   const handleAuthError = (err) => {
     if (err?.status !== 401) return false;
@@ -105,8 +107,8 @@ export default function AdminProduk() {
   const [loadError, setLoadError] = useState(null);
   const [notice, setNotice] = useState(null);
 
-  const [q, setQ] = useState('');
-  const [query, setQuery] = useState('');
+  const [q, setQ] = useState(initialQuery);
+  const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
 

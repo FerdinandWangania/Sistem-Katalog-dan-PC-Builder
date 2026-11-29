@@ -247,6 +247,12 @@ export function listTopProducts(params) {
   return api.get('/admin/top-products', { query: params });
 }
 
+// ---------- Dashboard admin (FR-012 / FE-11) ----------
+
+export function getAdminStats() {
+  return api.get('/admin/stats');
+}
+
 export function listOrders(params) {
   return api.get('/orders', { query: params });
 }
