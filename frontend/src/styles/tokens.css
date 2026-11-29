@@ -86,7 +86,6 @@
   --color-card-foreground: var(--color-ink);
   --color-popover: var(--color-surface);
   --color-popover-foreground: var(--color-ink);
-  --color-muted: var(--color-subtle);
   --color-muted-foreground: var(--color-secondary);
   --color-primary-foreground: var(--color-surface);
   --color-secondary-foreground: var(--color-ink);

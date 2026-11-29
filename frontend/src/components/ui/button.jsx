@@ -44,9 +44,9 @@ export const buttonVariants = tv({
     variant: {
       default: "bg-primary text-primary-foreground hover:bg-primary/80",
       destructive: "bg-destructive/10 hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 text-destructive focus-visible:border-destructive/40 dark:hover:bg-destructive/30",
-      ghost: "hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground",
+      ghost: "hover:bg-subtle hover:text-foreground dark:hover:bg-subtle/50 aria-expanded:bg-subtle aria-expanded:text-foreground",
       link: "text-primary underline-offset-4 hover:underline",
-      outline: "border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground",
+      outline: "border-border bg-background hover:bg-subtle hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-subtle aria-expanded:text-foreground",
       secondary: "bg-btn-secondary text-ink hover:brightness-95 aria-expanded:bg-btn-secondary aria-expanded:text-ink",
     },
   },

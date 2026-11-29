@@ -21,14 +21,14 @@ export const badgeVariants = tv({
     variant: {
       default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
       destructive: "bg-destructive/10 [a]:hover:bg-destructive/20 dark:focus-visible:ring-destructive/40 text-destructive dark:bg-destructive/20",
-      ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
+      ghost: "hover:bg-subtle hover:text-muted-foreground dark:hover:bg-subtle/50",
       info: [
         "border-info/20 bg-info/10 text-info-foreground",
         "focus-visible:border-info focus-visible:ring-info/50",
         "[a&]:hover:bg-info/20",
       ],
       link: "text-primary underline-offset-4 hover:underline",
-      outline: "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+      outline: "border-border text-foreground [a]:hover:bg-subtle [a]:hover:text-muted-foreground",
       secondary: "bg-btn-secondary text-ink [a]:hover:brightness-95",
       success: [
         "border-success/20 bg-success/10 text-success-foreground",

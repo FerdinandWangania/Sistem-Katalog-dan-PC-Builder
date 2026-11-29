@@ -14,12 +14,25 @@ use MongoDB\Laravel\Eloquent\Model;
 class PackageItem extends Model
 {
     protected $connection = 'mongodb';
+
     protected $collection = 'package_items';
 
     protected $fillable = [
         'package_id',
         'product_id',
+        'qty',
     ];
+
+    protected $attributes = [
+        'qty' => 1,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'qty' => 'integer',
+        ];
+    }
 
     public function package()
     {

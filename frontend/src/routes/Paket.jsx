@@ -11,10 +11,29 @@ import { listPackages, packageComponentCount, packageStock, TAG_LABEL } from '..
 function PackageCard({ pkg }) {
   const stock = packageStock(pkg);
   const components = pkg.items || [];
-  const preview = components.slice(0, 3).map((item) => item.product?.name).filter(Boolean);
+  const namesById = new Map(
+    components.map((item) => [
+      String(item.product?._id || item.product?.id || item.product_id),
+      item.product?.name,
+    ]),
+  );
+  const highlightIds = Array.isArray(pkg.highlights) ? pkg.highlights : [];
+  const highlighted = highlightIds.map((id) => namesById.get(String(id))).filter(Boolean);
+  const preview = (highlighted.length > 0 ? highlighted : components.map((item) => item.product?.name))
+    .filter(Boolean)
+    .slice(0, 3);
+  const remaining = Math.max(components.length - preview.length, 0);
 
   return (
     <article className="flex flex-col rounded-3xl border border-border bg-surface p-4">
+      {pkg.image && (
+        <img
+          src={pkg.image}
+          alt=""
+          className="mb-3 aspect-[16/9] w-full rounded-2xl border border-border object-cover"
+          loading="lazy"
+        />
+      )}
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="m-0 text-[0.72rem] font-bold tracking-[0.06em] text-muted">PAKET RAKITAN</p>
@@ -29,11 +48,11 @@ function PackageCard({ pkg }) {
 
       {preview.length > 0 && (
         <ul className="mt-2 grid list-none gap-1 p-0 text-[0.8rem] text-secondary">
-          {preview.map((name) => (
-            <li key={name} className="truncate">• {name}</li>
+          {preview.map((name, index) => (
+            <li key={`${name}-${index}`} className="truncate">• {name}</li>
           ))}
-          {components.length > 3 && (
-            <li className="text-muted">+{components.length - 3} komponen lain</li>
+          {remaining > 0 && (
+            <li className="text-muted">+{remaining} komponen lain</li>
           )}
         </ul>
       )}

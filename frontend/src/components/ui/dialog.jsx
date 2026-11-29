@@ -199,7 +199,7 @@ export const DialogFooter = (props) => {
   return (
     <div
       className={cn(
-        "bg-muted/50 -mx-4 -mb-4 rounded-b-xl border-t border-border p-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        "bg-subtle/50 -mx-4 -mb-4 rounded-b-xl border-t border-border p-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
         className
       )}
       data-slot="dialog-footer"

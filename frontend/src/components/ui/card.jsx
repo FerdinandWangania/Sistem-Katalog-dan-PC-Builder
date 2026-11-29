@@ -129,7 +129,7 @@ export const CardFooter = (props) => {
 
   return (
     <div
-      className={cn("bg-muted/50 rounded-b-xl border-t border-border p-(--card-spacing) flex items-center", className)}
+      className={cn("bg-subtle/50 rounded-b-xl border-t border-border p-(--card-spacing) flex items-center", className)}
       data-slot="card-footer"
       {...rest}
     />

@@ -136,6 +136,13 @@ export default function PaketDetail() {
         <div className="grid items-start gap-4 lg:grid-cols-[1fr_340px]">
           <div className="grid gap-4">
             <section className="rounded-3xl border border-border bg-surface px-6 py-5 max-md:px-4">
+              {pkg.image && (
+                <img
+                  src={pkg.image}
+                  alt=""
+                  className="mb-4 max-h-[320px] w-full rounded-2xl border border-border object-cover"
+                />
+              )}
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="m-0 text-[0.72rem] font-bold tracking-[0.06em] text-muted">PAKET RAKITAN</p>
@@ -175,12 +182,15 @@ export default function PaketDetail() {
                         <span className="text-[0.78rem] text-secondary">{product.brand}</span>
                       </div>
 
-                      <div className="flex items-center gap-3 sm:justify-end">
+                      <div className="flex flex-wrap items-center gap-3 sm:justify-end">
                         <Badge variant={Number(product.stock) < 5 ? 'destructive' : 'secondary'} className="tabular-nums">
                           stok {product.stock ?? 0}
                         </Badge>
+                        <span className="text-[0.78rem] text-secondary tabular-nums">
+                          {Math.max(1, Number(item.qty) || 1)} × {formatIDR(product.discount_price > 0 ? product.discount_price : product.price)}
+                        </span>
                         <strong className="whitespace-nowrap text-[0.88rem] tabular-nums">
-                          {formatIDR(product.discount_price > 0 ? product.discount_price : product.price)}
+                          {formatIDR((product.discount_price > 0 ? product.discount_price : product.price) * Math.max(1, Number(item.qty) || 1))}
                         </strong>
                       </div>
                     </li>

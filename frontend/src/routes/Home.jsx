@@ -49,10 +49,18 @@ function Hero({ promos }) {
 
 function packageSpecs(pkg) {
   const items = pkg.items || [];
-  return items
-    .slice(0, 3)
-    .map((it) => it.product?.name || it.product_id)
-    .filter(Boolean);
+  const names = new Map(
+    items.map((it) => [
+      String(it.product?._id || it.product?.id || it.product_id),
+      it.product?.name || it.product_id,
+    ]),
+  );
+  const highlights = Array.isArray(pkg.highlights) ? pkg.highlights : [];
+  const picked = highlights.map((id) => names.get(String(id))).filter(Boolean);
+
+  return (picked.length > 0 ? picked : items.map((it) => it.product?.name || it.product_id))
+    .filter(Boolean)
+    .slice(0, 3);
 }
 
 // ---------- Mobile-only blocks (reference: mobile-first homepage structure) ----------
@@ -195,7 +203,7 @@ function HomeInner() {
         ) : (
           <div className="grid grid-cols-3 gap-4 max-w-[1000px] mx-auto mt-5 max-[900px]:flex max-[900px]:gap-3 max-[900px]:overflow-x-auto max-[900px]:overscroll-x-contain max-[900px]:snap-x max-[900px]:touch-pan-x max-[900px]:pb-2 max-[900px]:max-w-none max-[900px]:-mx-4 max-[900px]:px-4">
             {packages.slice(0, 3).map((pkg) => {
-              const img = pkg.items?.[0]?.product?.image;
+              const img = pkg.image || pkg.items?.[0]?.product?.image;
               return (
                 <div
                   key={pkg._id || pkg.id}
