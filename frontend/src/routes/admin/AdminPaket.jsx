@@ -500,7 +500,7 @@ export default function AdminPaket() {
           )}
 
           <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+            <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-4 py-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="package-name">Nama Paket</Label>
@@ -568,7 +568,7 @@ export default function AdminPaket() {
                 )}
 
                 {selected.length > 0 && (
-                  <ul className="m-0 grid list-none gap-1.5 p-0">
+                  <ul className="m-0 grid min-w-0 list-none gap-1.5 p-0">
                     {selected.map((product) => {
                       const id = product._id || product.id;
                       const highlighted = (form?.highlights || []).includes(id);
@@ -577,7 +577,7 @@ export default function AdminPaket() {
                       return (
                         <li
                           key={id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-border bg-subtle/60 px-3 py-2"
+                          className="flex min-w-0 items-center justify-between gap-2 overflow-hidden rounded-xl border border-border bg-subtle/60 px-3 py-2"
                         >
                           <div className="flex min-w-0 items-center gap-2">
                             {product.image ? (
@@ -592,7 +592,7 @@ export default function AdminPaket() {
                                 N/A
                               </span>
                             )}
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <span className="block truncate text-[0.85rem] font-semibold text-ink">{product.name}</span>
                               <span className="text-[0.72rem] text-muted">
                                 {String(product.category || '').replace(/_/g, ' ')} · stok {product.stock} · {formatIDR(priceOf(product))}
@@ -600,7 +600,7 @@ export default function AdminPaket() {
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-1">
+                          <div className="flex shrink-0 items-center gap-1">
                             <Button
                               type="button"
                               variant={highlighted ? 'primary' : 'ghost'}
@@ -651,7 +651,7 @@ export default function AdminPaket() {
                     </div>
                   </div>
 
-                  <div className="grid gap-1">
+                  <div className="grid min-w-0 gap-1">
                     {pickerLoading && <Skeleton className="h-9 w-full" />}
                     {!pickerLoading && pickerResults.length === 0 && (
                       <p className="m-0 py-2 text-[0.8rem] text-secondary">Tidak ada komponen cocok.</p>
@@ -661,7 +661,7 @@ export default function AdminPaket() {
                         const id = product._id || product.id;
                         const already = selectedIds.has(id);
                         return (
-                          <div key={id} className="flex items-center justify-between gap-2 py-1">
+                          <div key={id} className="flex min-w-0 items-center justify-between gap-2 py-1">
                             <div className="flex min-w-0 items-center gap-2">
                               {product.image ? (
                                 <img
@@ -675,7 +675,7 @@ export default function AdminPaket() {
                                   N/A
                                 </span>
                               )}
-                              <div className="min-w-0">
+                              <div className="min-w-0 flex-1">
                                 <span className="block truncate text-[0.82rem] text-ink">{product.name}</span>
                                 <span className="text-[0.72rem] text-muted">
                                   {formatIDR(priceOf(product))} · stok {product.stock}
@@ -686,6 +686,7 @@ export default function AdminPaket() {
                               type="button"
                               variant="outline"
                               size="sm"
+                              className="shrink-0"
                               disabled={already}
                               onClick={() => addProduct(product)}
                             >
