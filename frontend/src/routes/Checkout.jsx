@@ -365,6 +365,9 @@ function CheckoutInner() {
                   </button>
                 </div>
               )}
+              <Link to="/alamat" className="mt-2 inline-flex items-center gap-1 text-[0.78rem] font-semibold text-primary no-underline">
+                Kelola semua alamat
+              </Link>
             </section>
 
             <Modal open={addrModal} title={addrForm ? (addrForm.id ? 'Ubah Alamat' : 'Tambah Alamat') : 'Daftar Alamat'} onClose={() => { setAddrModal(false); setAddrForm(null); }}>

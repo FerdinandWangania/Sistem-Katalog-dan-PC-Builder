@@ -27,6 +27,10 @@ import AdminKategori from './routes/admin/AdminKategori.jsx';
 import AdminBrand from './routes/admin/AdminBrand.jsx';
 import AdminPembayaran from './routes/admin/AdminPembayaran.jsx';
 import AdminUlasan from './routes/admin/AdminUlasan.jsx';
+import AdminDashboard from './routes/admin/AdminDashboard.jsx';
+import Promo from './routes/Promo.jsx';
+import PromoDetail from './routes/PromoDetail.jsx';
+import Alamat from './routes/Alamat.jsx';
 
 const page = (title) => <Placeholder title={title} />;
 
@@ -42,10 +46,11 @@ const router = createBrowserRouter([
   { path: '/pesanan/:id', element: <PesananDetail /> },
   { path: '/paket', element: <Paket /> },
   { path: '/paket/:id', element: <PaketDetail /> },
-  { path: '/promo', element: page('Semua Promo') },
-  { path: '/promo/:id', element: page('Detail Promo') },
+  { path: '/promo', element: <Promo /> },
+  { path: '/promo/:id', element: <PromoDetail /> },
+  { path: '/alamat', element: <Alamat /> },
   { path: '/login-admin', element: <LoginAdmin /> },
-  { path: '/admin', element: page('Dashboard Admin') },
+  { path: '/admin', element: <AdminDashboard /> },
   { path: '/admin/produk', element: <AdminProduk /> },
   { path: '/admin/paket', element: <AdminPaket /> },
   { path: '/admin/pesanan', element: <AdminPesanan /> },

@@ -18,6 +18,12 @@ export function Navbar() {
         <Link to="/katalog" className="no-underline font-semibold text-ink">
           Katalog
         </Link>
+        <Link to="/promo" className="no-underline font-semibold text-ink">
+          Promo
+        </Link>
+        <Link to="/alamat" className="no-underline font-semibold text-ink">
+          Alamat
+        </Link>
       </div>
       <div className="flex gap-[0.6rem] items-center">
         <Link to="/keranjang" className="relative inline-flex items-center text-ink" aria-label="Keranjang">
@@ -90,6 +96,9 @@ export function Footer() {
         <div>
           <strong className="text-[0.8rem] tracking-[0.08em]">LAYANAN</strong>
           <span className="block text-muted text-[0.85rem] mt-[0.6rem]">Cek Garansi</span>
+          <Link to="/alamat" className="block text-muted text-[0.85rem] no-underline mt-[0.6rem]">
+            Alamat Saya
+          </Link>
           <span className="block text-muted text-[0.85rem] mt-[0.6rem]">Panduan Rakit PC</span>
           <span className="block text-muted text-[0.85rem] mt-[0.6rem]">Kebijakan Retur</span>
           <span className="block text-muted text-[0.85rem] mt-[0.6rem]">Hubungi Konsultan</span>
