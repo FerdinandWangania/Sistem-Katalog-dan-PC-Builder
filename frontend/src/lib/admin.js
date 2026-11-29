@@ -75,6 +75,22 @@ export function listBrands(q) {
   return api.get('/brands', { query: q ? { q } : undefined });
 }
 
+export function listPackages() {
+  return api.get('/packages');
+}
+
+export function createPackage(payload) {
+  return api.post('/packages', { body: payload });
+}
+
+export function updatePackage(id, payload) {
+  return api.put(`/packages/${id}`, { body: payload });
+}
+
+export function deletePackage(id) {
+  return api.delete(`/packages/${id}`);
+}
+
 /** Unggah satu foto produk (jpg/png/webp, maks 5 MB). Mengembalikan URL publik. */
 export async function uploadProductImage(file) {
   const form = new FormData();

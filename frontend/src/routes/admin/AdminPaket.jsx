@@ -1,0 +1,589 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  AlertTriangle,
+  Boxes,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { AdminShell } from '@/components/admin/AdminShell';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  canEdit,
+  createPackage,
+  deletePackage,
+  formatIDR,
+  listCategories,
+  listPackages,
+  listProducts,
+  logoutAdmin,
+  updatePackage,
+} from '@/lib/admin.js';
+
+const TAG_ITEMS = [
+  { value: 'gaming', label: 'Gaming' },
+  { value: 'workstation', label: 'Workstation' },
+];
+
+const TAG_LABEL = { gaming: 'Gaming', workstation: 'Workstation' };
+
+function packageId(pkg) {
+  return pkg?._id || pkg?.id;
+}
+
+function packageProducts(pkg) {
+  return (pkg?.items || []).map((item) => item.product).filter(Boolean);
+}
+
+function priceOf(product) {
+  const price = Number(product?.price) || 0;
+  const discount = Number(product?.discount_price) || 0;
+  return discount > 0 ? discount : price;
+}
+
+function totalOf(products) {
+  return products.reduce((sum, product) => sum + priceOf(product), 0);
+}
+
+function stockOf(products) {
+  const stocks = products.map((product) => Number(product?.stock)).filter(Number.isFinite);
+  return stocks.length === 0 ? 0 : Math.min(...stocks);
+}
+
+export default function AdminPaket() {
+  const editable = canEdit();
+  const navigate = useNavigate();
+
+  const [rows, setRows] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [notice, setNotice] = useState(null);
+
+  const [form, setForm] = useState(null);
+  const [formError, setFormError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+
+  const [pickerQuery, setPickerQuery] = useState('');
+  const [pickerCategory, setPickerCategory] = useState('');
+  const [pickerResults, setPickerResults] = useState([]);
+  const [pickerLoading, setPickerLoading] = useState(false);
+  const [categories, setCategories] = useState([]);
+
+  const [toDelete, setToDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const handleAuthError = (err) => {
+    if (err?.status !== 401) return false;
+    logoutAdmin();
+    navigate('/login-admin', { replace: true });
+    return true;
+  };
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const res = await listPackages();
+      setRows(res.data || []);
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      setLoadError(err);
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    listCategories()
+      .then((res) => setCategories(res.data || []))
+      .catch(() => setCategories([]));
+  }, []);
+
+  useEffect(() => {
+    if (!form) return undefined;
+    let alive = true;
+    const timer = setTimeout(async () => {
+      setPickerLoading(true);
+      try {
+        const res = await listProducts({
+          q: pickerQuery.trim() || undefined,
+          category: pickerCategory || undefined,
+          per_page: 6,
+        });
+        if (alive) setPickerResults(res.data || []);
+      } catch {
+        if (alive) setPickerResults([]);
+      } finally {
+        if (alive) setPickerLoading(false);
+      }
+    }, 350);
+
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [form, pickerQuery, pickerCategory]);
+
+  const categoryItems = useMemo(
+    () => [{ value: '', label: 'Semua kategori' }, ...categories.map((c) => ({ value: c.slug, label: c.name }))],
+    [categories],
+  );
+
+  const selected = form?.products || [];
+  const selectedIds = useMemo(() => new Set(selected.map((product) => product._id || product.id)), [selected]);
+  const previewTotal = totalOf(selected);
+  const previewStock = stockOf(selected);
+
+  const openCreate = () => {
+    setForm({ mode: 'create', id: null, name: '', tag: 'gaming', products: [] });
+    setFormError(null);
+    setFieldErrors({});
+    setPickerQuery('');
+    setPickerCategory('');
+  };
+
+  const openEdit = (pkg) => {
+    setForm({
+      mode: 'edit',
+      id: packageId(pkg),
+      name: pkg.name || '',
+      tag: pkg.tag || 'gaming',
+      products: packageProducts(pkg),
+    });
+    setFormError(null);
+    setFieldErrors({});
+    setPickerQuery('');
+    setPickerCategory('');
+  };
+
+  const addProduct = (product) => {
+    setForm((current) => {
+      if (!current) return current;
+      const id = product._id || product.id;
+      if (current.products.some((item) => (item._id || item.id) === id)) return current;
+      return { ...current, products: [...current.products, product] };
+    });
+  };
+
+  const removeProduct = (id) => {
+    setForm((current) =>
+      current ? { ...current, products: current.products.filter((item) => (item._id || item.id) !== id) } : current,
+    );
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!form || saving) return;
+
+    const errors = {};
+    if (!form.name.trim()) errors.name = ['Nama paket wajib diisi.'];
+    if (form.products.length === 0) errors.product_ids = ['Pilih minimal satu komponen.'];
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setFormError('Periksa kembali field yang ditandai.');
+      return;
+    }
+
+    const payload = {
+      name: form.name.trim(),
+      tag: form.tag || null,
+      product_ids: form.products.map((product) => product._id || product.id),
+    };
+
+    setSaving(true);
+    setFieldErrors({});
+    setFormError(null);
+
+    try {
+      if (form.mode === 'edit') {
+        await updatePackage(form.id, payload);
+        setNotice(`Paket "${payload.name}" diperbarui.`);
+      } else {
+        await createPackage(payload);
+        setNotice(`Paket "${payload.name}" ditambahkan.`);
+      }
+      setForm(null);
+      await load();
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      if (err.fields) setFieldErrors(err.fields);
+      setFormError(err.payload?.message || err.message || 'Gagal menyimpan paket.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!toDelete || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deletePackage(packageId(toDelete));
+      setNotice(`Paket "${toDelete.name}" dihapus.`);
+      setToDelete(null);
+      await load();
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      setDeleteError(err.message || 'Gagal menghapus paket.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <AdminShell
+      title="Paket Rakitan"
+      description="Susun paket dari komponen katalog; total dan stok dihitung dari komponen."
+      actions={
+        <>
+          <Button variant="outline" onClick={load} disabled={loading}>
+            <RefreshCw className="size-4" /> Muat ulang
+          </Button>
+          {editable && (
+            <Button onClick={openCreate}>
+              <Plus className="size-4" /> Tambah Paket
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        {notice && (
+          <Alert className="border-border bg-surface">
+            <AlertTitle className="text-[0.9rem]">{notice}</AlertTitle>
+            <AlertDescription>
+              <button className="underline" onClick={() => setNotice(null)}>Tutup</button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {loadError && (
+          <Alert variant="destructive">
+            <AlertTriangle />
+            <AlertTitle>Gagal memuat paket</AlertTitle>
+            <AlertDescription>{loadError.message}</AlertDescription>
+          </Alert>
+        )}
+
+        <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="min-w-[240px]">Paket</TableHead>
+                  <TableHead>Komponen</TableHead>
+                  <TableHead className="text-end">Total</TableHead>
+                  <TableHead className="text-end">Stok</TableHead>
+                  <TableHead className="w-[60px] text-end">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading &&
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <TableRow key={`skeleton-${i}`}>
+                      <TableCell colSpan={5}><Skeleton className="h-6 w-full" /></TableCell>
+                    </TableRow>
+                  ))}
+
+                {!loading && rows?.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5}>
+                      <div className="flex flex-col items-center gap-2 py-10 text-center">
+                        <Boxes className="size-8 text-muted" />
+                        <p className="m-0 font-semibold text-ink">Belum ada paket</p>
+                        <p className="m-0 text-[0.85rem] text-secondary">Tambahkan paket dari komponen katalog.</p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+
+                {!loading &&
+                  rows?.map((pkg) => {
+                    const products = packageProducts(pkg);
+                    const stock = stockOf(products);
+                    return (
+                      <TableRow key={packageId(pkg)}>
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <span className="font-semibold text-ink">{pkg.name}</span>
+                            {pkg.tag && (
+                              <span className="mt-1">
+                                <Badge variant="secondary">{TAG_LABEL[pkg.tag] || pkg.tag}</Badge>
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-secondary">
+                          {products.length} item
+                          <span className="block max-w-[360px] truncate text-[0.75rem] text-muted">
+                            {products.map((product) => product.name).join(' · ')}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-end font-semibold tabular-nums">
+                          {formatIDR(pkg.total_price)}
+                        </TableCell>
+                        <TableCell className="text-end">
+                          <Badge variant={stock < 5 ? 'destructive' : 'secondary'} className="tabular-nums">
+                            {stock}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-end">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button variant="ghost" size="icon-sm" aria-label={`Aksi untuk ${pkg.name}`}>
+                                  <MoreHorizontal className="size-4" />
+                                </Button>
+                              }
+                            />
+                            <DropdownMenuContent align="end">
+                              {editable && (
+                                <DropdownMenuItem onClick={() => openEdit(pkg)}>
+                                  <Pencil className="size-4" /> Ubah
+                                </DropdownMenuItem>
+                              )}
+                              {editable && <DropdownMenuSeparator />}
+                              {editable ? (
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onClick={() => {
+                                    setDeleteError(null);
+                                    setToDelete(pkg);
+                                  }}
+                                >
+                                  <Trash2 className="size-4" /> Hapus
+                                </DropdownMenuItem>
+                              ) : (
+                                <DropdownMenuItem disabled>Tidak ada aksi</DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      </div>
+
+      <Dialog open={!!form} onOpenChange={(open) => (!open ? setForm(null) : null)}>
+        <DialogContent size="2xl" className="flex h-[min(92vh,880px)] flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="border-b border-border px-4 py-3">
+            <DialogTitle>{form?.mode === 'edit' ? 'Ubah Paket' : 'Tambah Paket'}</DialogTitle>
+            <DialogDescription>
+              Total dan stok dihitung server dari komponen terpilih.
+            </DialogDescription>
+          </DialogHeader>
+
+          {formError && (
+            <Alert variant="destructive" className="mx-4 mt-3">
+              <AlertTriangle />
+              <AlertTitle>Gagal menyimpan</AlertTitle>
+              <AlertDescription>{formError}</AlertDescription>
+            </Alert>
+          )}
+
+          <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="package-name">Nama Paket</Label>
+                  <Input
+                    id="package-name"
+                    value={form?.name || ''}
+                    onChange={(event) => setForm((current) => (current ? { ...current, name: event.target.value } : current))}
+                    placeholder="Gaming Beast — Intel + NVIDIA"
+                  />
+                  {fieldErrors.name?.[0] && <p className="m-0 text-[0.75rem] text-danger">{fieldErrors.name[0]}</p>}
+                </div>
+
+                <div className="grid gap-1.5">
+                  <Label>Tag</Label>
+                  <Select
+                    items={TAG_ITEMS}
+                    value={form?.tag || 'gaming'}
+                    onValueChange={(value) => setForm((current) => (current ? { ...current, tag: value } : current))}
+                  >
+                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {TAG_ITEMS.map((item) => (
+                        <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <Separator />
+
+              <div className="grid gap-3">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h2 className="m-0 text-[1rem] font-extrabold text-ink">Komponen</h2>
+                    <p className="mt-1 text-[0.8rem] text-secondary">
+                      {selected.length} dipilih · total {formatIDR(previewTotal)} · stok terkecil {previewStock}
+                    </p>
+                  </div>
+                </div>
+
+                {fieldErrors.product_ids?.[0] && (
+                  <p className="m-0 text-[0.75rem] text-danger">{fieldErrors.product_ids[0]}</p>
+                )}
+
+                {selected.length > 0 && (
+                  <ul className="m-0 grid list-none gap-1.5 p-0">
+                    {selected.map((product) => {
+                      const id = product._id || product.id;
+                      return (
+                        <li
+                          key={id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-border bg-subtle/60 px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <span className="block truncate text-[0.85rem] font-semibold text-ink">{product.name}</span>
+                            <span className="text-[0.72rem] text-muted">
+                              {String(product.category || '').replace(/_/g, ' ')} · stok {product.stock} · {formatIDR(priceOf(product))}
+                            </span>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => removeProduct(id)}
+                            aria-label={`Hapus ${product.name}`}
+                          >
+                            <X className="size-4" />
+                          </Button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                <div className="grid gap-2 rounded-xl border border-border p-3">
+                  <div className="flex flex-wrap gap-2">
+                    <div className="relative min-w-[200px] flex-1">
+                      <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                      <Input
+                        value={pickerQuery}
+                        onChange={(event) => setPickerQuery(event.target.value)}
+                        placeholder="Cari komponen..."
+                        className="ps-9"
+                      />
+                    </div>
+                    <div className="w-[210px] max-sm:w-full">
+                      <Select items={categoryItems} value={pickerCategory} onValueChange={setPickerCategory}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {categoryItems.map((item) => (
+                            <SelectItem key={item.value || 'all'} value={item.value}>{item.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-1">
+                    {pickerLoading && <Skeleton className="h-9 w-full" />}
+                    {!pickerLoading && pickerResults.length === 0 && (
+                      <p className="m-0 py-2 text-[0.8rem] text-secondary">Tidak ada komponen cocok.</p>
+                    )}
+                    {!pickerLoading &&
+                      pickerResults.map((product) => {
+                        const id = product._id || product.id;
+                        const already = selectedIds.has(id);
+                        return (
+                          <div key={id} className="flex items-center justify-between gap-2 py-1">
+                            <div className="min-w-0">
+                              <span className="block truncate text-[0.82rem] text-ink">{product.name}</span>
+                              <span className="text-[0.72rem] text-muted">
+                                {formatIDR(priceOf(product))} · stok {product.stock}
+                              </span>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={already}
+                              onClick={() => addProduct(product)}
+                            >
+                              <Plus className="size-3.5" /> {already ? 'Dipilih' : 'Tambah'}
+                            </Button>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter className="mx-0 mb-0 rounded-b-xl border-t border-border bg-subtle/50 p-4">
+              <Button type="button" variant="outline" onClick={() => setForm(null)} disabled={saving}>
+                Batal
+              </Button>
+              <Button type="submit" isLoading={saving}>
+                {form?.mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Paket'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!toDelete} onOpenChange={(open) => (!open ? setToDelete(null) : null)}>
+        <DialogContent size="md">
+          <DialogHeader>
+            <DialogTitle>Hapus paket?</DialogTitle>
+            <DialogDescription>
+              "{toDelete?.name}" dan seluruh item paketnya akan dihapus. Produk di katalog tidak ikut terhapus.
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteError && (
+            <Alert variant="destructive">
+              <AlertTriangle />
+              <AlertTitle>Tidak bisa menghapus</AlertTitle>
+              <AlertDescription>{deleteError}</AlertDescription>
+            </Alert>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setToDelete(null)} disabled={deleting}>Batal</Button>
+            <Button variant="destructive" onClick={confirmDelete} isLoading={deleting}>Hapus Paket</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </AdminShell>
+  );
+}
