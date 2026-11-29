@@ -107,6 +107,146 @@ export function formatIDR(value) {
   }).format(Number(value) || 0);
 }
 
+/** Mongo mengekspos `id`; fallback `_id` untuk respons lama/mock. */
+export function entityId(entity) {
+  return entity?.id || entity?._id || null;
+}
+
+export function formatDate(value) {
+  if (!value) return '—';
+  return new Date(value).toLocaleDateString('id-ID', { dateStyle: 'medium' });
+}
+
+export function formatDateTime(value) {
+  if (!value) return '—';
+  return new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+// ---------- Laporan keuangan (FR-023 / FE-18) ----------
+
+export function getProfitLoss(params) {
+  return api.get('/admin/finance/profit-loss', { query: params });
+}
+
+export function getTaxReport(params) {
+  return api.get('/admin/finance/tax', { query: params });
+}
+
+export function getMarginReport(params) {
+  return api.get('/admin/finance/margin', { query: params });
+}
+
+export function downloadFinanceReport(kind, params) {
+  const path = kind === 'profit-loss'
+    ? '/admin/finance/profit-loss'
+    : kind === 'tax'
+      ? '/admin/finance/tax'
+      : '/admin/finance/margin';
+  return api.download(path, { query: { ...params, format: 'csv' } });
+}
+
+// ---------- Promosi (FR-015 / FE-17) ----------
+
+export function listPromotions(params) {
+  return api.get('/admin/promotions', { query: params });
+}
+
+export function createPromotion(payload) {
+  return api.post('/promotions', { body: payload });
+}
+
+export function updatePromotion(id, payload) {
+  return api.put(`/promotions/${id}`, { body: payload });
+}
+
+export function deletePromotion(id) {
+  return api.delete(`/promotions/${id}`);
+}
+
+// ---------- Kode promo (FR-021 / FE-43) ----------
+
+export function listPromoCodes(params) {
+  return api.get('/admin/promo-codes', { query: params });
+}
+
+export function createPromoCode(payload) {
+  return api.post('/promo-codes', { body: payload });
+}
+
+export function updatePromoCode(id, payload) {
+  return api.put(`/promo-codes/${id}`, { body: payload });
+}
+
+export function deletePromoCode(id) {
+  return api.delete(`/promo-codes/${id}`);
+}
+
+// ---------- Manajemen akun (FR-022 / FE-19) ----------
+
+export function listUsers(params) {
+  return api.get('/users', { query: params });
+}
+
+export function createUser(payload) {
+  return api.post('/admin/users', { body: payload });
+}
+
+export function updateUser(id, payload) {
+  return api.put(`/admin/users/${id}`, { body: payload });
+}
+
+export function deleteUser(id) {
+  return api.delete(`/admin/users/${id}`);
+}
+
+// ---------- Kategori & brand (FR-018 / FE-41) ----------
+
+export function listAdminCategories(params) {
+  return api.get('/admin/categories', { query: params });
+}
+
+export function createCategory(payload) {
+  return api.post('/categories', { body: payload });
+}
+
+export function updateCategory(id, payload) {
+  return api.put(`/categories/${id}`, { body: payload });
+}
+
+export function deleteCategory(id) {
+  return api.delete(`/categories/${id}`);
+}
+
+export function listAdminBrands(params) {
+  return api.get('/admin/brands', { query: params });
+}
+
+export function createBrand(payload) {
+  return api.post('/brands', { body: payload });
+}
+
+export function updateBrand(id, payload) {
+  return api.put(`/brands/${id}`, { body: payload });
+}
+
+export function deleteBrand(id) {
+  return api.delete(`/brands/${id}`);
+}
+
+// ---------- Log pembayaran & produk terlaris (FR-019 / FE-42) ----------
+
+export function listPaymentLogs(params) {
+  return api.get('/admin/payment-logs', { query: params });
+}
+
+export function getPaymentLog(id) {
+  return api.get(`/admin/payment-logs/${id}`);
+}
+
+export function listTopProducts(params) {
+  return api.get('/admin/top-products', { query: params });
+}
+
 export function listOrders(params) {
   return api.get('/orders', { query: params });
 }

@@ -58,6 +58,21 @@ export async function request(method, path, { query, body } = {}) {
   return payload;
 }
 
+/**
+ * Unduh respons biner (mis. CSV laporan keuangan) beserta nama file dari
+ * header Content-Disposition. Token tetap dikirim via Bearer.
+ */
+export async function download(path, { query } = {}) {
+  const res = await fetch(buildUrl(path, query), { headers: authHeaders() });
+  if (!res.ok) throw new ApiError(res.status, await parseBody(res));
+
+  const disposition = res.headers.get('Content-Disposition') || '';
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+  const filename = match ? decodeURIComponent(match[1]) : 'unduhan.csv';
+
+  return { blob: await res.blob(), filename };
+}
+
 /** Multipart upload (biarkan browser menetapkan boundary Content-Type). */
 export async function upload(path, formData) {
   const res = await fetch(buildUrl(path), {
@@ -77,6 +92,7 @@ export const api = {
   patch: (path, opts) => request('PATCH', path, opts),
   delete: (path, opts) => request('DELETE', path, opts),
   upload,
+  download,
   /** GET /api — backend health/info, no auth needed. */
   health: () => request('GET', ''),
 };
