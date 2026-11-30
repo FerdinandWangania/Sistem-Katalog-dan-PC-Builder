@@ -55,8 +55,12 @@ export default function LoginAdmin() {
     setError(null);
 
     try {
-      await loginAdmin(email.trim(), password);
-      navigate(location.state?.from || '/admin/produk', { replace: true });
+      const auth = await loginAdmin(email.trim(), password);
+      if (auth?.must_change_password) {
+        navigate('/ganti-password', { replace: true });
+      } else {
+        navigate(location.state?.from || '/admin/produk', { replace: true });
+      }
     } catch (err) {
       if (err.status === 401) setError('Email atau password salah.');
       else if (err.status === 403) setError(err.message || 'Akun ini tidak punya akses admin.');
