@@ -218,6 +218,22 @@ function PesananDetailInner() {
             </Link>
           </div>
         </div>
+      ) : order.status === 'refunded' ? (
+        <div className="bg-surface border border-border rounded-3xl px-6 py-10 text-center">
+          <RotateCcw className="w-10 h-10 text-info mx-auto" />
+          <h1 className="text-[1.4rem] font-extrabold mt-3 mb-1">PESANAN DIREFUND</h1>
+          <p className="text-secondary text-[0.9rem]">
+            Pembayaran pesanan {order.order_number} telah dikembalikan. Dana dikirim ke metode pembayaran asal sesuai kebijakan toko.
+          </p>
+          <div className="flex gap-2 justify-center mt-4 flex-wrap">
+            <Link to="/pesanan" className={btnClasses('secondary', 'sm')}>
+              Kembali ke Transaksi
+            </Link>
+            <Link to="/katalog" className={btnClasses('primary', 'sm')}>
+              Belanja Lagi
+            </Link>
+          </div>
+        </div>
       ) : ['processing', 'shipped', 'delivered'].includes(order.status) ? (
         <>
           <section className="bg-surface border border-border rounded-3xl px-6 py-6 max-md:px-4">
