@@ -11,9 +11,15 @@ cd backend
 composer install
 cp .env.example .env
 php artisan key:generate
-php artisan db:setup-mongo --fresh   # migrate + seed (13 produk, 5 user, promo, paket)
+php artisan db:setup-mongo --fresh   # migrate + seed katalog real BLESSING
+php artisan storage:link             # agar /storage/uploads bisa diakses publik
 php artisan serve --port=8000        # API di http://127.0.0.1:8000/api
 ```
+
+## Upload gambar
+- `POST /api/uploads` (admin/superadmin) untuk produk & banner, maks 5 MB.
+- `POST /api/uploads/avatar` (semua user login) untuk foto profil, maks 2 MB.
+- File disimpan di `storage/app/public/uploads`; jalankan `php artisan storage:link` sekali.
 
 ## Akun seed
 | Role       | Email                 | Password      |
@@ -26,6 +32,7 @@ php artisan serve --port=8000        # API di http://127.0.0.1:8000/api
 
 ## Env penting (lihat `.env.example`)
 - `MONGODB_URI`, `MONGODB_DATABASE`
+- `JWT_SECRET`, `JWT_TTL` — secret HS256 dan masa berlaku token (default 30 hari/43200 menit; fallback `APP_KEY`)
 - `GOOGLE_CLIENT_ID` — wajib diisi untuk `POST /api/login/google` (OAuth Web dari Google Cloud Console)
 - `PPN_RATE` — tarif PPN inklusif untuk laporan keuangan (default `11`)
 
@@ -35,7 +42,7 @@ php artisan serve --port=8000        # API di http://127.0.0.1:8000/api
 - Keuangan (keuangan/superadmin): `GET /api/admin/finance/profit-loss|tax|margin` (+ `&format=csv`)
 
 ## Alur API utama
-- Auth: `POST /api/register|login|logout|forgot-password|reset-password|verify-email|resend-verification`, `GET /api/me`
+- Auth: `POST /api/register|login|admin/login|logout|forgot-password|reset-password|verify-email|resend-verification`, `GET/PATCH /api/me`, `PUT /api/me/password`
 - Katalog publik: `GET /api/products|packages|promotions`
 - Admin (Bearer + role admin): tulis produk, `GET /api/users`, `PATCH /api/users/{id}/role`, `PATCH /api/orders/{id}/status`
 - Cart & checkout: pakai `user_id` (wajib token milik sendiri) atau `session_id` (guest)

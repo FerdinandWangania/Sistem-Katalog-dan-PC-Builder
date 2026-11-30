@@ -215,7 +215,7 @@ class CategoryBrandProductTest extends TestCase
                 'price' => 1_000_000,
                 'hpp' => 800_000,
                 'stock' => 5,
-                'specs' => ['socket' => 'LGA1700'],
+                'specs' => ['socket' => 'LGA1700', 'tdp' => 65],
             ])
             ->assertCreated()
             ->assertJsonPath('data.category', 'cpu')

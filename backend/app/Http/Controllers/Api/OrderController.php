@@ -351,13 +351,14 @@ class OrderController extends Controller
     }
 
     /**
-     * Update status pesanan: processing | shipped | delivered | cancelled.
+     * Update status pesanan: processing | shipped | delivered | cancelled | refunded.
+     * Membatalkan order berbayar otomatis menjadi refunded.
      * PATCH /api/orders/{id}/status
      */
     public function updateStatus(Request $request, string $id): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'string', 'in:processing,shipped,delivered,cancelled'],
+            'status' => ['required', 'string', 'in:processing,shipped,delivered,cancelled,refunded'],
         ]);
 
         $order = Order::find($id);
@@ -374,9 +375,29 @@ class OrderController extends Controller
         }
 
         $previous = $order->status;
-        $order->update(['status' => $validated['status']]);
+        $requested = $validated['status'];
+        $isPaid = in_array($previous, ['processing', 'shipped'], true);
 
-        if ($validated['status'] === 'cancelled' && in_array($previous, ['pending', 'processing'], true)) {
+        if ($requested === 'refunded' && ! $isPaid) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Hanya pesanan berbayar yang dapat direfund',
+            ], 422);
+        }
+
+        $newStatus = $requested === 'cancelled' && $isPaid ? 'refunded' : $requested;
+        $order->update(['status' => $newStatus]);
+
+        if ($newStatus === 'refunded') {
+            Payment::where('order_id', $order->_id)
+                ->where('status', 'paid')
+                ->update(['status' => 'refunded']);
+
+            // Barang yang belum dikirim masih bisa dikembalikan ke stok.
+            if ($previous === 'processing') {
+                $this->orderStockService->restore($order);
+            }
+        } elseif ($newStatus === 'cancelled' && $previous === 'pending') {
             $this->orderStockService->restore($order);
             Payment::where('order_id', $order->_id)->where('status', 'pending')->update(['status' => 'expired']);
         }
@@ -385,7 +406,7 @@ class OrderController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => "Status pesanan diubah menjadi {$validated['status']}",
+            'message' => "Status pesanan diubah menjadi {$newStatus}",
             'data' => $order,
         ]);
     }

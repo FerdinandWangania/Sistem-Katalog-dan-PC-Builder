@@ -15,10 +15,31 @@ use App\Services\PromotionService;
 use App\Support\SpecNormalizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
+    /**
+     * Spesifikasi wajib per kategori (FR-013).
+     *
+     * @var array<string, list<string>>
+     */
+    private const REQUIRED_SPECS = [
+        'cpu' => ['socket', 'tdp'],
+        'motherboard' => ['socket', 'form_factor', 'chipset'],
+        'ram' => ['type'],
+        'gpu' => ['tdp'],
+        'case' => ['form_factor'],
+        'psu' => ['wattage_w'],
+    ];
+
+    /**
+     * @var list<string>
+     */
+    private const NUMERIC_SPECS = ['tdp', 'wattage_w', 'length', 'max_gpu_length'];
+
     public function __construct(private readonly PromotionService $promotionService) {}
 
     /**
@@ -167,6 +188,8 @@ class ProductController extends Controller
         }
 
         $validated['category'] = $category;
+        $validated['specs'] = $this->normalizeSpecs((array) ($validated['specs'] ?? []));
+        $this->validateRequiredSpecs($category, $validated['specs']);
 
         if (! $this->brandExists($validated['brand'])) {
             return response()->json([
@@ -204,6 +227,7 @@ class ProductController extends Controller
         }
 
         $validated = $request->validate($this->rules(true));
+        $category = $product->category;
 
         if (isset($validated['category'])) {
             $category = $this->normalizeCategory($validated['category']);
@@ -217,6 +241,13 @@ class ProductController extends Controller
             }
 
             $validated['category'] = $category;
+        }
+
+        if (array_key_exists('specs', $validated)) {
+            $validated['specs'] = $this->normalizeSpecs((array) ($validated['specs'] ?? []));
+            $this->validateRequiredSpecs($category, $validated['specs']);
+        } elseif (isset($validated['category']) && $category !== $product->category) {
+            $this->validateRequiredSpecs($category, (array) ($product->specs ?? []));
         }
 
         if (isset($validated['brand']) && ! $this->brandExists($validated['brand'])) {
@@ -300,6 +331,75 @@ class ProductController extends Controller
             'badge' => ['sometimes', 'nullable', 'string', 'max:50'],
             'specs' => ['sometimes', 'nullable', 'array'],
         ];
+    }
+
+    /**
+     * Angka pada specs disimpan numerik, bukan string seperti "650W".
+     *
+     * @param  array<string, mixed>  $specs
+     * @return array<string, mixed>
+     */
+    private function normalizeSpecs(array $specs): array
+    {
+        foreach (self::NUMERIC_SPECS as $field) {
+            if (! array_key_exists($field, $specs) || $specs[$field] === null || $specs[$field] === '') {
+                continue;
+            }
+
+            $number = SpecNormalizer::number($specs[$field]);
+
+            if ($number !== null) {
+                $specs[$field] = (int) round($number);
+            }
+        }
+
+        return $specs;
+    }
+
+    /**
+     * @param  array<string, mixed>  $specs
+     *
+     * @throws ValidationException
+     */
+    private function validateRequiredSpecs(string $category, array $specs): void
+    {
+        $labels = [
+            'socket' => 'Socket',
+            'tdp' => 'TDP',
+            'form_factor' => 'Form factor',
+            'chipset' => 'Chipset',
+            'type' => 'Tipe memori',
+            'wattage_w' => 'Daya (watt)',
+            'length' => 'Panjang',
+            'max_gpu_length' => 'Panjang GPU maksimal',
+        ];
+
+        $rules = [];
+        $messages = [];
+
+        foreach (self::NUMERIC_SPECS as $field) {
+            $rules["specs.$field"] = ['nullable', 'numeric', 'min:0'];
+            $messages["specs.$field.numeric"] = ($labels[$field] ?? $field).' harus berupa angka.';
+        }
+
+        foreach (self::REQUIRED_SPECS[$category] ?? [] as $field) {
+            $rules["specs.$field"] = in_array($field, self::NUMERIC_SPECS, true)
+                ? ['required', 'numeric', 'min:0']
+                : ['required', 'string'];
+
+            $messages["specs.$field.required"] = ($labels[$field] ?? $field)
+                .' wajib diisi untuk kategori '.strtoupper($category).'.';
+        }
+
+        if ($rules === []) {
+            return;
+        }
+
+        $validator = Validator::make(['specs' => $specs], $rules, $messages);
+
+        if ($validator->fails()) {
+            throw new ValidationException($validator);
+        }
     }
 
     /**

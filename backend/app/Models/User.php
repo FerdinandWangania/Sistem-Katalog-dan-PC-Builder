@@ -15,9 +15,12 @@ use MongoDB\Laravel\Eloquent\Model;
  * @property ObjectId $_id
  * @property string $name
  * @property string $email
+ * @property string|null $username
  * @property string $password
  * @property string|null $phone
  * @property string $role � 'customer' | 'admin'
+ * @property bool $password_set
+ * @property bool $must_change_password
  * @property Carbon $created_at
  */
 class User extends Model implements AuthenticatableContract
@@ -33,9 +36,11 @@ class User extends Model implements AuthenticatableContract
     protected $fillable = [
         'name',
         'email',
+        'username',
         'password',
         'phone',
         'role',
+        'password_set',
         'must_change_password',
         'google_id',
         'avatar',
@@ -43,6 +48,10 @@ class User extends Model implements AuthenticatableContract
         'token_expires_at',
         'email_verified_at',
         'verify_token',
+        'otp_hash',
+        'otp_expires_at',
+        'otp_attempts',
+        'otp_last_sent_at',
         'reset_token',
         'reset_expires_at',
     ];
@@ -53,6 +62,10 @@ class User extends Model implements AuthenticatableContract
         'api_token',
         'token_expires_at',
         'verify_token',
+        'otp_hash',
+        'otp_expires_at',
+        'otp_attempts',
+        'otp_last_sent_at',
         'reset_token',
         'reset_expires_at',
     ];
@@ -64,7 +77,11 @@ class User extends Model implements AuthenticatableContract
             'token_expires_at' => 'datetime',
             'reset_expires_at' => 'datetime',
             'password' => 'hashed',
+            'password_set' => 'boolean',
             'must_change_password' => 'boolean',
+            'otp_expires_at' => 'datetime',
+            'otp_attempts' => 'integer',
+            'otp_last_sent_at' => 'datetime',
             'created_at' => 'datetime',
         ];
     }

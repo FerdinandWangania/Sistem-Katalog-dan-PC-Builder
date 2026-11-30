@@ -47,13 +47,16 @@ Route::get('/', function () {
 // Auth (register/login/forgot dibatasi rate-limit)
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1,register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1,login');
+Route::post('/admin/login', [AuthController::class, 'adminLogin'])->middleware('throttle:5,1,admin-login');
 Route::post('/login/google', [AuthController::class, 'loginWithGoogle'])->middleware('throttle:10,1,google-login');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1,forgot');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1,reset');
 Route::post('/verify-email', [AuthController::class, 'verifyEmail']);
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth.token');
 Route::get('/me', [AuthController::class, 'me'])->middleware('auth.token');
-Route::post('/resend-verification', [AuthController::class, 'resendVerification'])->middleware('auth.token');
+Route::patch('/me', [AuthController::class, 'updateProfile'])->middleware('auth.token');
+Route::put('/me/password', [AuthController::class, 'changePassword'])->middleware('auth.token');
+Route::post('/resend-verification', [AuthController::class, 'resendVerification'])->middleware(['auth.token', 'throttle:5,1,resend-verification']);
 
 // Users (baca: admin/superadmin/keuangan; Manajemen Akun: superadmin)
 Route::get('/users', [UserController::class, 'index'])->middleware(['auth.token', 'admin.read']);
@@ -63,8 +66,9 @@ Route::post('/admin/users', [UserController::class, 'store'])->middleware(['auth
 Route::put('/admin/users/{id}', [UserController::class, 'update'])->middleware(['auth.token', 'superadmin']);
 Route::delete('/admin/users/{id}', [UserController::class, 'destroy'])->middleware(['auth.token', 'superadmin']);
 
-// Upload gambar (admin): dipakai form produk, nanti banner & avatar
+// Upload gambar: admin untuk produk/banner, semua user login untuk avatar
 Route::post('/uploads', [UploadController::class, 'store'])->middleware(['auth.token', 'admin']);
+Route::post('/uploads/avatar', [UploadController::class, 'avatar'])->middleware('auth.token');
 
 // Products (baca publik, tulis admin only)
 Route::get('/products', [ProductController::class, 'index']);
@@ -124,6 +128,7 @@ Route::delete('/promo-codes/{id}', [PromoCodeController::class, 'destroy'])->mid
 
 // Admin dashboard stats (baca operasional: admin/superadmin/keuangan)
 Route::get('/admin/stats', [StatsController::class, 'index'])->middleware(['auth.token', 'admin.read']);
+Route::get('/admin/stats/trend', [StatsController::class, 'trend'])->middleware(['auth.token', 'admin.read']);
 Route::get('/admin/top-products', [StatsController::class, 'topProducts'])->middleware(['auth.token', 'admin.read']);
 
 // Payment logs & reconciliation (admin/keuangan)
