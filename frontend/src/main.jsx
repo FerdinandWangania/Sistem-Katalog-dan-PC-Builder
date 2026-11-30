@@ -31,6 +31,14 @@ import AdminDashboard from './routes/admin/AdminDashboard.jsx';
 import Promo from './routes/Promo.jsx';
 import PromoDetail from './routes/PromoDetail.jsx';
 import Alamat from './routes/Alamat.jsx';
+import Login from './routes/Login.jsx';
+import Register from './routes/Register.jsx';
+import VerifyEmail from './routes/VerifyEmail.jsx';
+import ForgotPassword from './routes/ForgotPassword.jsx';
+import ResetPassword from './routes/ResetPassword.jsx';
+import Profil from './routes/Profil.jsx';
+import GantiPassword from './routes/GantiPassword.jsx';
+import CompleteProfile from './routes/CompleteProfile.jsx';
 
 const page = (title) => <Placeholder title={title} />;
 
@@ -41,7 +49,14 @@ const router = createBrowserRouter([
   { path: '/builder', element: <Builder /> },
   { path: '/keranjang', element: <Keranjang /> },
   { path: '/checkout', element: <Checkout /> },
-  { path: '/login', element: page('Login') },
+  { path: '/login', element: <Login /> },
+  { path: '/daftar', element: <Register /> },
+  { path: '/verifikasi-email', element: <VerifyEmail /> },
+  { path: '/lupa-password', element: <ForgotPassword /> },
+  { path: '/reset-password', element: <ResetPassword /> },
+  { path: '/profil', element: <Profil /> },
+  { path: '/ganti-password', element: <GantiPassword /> },
+  { path: '/lengkapi-profil', element: <CompleteProfile /> },
   { path: '/pesanan', element: <Pesanan /> },
   { path: '/pesanan/:id', element: <PesananDetail /> },
   { path: '/paket', element: <Paket /> },

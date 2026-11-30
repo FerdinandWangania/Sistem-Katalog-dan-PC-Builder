@@ -52,6 +52,10 @@ export function AdminShell({ title, description, actions, children }) {
     return <Navigate to="/login-admin" replace state={{ from: location.pathname }} />;
   }
 
+  if (admin.must_change_password) {
+    return <Navigate to="/ganti-password" replace />;
+  }
+
   const items = NAV.filter((item) => item.roles.includes(admin.role));
 
   const logout = async () => {

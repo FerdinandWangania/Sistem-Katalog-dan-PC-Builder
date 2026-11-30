@@ -1,11 +1,21 @@
-import { Link } from 'react-router-dom';
-import { ShoppingCart } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { LogOut, ShoppingCart, UserRound } from 'lucide-react';
 import { btnClasses } from './Button.jsx';
 import { MobileBottomNav } from './MobileBottomNav.jsx';
 import { useCartCount } from '../lib/cart.js';
+import { getAuth } from '../lib/session.js';
+import { isAdmin, logout } from '../lib/auth.js';
 
 export function Navbar() {
   const cartCount = useCartCount();
+  const navigate = useNavigate();
+  const auth = getAuth();
+
+  const signOut = async () => {
+    await logout();
+    navigate('/', { replace: true });
+  };
+
   return (
     <nav className="flex items-center justify-between gap-4 px-6 py-3 bg-surface text-ink border-b border-border sticky top-0 z-50">
       <Link to="/" className="font-black tracking-[0.1em] inline-flex items-center gap-[0.4rem] no-underline font-bold">
@@ -38,9 +48,25 @@ export function Navbar() {
           <Link to="/builder" className={btnClasses('primary', 'sm')}>
             PC Builder
           </Link>
-          <Link to="/login" className={btnClasses('cta', 'sm')}>
-            Log in
-          </Link>
+          {auth?.token ? (
+            <>
+              {isAdmin(auth) && (
+                <Link to="/admin" className={btnClasses('secondary', 'sm')}>
+                  Admin
+                </Link>
+              )}
+              <Link to="/profil" className={btnClasses('cta', 'sm')}>
+                <UserRound className="w-3.5 h-3.5" /> Profile
+              </Link>
+              <button type="button" onClick={signOut} className={btnClasses('secondary', 'sm')} aria-label="Keluar">
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </>
+          ) : (
+            <Link to="/login" className={btnClasses('primary', 'sm')}>
+              Log in
+            </Link>
+          )}
         </span>
       </div>
     </nav>

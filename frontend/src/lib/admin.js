@@ -37,6 +37,12 @@ export async function loginAdmin(email, password) {
     role: user.role,
     name: user.name,
     email: user.email,
+    username: user.username || '',
+    phone: user.phone || '',
+    avatar: user.avatar || '',
+    password_set: user.password_set !== false,
+    must_change_password: !!user.must_change_password,
+    email_verified_at: user.email_verified_at || null,
   };
   setAuth(auth);
   return auth;
