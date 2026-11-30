@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AdminOnly;
 use App\Http\Middleware\EnsureOwner;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\FinanceAccess;
 use App\Http\Middleware\OperationalRead;
 use App\Http\Middleware\SuperadminOnly;
@@ -26,6 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'superadmin' => SuperadminOnly::class,
             'finance' => FinanceAccess::class,
             'admin.read' => OperationalRead::class,
+        ]);
+
+        $middleware->api(append: [
+            EnsurePasswordChanged::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

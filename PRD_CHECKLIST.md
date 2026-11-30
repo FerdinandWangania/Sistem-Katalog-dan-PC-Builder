@@ -18,10 +18,10 @@ Prioritas mengikuti PRD §15: **P1 → P2 → P3**, lalu frontend.
 | P1 — Kontrol Akses & Manajemen Akun | ✅ selesai (penegakan wajib ganti password menyusul di P3) |
 | P1 — Modul Keuangan | ✅ selesai |
 | P2 — Promo, Alamat, Ulasan, Midtrans | ✅ selesai |
-| P3 — Auth Lanjutan & Kebersihan | ⬜ belum |
+| P3 — Auth Lanjutan & Kebersihan (issue BE-46 s.d. BE-55) | ✅ selesai di branch `be/46-55-backend-batch` |
 | Frontend React | ⬜ belum |
 
-Verifikasi terakhir: `php artisan test` → **45 passed (361 assertions)**; route API sudah dicek dengan `php artisan route:list`. P2 memakai config Midtrans placeholder (`MIDTRANS_SERVER_KEY`/`MIDTRANS_CLIENT_KEY`) dan test HTTP memakai `Http::fake()`; panggilan sandbox asli memerlukan kredensial Midtrans.
+Verifikasi terakhir: `php artisan test` → **121 passed (745 assertions)**; `vendor/bin/pint --dirty` bersih. P2 memakai config Midtrans placeholder (`MIDTRANS_SERVER_KEY`/`MIDTRANS_CLIENT_KEY`); panggilan sandbox asli memerlukan kredensial Midtrans.
 
 ---
 
@@ -105,14 +105,19 @@ Target: tiga laporan keuangan + export CSV sesuai FR-023.
 - [x] Katalog dummy 40 produk dan 2 paket prebuilt diganti; `PrebuiltPackageSeeder` tidak lagi dipanggil karena bergantung pada produk dummy.
 - [x] Promo demo P2 (`Promo Harbolnas NVIDIA`, `Diskon Akhir Tahun Intel & Corsair`, `Flash Sale Samsung SSD`) dinonaktifkan (`is_active=false`).
 
-## P3 - Auth Lanjutan & Kebersihan
+## P3 - Auth Lanjutan & Kebersihan (issue BE-46 s.d. BE-55)
 
-- [ ] JWT HS256 (atau revisi PRD bila tetap memakai token Bearer acak).
-- [ ] OTP 6 digit (hash, 5–10 menit, max 5 percobaan, cooldown resend).
-- [ ] `/admin/login` terpisah + `PATCH /me` + `PATCH /me/password` + `password_set`.
-- [ ] Login dengan email **atau** username.
-- [ ] Hapus token debug dari response produksi (`APP_DEBUG=false`).
-- [ ] Status `refunded` untuk order berbayar yang dibatalkan.
+- [x] BE-46 JWT HS256 30 hari (`sub`, `role`, `iat`, `exp`, `jti`), rotate tiap login, token lama tetap diterima sampai kedaluwarsa; `JWT_SECRET`/`JWT_TTL` di `.env.example`.
+- [x] BE-47 OTP 6 digit: hash, 10 menit, 5 percobaan lalu 429, cooldown resend 60 detik, template email OTP; dukungan token lama dipertahankan.
+- [x] BE-48 `POST /admin/login` khusus `admin`/`superadmin`/`keuangan` + throttle `admin-login` 5/menit.
+- [x] BE-49 `PATCH /me`, `PUT /me/password` (`old_password` wajib bila `password_set=true`), `password_set` + `must_change_password` memblokir endpoint lain (403) kecuali `GET /me`, `PUT /me/password`, `POST /logout`.
+- [x] BE-50 field `username` unik (index sparse, lowercase, format huruf/angka/titik/garis bawah); register opsional, login via `identifier` atau `email` lama.
+- [x] BE-51 token debug (`otp`/`reset_token`) hanya saat `APP_DEBUG=true`; `.env.example` memakai `APP_DEBUG=false`.
+- [x] BE-52 status `refunded`: admin membatalkan order berbayar → `refunded`; stok kembali hanya bila `processing` (tidak untuk `shipped`); `refunded` final dan tampil di daftar/detail pembeli. Label/filter `refunded` di `Pesanan.jsx`/`AdminPesanan.jsx` diserahkan ke tim frontend.
+- [x] BE-53 `GET /admin/stats/trend?from=&to=&group=day|month` → `{date, revenue, orders, paid_orders}`, revenue hanya order berbayar.
+- [x] BE-54 validasi specs wajib per kategori (cpu/motherboard/ram/gpu/case/psu) + angka disimpan numerik; hanya `POST/PUT /products`, seeder tidak tersentuh.
+- [x] BE-55 `POST /uploads/avatar` untuk semua user login (maks 2 MB); `/uploads` tetap admin (maks 5 MB); `storage:link` didokumentasikan di `SETUP.md`.
+- [x] 38 test baru (10 file) + full suite hijau: **121 passed (745 assertions)**.
 
 ## Frontend (setelah API stabil)
 

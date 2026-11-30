@@ -18,7 +18,7 @@ use MongoDB\Laravel\Eloquent\Model;
  * @property float $discount_amount
  * @property string|null $promo_code
  * @property float $total_amount
- * @property string $status -- pending | processing | shipped | delivered | cancelled
+ * @property string $status -- pending | processing | shipped | delivered | cancelled | refunded
  * @property string $shipping_address
  * @property string|null $address_id
  * @property string $shipping_method -- courier | pickup
@@ -93,6 +93,6 @@ class Order extends Model
 
     public function isFinal(): bool
     {
-        return in_array($this->status, ['delivered', 'cancelled'], true);
+        return in_array($this->status, ['delivered', 'cancelled', 'refunded'], true);
     }
 }

@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 class UserController extends Controller
 {
     private const READ_COLUMNS = [
-        '_id', 'name', 'email', 'phone', 'role', 'must_change_password', 'created_at',
+        '_id', 'name', 'email', 'username', 'phone', 'role', 'password_set', 'must_change_password', 'created_at',
     ];
 
     /**
@@ -66,9 +66,12 @@ class UserController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $request->merge(['username' => $this->normalizeUsername($request->input('username'))]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
+            'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9._]+$/', 'unique:mongodb.users,username'],
             'password' => 'nullable|string|min:8',
             'phone' => 'nullable|string|max:30',
             'role' => 'required|string|in:'.implode(',', User::ROLES),
@@ -87,9 +90,11 @@ class UserController extends Controller
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
+            'username' => $validated['username'] ?? null,
             'password' => $plainPassword,
             'phone' => $validated['phone'] ?? null,
             'role' => $validated['role'],
+            'password_set' => true,
             'must_change_password' => true,
             'email_verified_at' => now(),
         ]);
@@ -121,9 +126,14 @@ class UserController extends Controller
             ], 404);
         }
 
+        if ($request->exists('username')) {
+            $request->merge(['username' => $this->normalizeUsername($request->input('username'))]);
+        }
+
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
             'email' => 'sometimes|email|max:255',
+            'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9._]+$/'],
             'password' => 'nullable|string|min:8',
             'phone' => 'nullable|string|max:30',
             'role' => 'sometimes|string|in:'.implode(',', User::ROLES),
@@ -138,6 +148,20 @@ class UserController extends Controller
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Email sudah dipakai akun lain',
+                ], 422);
+            }
+        }
+
+        if (! empty($validated['username'])) {
+            $usernameTaken = User::where('username', $validated['username'])
+                ->where('_id', '!=', $user->_id)
+                ->exists();
+
+            if ($usernameTaken) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Username sudah dipakai akun lain',
+                    'errors' => ['username' => ['Username sudah dipakai akun lain']],
                 ], 422);
             }
         }
@@ -163,6 +187,7 @@ class UserController extends Controller
         if (array_key_exists('password', $validated) && filled($validated['password'])) {
             $temporaryPassword = $validated['password'];
             $user->password = $temporaryPassword;
+            $user->password_set = true;
             $user->must_change_password = true;
         }
 
@@ -259,6 +284,15 @@ class UserController extends Controller
             'message' => "Role {$user->email} diubah menjadi {$validated['role']}",
             'data' => $user->fresh(),
         ]);
+    }
+
+    private function normalizeUsername(mixed $username): ?string
+    {
+        if (! is_string($username) || trim($username) === '') {
+            return null;
+        }
+
+        return strtolower(trim($username));
     }
 
     private function isSelf(Request $request, User $user): bool

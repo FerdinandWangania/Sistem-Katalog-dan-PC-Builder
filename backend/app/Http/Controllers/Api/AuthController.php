@@ -6,98 +6,150 @@ use App\Http\Controllers\Controller;
 use App\Mail\ResetPasswordMail;
 use App\Mail\VerifyEmailMail;
 use App\Models\User;
+use App\Services\JwtService;
+use Google\Client;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
- * AuthController — register / login / logout / profil (token Bearer).
- * Token yang disimpan di DB adalah hash SHA256; plain token hanya
- * dikembalikan sekali saat register/login (ala Sanctum).
+ * AuthController — register / login / logout / profil (token Bearer JWT).
  */
 class AuthController extends Controller
 {
+    private const OTP_TTL_MINUTES = 10;
+
+    private const OTP_MAX_ATTEMPTS = 5;
+
+    private const OTP_RESEND_COOLDOWN_SECONDS = 60;
+
+    public function __construct(private readonly JwtService $jwtService) {}
+
     /**
      * Daftar akun customer baru.
-     * POST /api/register  Body: { name, email, password, phone? }
+     * POST /api/register  Body: { name, email, username?, password, phone? }
      */
     public function register(Request $request): JsonResponse
     {
+        $request->merge(['username' => $this->normalizeUsername($request->input('username'))]);
+
         $validated = $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|max:255',
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9._]+$/', 'unique:mongodb.users,username'],
             'password' => 'required|string|min:8',
-            'phone'    => 'nullable|string|max:30',
+            'phone' => 'nullable|string|max:30',
         ]);
 
         if (User::where('email', $validated['email'])->exists()) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Email sudah terdaftar',
             ], 422);
         }
 
         $user = User::create([
-            'name'     => $validated['name'],
-            'email'    => $validated['email'],
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'username' => $validated['username'] ?? null,
             'password' => Hash::make($validated['password']),
-            'phone'    => $validated['phone'] ?? null,
-            'role'     => 'customer', // role dikunci, tidak bisa daftar jadi admin
+            'phone' => $validated['phone'] ?? null,
+            'role' => 'customer',
+            'password_set' => true,
+            'must_change_password' => false,
         ]);
 
-        // Token verifikasi email (dikirim via email; fallback ke log bila SMTP gagal)
-        $verifyPlain = Str::random(40);
-        $user->update(['verify_token' => hash('sha256', $verifyPlain)]);
-        $this->sendMail($user->email, new VerifyEmailMail($verifyPlain, $user->name));
-
+        $otp = $this->sendOtp($user);
         $plainToken = $this->issueToken($user);
 
         $data = [
-            'user'  => $user->fresh(),
+            'user' => $user->fresh(),
             'token' => $plainToken,
         ];
+
         if (config('app.debug')) {
-            $data['verify_token'] = $verifyPlain; // DEV ONLY: cabut saat email aktif
+            $data['otp'] = $otp;
         }
 
         return response()->json([
-            'status'  => 'success',
-            'message' => 'Registrasi berhasil. Cek email untuk verifikasi.',
-            'data'    => $data,
+            'status' => 'success',
+            'message' => 'Registrasi berhasil. Cek email untuk kode verifikasi.',
+            'data' => $data,
         ], 201);
     }
 
     /**
-     * Login customer / admin.
-     * POST /api/login  Body: { email, password }
+     * Login customer / admin dengan email atau username.
+     * POST /api/login  Body: { identifier?, email?, password }
      */
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'email'    => 'required|email',
-            'password' => 'required|string',
+            'identifier' => ['nullable', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255', 'required_without:identifier'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $identifier = trim((string) ($validated['identifier'] ?? $validated['email'] ?? ''));
+        $field = str_contains($identifier, '@') ? 'email' : 'username';
+        $lookup = $field === 'username' ? strtolower($identifier) : $identifier;
+
+        $user = User::where($field, $lookup)->first();
+
+        if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Email/username atau password salah',
+            ], 401);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Login berhasil',
+            'data' => [
+                'user' => $user->fresh(),
+                'token' => $this->issueToken($user),
+            ],
+        ]);
+    }
+
+    /**
+     * Login admin terpisah.
+     * POST /api/admin/login  Body: { email, password }
+     */
+    public function adminLogin(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
         ]);
 
         $user = User::where('email', $validated['email'])->first();
 
-        if (!$user || !Hash::check($validated['password'], $user->password)) {
+        if (! $user || ! Hash::check($validated['password'], $user->password)) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Email atau password salah',
             ], 401);
         }
 
-        $plainToken = $this->issueToken($user);
+        if (! in_array($user->role, ['admin', 'superadmin', 'keuangan'], true)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Akun ini bukan admin, superadmin, atau keuangan',
+            ], 403);
+        }
 
         return response()->json([
-            'status'  => 'success',
-            'message' => 'Login berhasil',
-            'data'    => [
-                'user'  => $user->fresh(),
-                'token' => $plainToken,
+            'status' => 'success',
+            'message' => 'Login admin berhasil',
+            'data' => [
+                'user' => $user->fresh(),
+                'token' => $this->issueToken($user),
             ],
         ]);
     }
@@ -111,57 +163,59 @@ class AuthController extends Controller
         $validated = $request->validate(['id_token' => 'required|string']);
 
         $clientId = config('services.google.client_id');
-        if (!$clientId) {
+        if (! $clientId) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'GOOGLE_CLIENT_ID belum dikonfigurasi di server',
             ], 500);
         }
 
         try {
-            $client = new \Google\Client(['client_id' => $clientId]);
+            $client = new Client(['client_id' => $clientId]);
             $payload = $client->verifyIdToken($validated['id_token']);
         } catch (\Exception $e) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Token Google tidak valid',
             ], 401);
         }
 
-        if (!$payload || empty($payload['email']) || ($payload['email_verified'] ?? false) !== true) {
+        if (! $payload || empty($payload['email']) || ($payload['email_verified'] ?? false) !== true) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Token Google tidak valid atau email belum diverifikasi Google',
             ], 401);
         }
 
-        // User lama by google_id, fallback by email (tautkan akun yang sudah ada)
         $user = User::where('google_id', $payload['sub'])->first()
             ?? User::where('email', $payload['email'])->first();
 
         if ($user) {
             $user->update([
-                'google_id'         => $payload['sub'],
-                'avatar'            => $payload['picture'] ?? $user->avatar,
+                'google_id' => $payload['sub'],
+                'avatar' => $payload['picture'] ?? $user->avatar,
                 'email_verified_at' => $user->email_verified_at ?? now(),
+                'password_set' => $user->password_set ?? true,
             ]);
         } else {
             $user = User::create([
-                'name'              => $payload['name'] ?? $payload['email'],
-                'email'             => $payload['email'],
-                'password'          => Hash::make(Str::random(40)), // tidak dipakai, login via Google
-                'role'              => 'customer',
-                'google_id'         => $payload['sub'],
-                'avatar'            => $payload['picture'] ?? null,
-                'email_verified_at' => now(), // Google sudah verifikasi email
+                'name' => $payload['name'] ?? $payload['email'],
+                'email' => $payload['email'],
+                'password' => Hash::make(Str::random(40)),
+                'role' => 'customer',
+                'password_set' => false,
+                'must_change_password' => false,
+                'google_id' => $payload['sub'],
+                'avatar' => $payload['picture'] ?? null,
+                'email_verified_at' => now(),
             ]);
         }
 
         return response()->json([
-            'status'  => 'success',
+            'status' => 'success',
             'message' => 'Login Google berhasil',
-            'data'    => [
-                'user'  => $user->fresh(),
+            'data' => [
+                'user' => $user->fresh(),
                 'token' => $this->issueToken($user),
             ],
         ]);
@@ -173,13 +227,13 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        // Hapus field (bukan null) agar index sparse-unique tidak bentrok
-        $user = $request->user();
-        unset($user->api_token, $user->token_expires_at);
-        $user->save();
+        $request->user()->update([
+            'api_token' => null,
+            'token_expires_at' => null,
+        ]);
 
         return response()->json([
-            'status'  => 'success',
+            'status' => 'success',
             'message' => 'Logout berhasil',
         ]);
     }
@@ -192,35 +246,91 @@ class AuthController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data'   => $request->user(),
+            'data' => $request->user(),
         ]);
     }
 
     /**
-     * Kirim email; gagal SMTP tidak menggagalkan request (token tetap di log).
+     * Ubah profil pembeli/admin.
+     * PATCH /api/me (auth)
      */
-    private function sendMail(string $to, \Illuminate\Mail\Mailable $mail): void
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['sometimes', 'string', 'max:255'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'avatar' => ['sometimes', 'nullable', 'string', 'max:2048'],
+        ]);
+
+        $user = $request->user();
+        $user->fill($validated);
+        $user->save();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Profil berhasil diperbarui',
+            'data' => $user->fresh(),
+        ]);
+    }
+
+    /**
+     * Ganti / buat password.
+     * PUT /api/me/password (auth)
+     */
+    public function changePassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'old_password' => ['nullable', 'string'],
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $user = $request->user();
+
+        if (($user->password_set ?? true) && ! Hash::check((string) ($validated['old_password'] ?? ''), $user->password)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Password lama salah',
+                'errors' => ['old_password' => ['Password lama salah']],
+            ], 422);
+        }
+
+        $user->update([
+            'password' => Hash::make($validated['password']),
+            'password_set' => true,
+            'must_change_password' => false,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Password berhasil diperbarui',
+            'data' => $user->fresh(),
+        ]);
+    }
+
+    /**
+     * Kirim email; gagal SMTP tidak menggagalkan request.
+     */
+    private function sendMail(string $to, Mailable $mail): void
     {
         try {
             Mail::to($to)->send($mail);
         } catch (\Exception $e) {
-            Log::warning('Kirim email gagal ke ' . $to . ': ' . $e->getMessage());
+            Log::warning('Kirim email gagal ke '.$to.': '.$e->getMessage());
         }
     }
 
     /**
-     * Terbitkan token baru (rotate: token lama otomatis hangus).
-     * Berlaku 30 hari.
+     * Terbitkan JWT baru (rotate: token lama otomatis hangus).
      */
     private function issueToken(User $user): string
     {
-        $plain = Str::random(60);
+        $issued = $this->jwtService->issue($user);
         $user->update([
-            'api_token'        => hash('sha256', $plain),
-            'token_expires_at' => now()->addDays(30),
+            'api_token' => hash('sha256', $issued['token']),
+            'token_expires_at' => now()->setTimestamp($issued['claims']['exp']),
         ]);
 
-        return $plain;
+        return $issued['token'];
     }
 
     /**
@@ -233,24 +343,26 @@ class AuthController extends Controller
         $validated = $request->validate(['email' => 'required|email']);
 
         $user = User::where('email', $validated['email'])->first();
+        $plain = null;
+
         if ($user) {
             $plain = Str::random(40);
             $user->update([
-                'reset_token'      => hash('sha256', $plain),
+                'reset_token' => hash('sha256', $plain),
                 'reset_expires_at' => now()->addHour(),
             ]);
             $this->sendMail($user->email, new ResetPasswordMail($plain, $user->name));
         }
 
         $data = [];
-        if (config('app.debug') && isset($plain)) {
-            $data['reset_token'] = $plain; // DEV ONLY: cabut saat email aktif
+        if (config('app.debug') && $plain !== null) {
+            $data['reset_token'] = $plain;
         }
 
         return response()->json([
-            'status'  => 'success',
+            'status' => 'success',
             'message' => 'Jika email terdaftar, token reset telah dikirim',
-            'data'    => $data,
+            'data' => $data,
         ]);
     }
 
@@ -261,71 +373,84 @@ class AuthController extends Controller
     public function resetPassword(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'email'    => 'required|email',
-            'token'    => 'required|string',
+            'email' => 'required|email',
+            'token' => 'required|string',
             'password' => 'required|string|min:8',
         ]);
 
         $user = User::where('email', $validated['email'])->first();
 
-        if (!$user || !$user->reset_token
-            || !hash_equals($user->reset_token, hash('sha256', $validated['token']))
-            || !$user->reset_expires_at || $user->reset_expires_at->isPast()) {
+        if (! $user || ! $user->reset_token
+            || ! hash_equals($user->reset_token, hash('sha256', $validated['token']))
+            || ! $user->reset_expires_at || $user->reset_expires_at->isPast()) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Token reset tidak valid atau kedaluwarsa',
             ], 422);
         }
 
         $user->update([
-            'password'         => Hash::make($validated['password']),
-            'reset_token'      => null,
+            'password' => Hash::make($validated['password']),
+            'password_set' => true,
+            'must_change_password' => false,
+            'reset_token' => null,
             'reset_expires_at' => null,
+            'api_token' => null,
+            'token_expires_at' => null,
         ]);
-        // Paksa logout semua sesi: hapus field token (bukan null, index unique)
-        unset($user->api_token, $user->token_expires_at);
-        $user->save();
 
         return response()->json([
-            'status'  => 'success',
+            'status' => 'success',
             'message' => 'Password berhasil direset, silakan login ulang',
         ]);
     }
 
     /**
-     * Verifikasi email pakai token.
-     * POST /api/verify-email  Body: { email, token }
+     * Verifikasi email pakai OTP 6 digit (atau token lama).
+     * POST /api/verify-email  Body: { email, otp? | token? }
      */
     public function verifyEmail(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'email' => 'required|email',
-            'token' => 'required|string',
+            'email' => ['required', 'email'],
+            'otp' => ['nullable', 'string', 'size:6', 'required_without:token'],
+            'token' => ['nullable', 'string', 'required_without:otp'],
         ]);
 
         $user = User::where('email', $validated['email'])->first();
 
-        if (!$user || !$user->verify_token
-            || !hash_equals($user->verify_token, hash('sha256', $validated['token']))) {
+        if (! $user) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
+                'message' => 'Kode verifikasi tidak valid',
+            ], 422);
+        }
+
+        if (! empty($validated['otp'])) {
+            return $this->verifyOtp($user, $validated['otp']);
+        }
+
+        if (! $user->verify_token
+            || ! hash_equals($user->verify_token, hash('sha256', $validated['token']))) {
+            return response()->json([
+                'status' => 'error',
                 'message' => 'Token verifikasi tidak valid',
             ], 422);
         }
 
         $user->update([
             'email_verified_at' => now(),
-            'verify_token'      => null,
+            'verify_token' => null,
         ]);
 
         return response()->json([
-            'status'  => 'success',
+            'status' => 'success',
             'message' => 'Email berhasil diverifikasi',
         ]);
     }
 
     /**
-     * Kirim ulang token verifikasi (wajib login).
+     * Kirim ulang OTP verifikasi (wajib login).
      * POST /api/resend-verification (auth)
      */
     public function resendVerification(Request $request): JsonResponse
@@ -334,24 +459,114 @@ class AuthController extends Controller
 
         if ($user->email_verified_at) {
             return response()->json([
-                'status'  => 'success',
+                'status' => 'success',
                 'message' => 'Email sudah terverifikasi',
             ]);
         }
 
-        $plain = Str::random(40);
-        $user->update(['verify_token' => hash('sha256', $plain)]);
-        $this->sendMail($user->email, new VerifyEmailMail($plain, $user->name));
+        if ($user->otp_last_sent_at) {
+            $elapsed = (int) $user->otp_last_sent_at->diffInSeconds(now());
+            $retryAfter = self::OTP_RESEND_COOLDOWN_SECONDS - $elapsed;
+
+            if ($retryAfter > 0) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => "Tunggu {$retryAfter} detik sebelum mengirim ulang kode.",
+                    'retry_after' => $retryAfter,
+                ], 429);
+            }
+        }
+
+        $otp = $this->sendOtp($user);
 
         $data = [];
         if (config('app.debug')) {
-            $data['verify_token'] = $plain; // DEV ONLY
+            $data['otp'] = $otp;
         }
 
         return response()->json([
-            'status'  => 'success',
-            'message' => 'Token verifikasi dikirim ulang',
-            'data'    => $data,
+            'status' => 'success',
+            'message' => 'Kode verifikasi dikirim ulang',
+            'data' => $data,
         ]);
+    }
+
+    /**
+     * Buat OTP baru, simpan hash, lalu kirim email.
+     */
+    private function sendOtp(User $user): string
+    {
+        $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+
+        $user->update([
+            'otp_hash' => Hash::make($otp),
+            'otp_expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES),
+            'otp_attempts' => 0,
+            'otp_last_sent_at' => now(),
+            'verify_token' => null,
+        ]);
+
+        $this->sendMail($user->email, new VerifyEmailMail($otp, $user->name));
+
+        return $otp;
+    }
+
+    private function verifyOtp(User $user, string $otp): JsonResponse
+    {
+        if ($user->otp_attempts >= self::OTP_MAX_ATTEMPTS) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Terlalu banyak percobaan. Kirim ulang kode verifikasi.',
+                'retry_after' => self::OTP_RESEND_COOLDOWN_SECONDS,
+            ], 429);
+        }
+
+        if (! $user->otp_hash || ! $user->otp_expires_at || $user->otp_expires_at->isPast()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Kode verifikasi tidak valid atau sudah kedaluwarsa',
+            ], 422);
+        }
+
+        if (! Hash::check($otp, $user->otp_hash)) {
+            $attempts = (int) $user->otp_attempts + 1;
+            $user->update(['otp_attempts' => $attempts]);
+
+            if ($attempts >= self::OTP_MAX_ATTEMPTS) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Terlalu banyak percobaan. Kirim ulang kode verifikasi.',
+                    'retry_after' => self::OTP_RESEND_COOLDOWN_SECONDS,
+                ], 429);
+            }
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Kode verifikasi salah. Sisa percobaan: '.(self::OTP_MAX_ATTEMPTS - $attempts).'.',
+                'errors' => ['otp' => ['Kode verifikasi salah']],
+            ], 422);
+        }
+
+        $user->update([
+            'email_verified_at' => now(),
+            'otp_hash' => null,
+            'otp_expires_at' => null,
+            'otp_attempts' => 0,
+            'verify_token' => null,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Email berhasil diverifikasi',
+        ]);
+    }
+
+    private function normalizeUsername(mixed $username): ?string
+    {
+        if (! is_string($username) || trim($username) === '') {
+            return null;
+        }
+
+        return strtolower(trim($username));
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Services\JwtService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,9 +18,9 @@ class TokenAuth
     {
         $user = self::userFromHeader($request);
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
-                'status'  => 'error',
+                'status' => 'error',
                 'message' => 'Token tidak ditemukan, tidak valid, atau kedaluwarsa',
             ], 401);
         }
@@ -36,7 +37,7 @@ class TokenAuth
     {
         $header = $request->header('Authorization', '');
 
-        if (!str_starts_with($header, 'Bearer ')) {
+        if (! str_starts_with($header, 'Bearer ')) {
             return null;
         }
 
@@ -45,9 +46,18 @@ class TokenAuth
             return null;
         }
 
-        $user = User::where('api_token', hash('sha256', $plain))->first();
+        if (str_contains($plain, '.')) {
+            $user = app(JwtService::class)->userFromToken($plain);
 
-        if (!$user) {
+            if (! $user || ! $user->api_token || ! hash_equals($user->api_token, hash('sha256', $plain))) {
+                return null;
+            }
+        } else {
+            // Token lama (non-JWT) tetap diterima sampai kedaluwarsa.
+            $user = User::where('api_token', hash('sha256', $plain))->first();
+        }
+
+        if (! $user) {
             return null;
         }
 
