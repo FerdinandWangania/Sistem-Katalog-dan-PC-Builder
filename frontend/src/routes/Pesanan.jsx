@@ -18,13 +18,14 @@ function isExpired(order) {
 
 function statusOf(order) {
   if (order.status === 'pending' && isExpired(order)) return 'expired';
-  return order.status; // pending | processing | shipped | delivered | cancelled
+  return order.status; // pending | processing | shipped | delivered | refunded | cancelled
 }
 
 const CHIPS = [
   { key: 'semua', label: 'Semua' },
   { key: 'proses', label: 'Dalam Proses', match: ['processing', 'shipped'] },
   { key: 'lunas', label: 'Sudah Dibayar', match: ['delivered'] },
+  { key: 'refund', label: 'Refunded', match: ['refunded'] },
   { key: 'kedaluwarsa', label: 'Kadaluarsa', match: ['expired'] },
   { key: 'menunggu', label: 'Menunggu Pembayaran', match: ['pending'] },
   { key: 'batal', label: 'Dibatalkan', match: ['cancelled'] },
@@ -36,6 +37,7 @@ const BADGES = {
   processing: 'bg-primary/10 text-primary border-primary/30',
   shipped: 'bg-primary/10 text-primary border-primary/30',
   delivered: 'bg-success/15 text-success border-success/30',
+  refunded: 'bg-info/10 text-info border-info/30',
   cancelled: 'bg-subtle text-muted border-border',
 };
 
@@ -45,6 +47,7 @@ const BADGE_LABEL = {
   processing: 'Dalam Proses',
   shipped: 'Dalam Proses',
   delivered: 'Sudah Dibayar',
+  refunded: 'Refunded',
   cancelled: 'Dibatalkan',
 };
 
