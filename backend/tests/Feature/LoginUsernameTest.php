@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class LoginUsernameTest extends TestCase
@@ -83,5 +84,115 @@ class LoginUsernameTest extends TestCase
             'identifier' => 'tidak-ada-'.uniqid(),
             'password' => 'secret123',
         ])->assertUnauthorized();
+    }
+
+    public function test_two_registrations_without_username_succeed(): void
+    {
+        config(['app.debug' => true]);
+
+        $emailA = 'tanpa-username-a-'.uniqid().'@example.com';
+        $emailB = 'tanpa-username-b-'.uniqid().'@example.com';
+
+        $this->postJson('/api/register', [
+            'name' => 'Tanpa Username A',
+            'email' => $emailA,
+            'password' => 'secret123',
+        ])->assertCreated()->assertJsonMissingPath('data.user.username');
+
+        $this->postJson('/api/register', [
+            'name' => 'Tanpa Username B',
+            'email' => $emailB,
+            'password' => 'secret123',
+        ])->assertCreated()->assertJsonMissingPath('data.user.username');
+
+        $userA = User::where('email', $emailA)->firstOrFail();
+        $userB = User::where('email', $emailB)->firstOrFail();
+        $this->userIds[] = (string) $userA->_id;
+        $this->userIds[] = (string) $userB->_id;
+
+        $this->assertArrayNotHasKey('username', $userA->getAttributes());
+        $this->assertArrayNotHasKey('username', $userB->getAttributes());
+    }
+
+    public function test_two_admin_accounts_without_username_succeed(): void
+    {
+        $token = $this->makeSuperadminToken();
+
+        $emailA = 'admin-tanpa-username-a-'.uniqid().'@example.com';
+        $emailB = 'admin-tanpa-username-b-'.uniqid().'@example.com';
+
+        foreach ([$emailA, $emailB] as $email) {
+            $this->withHeader('Authorization', 'Bearer '.$token)
+                ->postJson('/api/admin/users', [
+                    'name' => 'Admin Tanpa Username',
+                    'email' => $email,
+                    'role' => 'admin',
+                ])
+                ->assertCreated()
+                ->assertJsonMissingPath('data.user.username');
+        }
+
+        $adminA = User::where('email', $emailA)->firstOrFail();
+        $adminB = User::where('email', $emailB)->firstOrFail();
+        $this->userIds[] = (string) $adminA->_id;
+        $this->userIds[] = (string) $adminB->_id;
+
+        $this->assertArrayNotHasKey('username', $adminA->getAttributes());
+        $this->assertArrayNotHasKey('username', $adminB->getAttributes());
+    }
+
+    public function test_username_can_be_cleared_to_null_twice(): void
+    {
+        $token = $this->makeSuperadminToken();
+        $email = 'hapus-username-'.uniqid().'@example.com';
+
+        $created = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/admin/users', [
+                'name' => 'Admin Hapus Username',
+                'email' => $email,
+                'username' => 'sementara.'.uniqid(),
+                'role' => 'admin',
+                'password' => 'secret123',
+            ])
+            ->assertCreated();
+
+        $id = (string) $created->json('data.user.id');
+        $this->userIds[] = $id;
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->putJson("/api/admin/users/{$id}", ['username' => null])
+            ->assertOk()
+            ->assertJsonMissingPath('data.user.username');
+
+        $this->assertArrayNotHasKey('username', User::find($id)->getAttributes());
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->putJson("/api/admin/users/{$id}", ['username' => null])
+            ->assertOk()
+            ->assertJsonMissingPath('data.user.username');
+
+        $this->assertArrayNotHasKey('username', User::find($id)->getAttributes());
+    }
+
+    private function makeSuperadminToken(): string
+    {
+        $email = 'super-username-'.uniqid().'@example.com';
+
+        $superadmin = User::create([
+            'name' => 'Super Username',
+            'email' => $email,
+            'password' => Hash::make('secret123'),
+            'role' => 'superadmin',
+            'password_set' => true,
+            'must_change_password' => false,
+            'email_verified_at' => now(),
+        ]);
+
+        $this->userIds[] = (string) $superadmin->_id;
+
+        return (string) $this->postJson('/api/login', [
+            'email' => $email,
+            'password' => 'secret123',
+        ])->json('data.token');
     }
 }

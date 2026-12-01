@@ -87,17 +87,23 @@ class UserController extends Controller
         $generated = blank($validated['password'] ?? null);
         $plainPassword = $generated ? Str::password(12, true, true, false) : $validated['password'];
 
-        $user = User::create([
+        $attributes = [
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'username' => $validated['username'] ?? null,
             'password' => $plainPassword,
             'phone' => $validated['phone'] ?? null,
             'role' => $validated['role'],
             'password_set' => true,
             'must_change_password' => true,
             'email_verified_at' => now(),
-        ]);
+        ];
+
+        // Biarkan field username tidak ada saat dikosongkan (partial unique index).
+        if (filled($validated['username'] ?? null)) {
+            $attributes['username'] = $validated['username'];
+        }
+
+        $user = User::create($attributes);
 
         $data = ['user' => $user->fresh()];
         if ($generated) {
@@ -191,7 +197,15 @@ class UserController extends Controller
             $user->must_change_password = true;
         }
 
-        $user->fill(array_diff_key($validated, ['password' => null]));
+        $clearUsername = array_key_exists('username', $validated) && blank($validated['username']);
+
+        $user->fill(array_diff_key($validated, ['password' => null, 'username' => null]));
+
+        // Menghapus username harus $unset, bukan menyimpan null.
+        if ($clearUsername) {
+            $user->unset('username');
+        }
+
         $user->save();
 
         $data = ['user' => $user->fresh()];

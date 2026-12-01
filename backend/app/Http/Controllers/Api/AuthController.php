@@ -52,16 +52,23 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user = User::create([
+        $attributes = [
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'username' => $validated['username'] ?? null,
             'password' => Hash::make($validated['password']),
             'phone' => $validated['phone'] ?? null,
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,
-        ]);
+        ];
+
+        // Jangan tulis key username saat kosong: partial unique index hanya
+        // mengindeks nilai string, dan dokumen tanpa field tidak ikut diindeks.
+        if (filled($validated['username'] ?? null)) {
+            $attributes['username'] = $validated['username'];
+        }
+
+        $user = User::create($attributes);
 
         $otp = $this->sendOtp($user);
         $plainToken = $this->issueToken($user);
