@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\PromoCodeController;
 use App\Http\Controllers\Api\PromotionController;
 use App\Http\Controllers\Api\ReviewController;
+use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\StatsController;
 use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\UserController;
@@ -36,6 +37,7 @@ Route::get('/', function () {
             'promo-codes' => '/api/promo-codes/validate',
             'reviews' => '/api/reviews',
             'addresses' => '/api/addresses',
+            'settings' => '/api/settings',
             'users' => '/api/users',
             'cart' => '/api/cart',
             'orders' => '/api/orders',
@@ -125,6 +127,11 @@ Route::get('/admin/promo-codes', [PromoCodeController::class, 'index'])->middlew
 Route::post('/promo-codes', [PromoCodeController::class, 'store'])->middleware(['auth.token', 'admin']);
 Route::put('/promo-codes/{id}', [PromoCodeController::class, 'update'])->middleware(['auth.token', 'admin']);
 Route::delete('/promo-codes/{id}', [PromoCodeController::class, 'destroy'])->middleware(['auth.token', 'admin']);
+
+// Pengaturan toko (PRD §12): publik untuk checkout, admin baca, superadmin ubah
+Route::get('/settings', [SettingController::class, 'show']);
+Route::get('/admin/settings', [SettingController::class, 'adminShow'])->middleware(['auth.token', 'admin.read']);
+Route::put('/admin/settings', [SettingController::class, 'update'])->middleware(['auth.token', 'superadmin']);
 
 // Admin dashboard stats (baca operasional: admin/superadmin/keuangan)
 Route::get('/admin/stats', [StatsController::class, 'index'])->middleware(['auth.token', 'admin.read']);

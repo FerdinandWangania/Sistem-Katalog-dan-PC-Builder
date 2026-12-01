@@ -22,15 +22,12 @@ import { api, ownerParams } from '../lib/api.js';
 import { checkoutOrder } from '../lib/orders.js';
 import { createAddress, deleteAddress, formatAddress, listAddresses, updateAddress } from '../lib/addresses.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
+import { DEFAULT_STORE_SETTINGS, getPublicSettings } from '../lib/settings.js';
 import { Shell } from '../components/Layout.jsx';
 import { Modal } from '../components/Modal.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
-
-const QRIS_LIMIT = 10000000;
-const SHIPPING_FLAT = 25000;
-const CC_FEE_RATE = 0.02;
 
 const cartItemId = (item) => item?.id || item?._id;
 
@@ -74,6 +71,7 @@ function CheckoutInner() {
   const [promo, setPromo] = useState(null);
   const [promoBusy, setPromoBusy] = useState(false);
   const [promoError, setPromoError] = useState(null);
+  const [store, setStore] = useState(DEFAULT_STORE_SETTINGS);
 
   useEffect(() => {
     (async () => {
@@ -84,6 +82,11 @@ function CheckoutInner() {
         setError(e);
       }
     })();
+    getPublicSettings()
+      .then(setStore)
+      .catch(() => {
+        // Tetap pakai DEFAULT_STORE_SETTINGS bila endpoint gagal.
+      });
     refreshAddresses();
   }, []);
 
@@ -109,13 +112,15 @@ function CheckoutInner() {
   const itemCount = (cart?.item_count ?? catalogItems.reduce((s, i) => s + (Number(i.qty) || 0), 0) + builds.reduce((s, b) => s + (b.components || []).length, 0));
 
   const subtotal = cart?.total_price ?? 0;
-  const ongkir = shipping === 'pickup' ? 0 : SHIPPING_FLAT;
+  const ongkir = shipping === 'pickup' ? 0 : Number(store.shipping_fee) || 0;
   const promoDiscount = Number(promo?.discount_amount) || 0;
   const discountedSubtotal = Math.max(0, subtotal - promoDiscount);
-  const fee = method === 'cc' ? Math.round((discountedSubtotal + ongkir) * CC_FEE_RATE) : 0;
+  const ccFeeRate = (Number(store.credit_card_service_fee_percent) || 0) / 100;
+  const fee = method === 'cc' ? Math.round((discountedSubtotal + ongkir) * ccFeeRate) : 0;
   const total = discountedSubtotal + ongkir + fee;
   const promoItemsById = new Map((promo?.items || []).map((line) => [String(line.cart_item_id), line]));
-  const qrisBlocked = total > QRIS_LIMIT;
+  const qrisLimit = Number(store.qris_max_amount) || 0;
+  const qrisBlocked = total > qrisLimit;
   const methodCfg = METHODS.find((m) => m.key === method) || METHODS[2];
   const visibleMethods = showAllMethods ? METHODS : METHODS.slice(0, 3);
 
@@ -217,7 +222,7 @@ function CheckoutInner() {
   const submit = async () => {
     if (busy) return; // kunci anti double-order
     if (method === 'qris' && qrisBlocked) {
-      toast.error(`QRIS melebihi batas maksimal (${formatIDR(QRIS_LIMIT)}). Pilih metode lain.`);
+      toast.error(`QRIS melebihi batas maksimal (${formatIDR(qrisLimit)}). Pilih metode lain.`);
       return;
     }
     if (!selectedAddress) {
@@ -528,7 +533,7 @@ function CheckoutInner() {
                     <strong className="block text-[0.88rem]">Kurir — Reguler</strong>
                     <span className="block text-[0.75rem] text-muted">Estimasi tiba 2–3 hari</span>
                   </span>
-                  <strong className="text-[0.88rem]">{formatIDR(SHIPPING_FLAT)}</strong>
+                  <strong className="text-[0.88rem]">{formatIDR(store.shipping_fee)}</strong>
                 </label>
                 <label className={`flex items-center gap-3 border rounded-2xl px-4 py-3 cursor-pointer ${shipping === 'pickup' ? 'border-primary bg-primary/5' : 'border-border'}`}>
                   <input type="radio" name="shipping" checked={shipping === 'pickup'} onChange={() => setShipping('pickup')} className="w-4 h-4 accent-primary" />
@@ -634,7 +639,7 @@ function CheckoutInner() {
                     <span className="block text-[0.72rem] text-muted">{sub}</span>
                     {key === 'qris' && qrisBlocked && (
                       <span className="block text-[0.72rem] font-semibold text-danger bg-danger/10 rounded-lg px-2 py-1 mt-1">
-                        Melebihi batas maksimal ({formatIDR(QRIS_LIMIT)})
+                        Melebihi batas maksimal ({formatIDR(qrisLimit)})
                       </span>
                     )}
                   </span>
@@ -650,7 +655,7 @@ function CheckoutInner() {
             <button
               className={btnClasses('cta', null, 'w-full mt-4 justify-center max-lg:hidden')}
               disabled={busy || (method === 'qris' && qrisBlocked)}
-              title={method === 'qris' && qrisBlocked ? `QRIS melebihi batas maksimal (${formatIDR(QRIS_LIMIT)})` : 'Buat pesanan dan lanjut ke pembayaran'}
+              title={method === 'qris' && qrisBlocked ? `QRIS melebihi batas maksimal (${formatIDR(qrisLimit)})` : 'Buat pesanan dan lanjut ke pembayaran'}
               onClick={submit}
             >
               {busy ? 'Memproses…' : 'Bayar Sekarang'}
@@ -670,7 +675,7 @@ function CheckoutInner() {
             <button
               className={btnClasses('cta', 'sm', 'flex-1 justify-center')}
               disabled={busy || (method === 'qris' && qrisBlocked)}
-              title={method === 'qris' && qrisBlocked ? `QRIS melebihi batas maksimal (${formatIDR(QRIS_LIMIT)})` : 'Buat pesanan dan lanjut ke pembayaran'}
+              title={method === 'qris' && qrisBlocked ? `QRIS melebihi batas maksimal (${formatIDR(qrisLimit)})` : 'Buat pesanan dan lanjut ke pembayaran'}
               onClick={submit}
             >
               {busy ? 'Memproses…' : 'Bayar Sekarang'}

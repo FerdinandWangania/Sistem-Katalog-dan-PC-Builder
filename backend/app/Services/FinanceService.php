@@ -20,6 +20,8 @@ use Illuminate\Support\Collection;
  */
 class FinanceService
 {
+    public function __construct(private readonly StoreSettingsService $storeSettings) {}
+
     public function profitLoss(Carbon $from, Carbon $to): array
     {
         $orderIds = $this->paidOrderIds($from, $to);
@@ -87,7 +89,7 @@ class FinanceService
     public function tax(Carbon $from, Carbon $to): array
     {
         $orderIds = $this->paidOrderIds($from, $to);
-        $rate = (float) config('finance.ppn_rate', 11);
+        $rate = (float) $this->storeSettings->value('ppn_rate');
 
         $orders = $orderIds->isEmpty()
             ? collect()

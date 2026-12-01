@@ -8,6 +8,7 @@ import {
   LogOut,
   Package,
   ReceiptText,
+  Settings,
   ShieldCheck,
   Star,
   Store,
@@ -35,6 +36,7 @@ const NAV = [
   { to: '/admin/pembayaran', label: 'Riwayat Transaksi', icon: CreditCard, roles: ['admin', 'superadmin', 'keuangan'] },
   { to: '/admin/keuangan', label: 'Keuangan', icon: Wallet, roles: ['keuangan', 'superadmin'] },
   { to: '/admin/akun', label: 'Manajemen Akun', icon: ShieldCheck, roles: ['superadmin'] },
+  { to: '/admin/pengaturan', label: 'Pengaturan', icon: Settings, roles: ['admin', 'superadmin', 'keuangan'] },
 ];
 
 const ROLE_LABEL = {

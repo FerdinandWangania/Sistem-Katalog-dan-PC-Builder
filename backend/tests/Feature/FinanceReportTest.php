@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -22,9 +23,15 @@ class FinanceReportTest extends TestCase
 
     private string $period;
 
+    private ?Setting $previousSettings = null;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Laporan PPN harus diuji dengan default config, bukan override tersimpan.
+        $this->previousSettings = Setting::where('key', 'store')->first();
+        Setting::where('key', 'store')->delete();
 
         $this->financeUser = User::create([
             'name' => 'Finance Test',
@@ -89,6 +96,14 @@ class FinanceReportTest extends TestCase
         Order::where('_id', (string) $this->order->_id)->delete();
         $this->product->delete();
         $this->financeUser->delete();
+
+        Setting::where('key', 'store')->delete();
+        if ($this->previousSettings) {
+            Setting::create([
+                'key' => 'store',
+                'value' => $this->previousSettings->value,
+            ]);
+        }
 
         parent::tearDown();
     }
