@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\CompatibilityService;
 use App\Services\OrderStockService;
 use App\Services\PromoCodeService;
+use App\Services\StoreSettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use MongoDB\BSON\ObjectId;
@@ -31,6 +32,7 @@ class OrderController extends Controller
         private readonly CompatibilityService $compatibility,
         private readonly PromoCodeService $promoCodeService,
         private readonly OrderStockService $orderStockService,
+        private readonly StoreSettingsService $storeSettings,
     ) {}
 
     /**
@@ -242,17 +244,18 @@ class OrderController extends Controller
         $subtotal = round($subtotal, 2);
         $discountAmount = round(max(0, $subtotalBeforePromo - $subtotal), 2);
 
+        $storeSettings = $this->storeSettings->all();
         $shippingMethod = $validated['shipping_method'] ?? 'courier';
-        $shippingFee = $shippingMethod === 'pickup' ? 0.0 : (float) config('orders.shipping_fee');
+        $shippingFee = $shippingMethod === 'pickup' ? 0.0 : (float) $storeSettings['shipping_fee'];
         $paymentMethod = $validated['payment_method'] ?? 'bank_transfer';
 
         $merchandiseTotal = round($subtotal + $shippingFee, 2);
 
-        if ($paymentMethod === 'qris' && $merchandiseTotal > (float) config('orders.qris_max_amount')) {
+        if ($paymentMethod === 'qris' && $merchandiseTotal > (float) $storeSettings['qris_max_amount']) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'QRIS hanya dapat dipakai untuk transaksi maksimal Rp '.
-                    number_format((float) config('orders.qris_max_amount'), 0, ',', '.'),
+                    number_format((float) $storeSettings['qris_max_amount'], 0, ',', '.'),
                 'errors' => ['payment_method' => ['QRIS melebihi batas transaksi']],
             ], 422);
         }
@@ -261,7 +264,7 @@ class OrderController extends Controller
 
         if ($paymentMethod === 'credit_card') {
             $serviceFee = round(
-                $merchandiseTotal * ((float) config('orders.credit_card_service_fee_percent') / 100),
+                $merchandiseTotal * ((float) $storeSettings['credit_card_service_fee_percent'] / 100),
                 2,
             );
         }
@@ -287,7 +290,7 @@ class OrderController extends Controller
                 'address_id' => $addressId ?: null,
                 'shipping_method' => $shippingMethod,
                 'payment_method' => $paymentMethod,
-                'expired_at' => now()->addHours((int) config('orders.payment_ttl_hours')),
+                'expired_at' => now()->addHours((int) $storeSettings['payment_ttl_hours']),
                 'stock_restored' => false,
             ]);
 

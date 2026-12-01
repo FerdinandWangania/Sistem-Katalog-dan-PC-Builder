@@ -28,6 +28,7 @@ import AdminBrand from './routes/admin/AdminBrand.jsx';
 import AdminPembayaran from './routes/admin/AdminPembayaran.jsx';
 import AdminUlasan from './routes/admin/AdminUlasan.jsx';
 import AdminDashboard from './routes/admin/AdminDashboard.jsx';
+import AdminPengaturan from './routes/admin/AdminPengaturan.jsx';
 import Promo from './routes/Promo.jsx';
 import PromoDetail from './routes/PromoDetail.jsx';
 import Alamat from './routes/Alamat.jsx';
@@ -78,6 +79,7 @@ const router = createBrowserRouter([
   { path: '/admin/pembayaran', element: <AdminPembayaran /> },
   { path: '/admin/keuangan', element: <AdminKeuangan /> },
   { path: '/admin/akun', element: <AdminAkun /> },
+  { path: '/admin/pengaturan', element: <AdminPengaturan /> },
   { path: '/ui-preview', element: <UiPreview /> },
   { path: '*', element: page('404 Tidak Ditemukan') },
 ]);
