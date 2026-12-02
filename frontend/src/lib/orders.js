@@ -134,16 +134,20 @@ export async function getOrder(id) {
 /**
  * POST /orders/checkout — buat pesanan (tanpa order ganda: backend
  * memvalidasi dulu; 422 per build_id ditampilkan tanpa navigasi).
+ *
+ * Penting: teruskan seluruh payload (address_id, shipping_method,
+ * payment_method, promo_code, gateway_provider) — jangan hanya sebagian,
+ * karena backend memilih ongkir/metode berdasarkan field tersebut.
  */
-export async function checkoutOrder({ shipping_address, shipping_fee, gateway_provider }) {
-  const body = { ...checkoutIdentity(), shipping_address, shipping_fee, gateway_provider };
+export async function checkoutOrder(payload = {}) {
+  const body = { ...checkoutIdentity(), ...payload };
   try {
     const res = await api.post('/orders/checkout', { body });
     notifyCartChanged();
     return res;
   } catch (e) {
     if (!shouldMock(e)) throw e;
-    return mockCheckout({ shipping_address, shipping_fee, gateway_provider });
+    return mockCheckout(payload);
   }
 }
 

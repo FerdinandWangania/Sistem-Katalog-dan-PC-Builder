@@ -233,9 +233,11 @@ function CheckoutInner() {
     setBusy(true);
     setBuildErrors([]);
     try {
-      // Backend P2: kirim address_id bila alamat berasal dari server;
-      // mode mock/legacy kirim string (address_id mock tak dikenal backend).
+      // Kirim address_id bila alamat berasal dari server; mode mock/legacy
+      // mengirim string alamat. shipping_fee hanya untuk fallback mock —
+      // backend selalu menghitung ulang ongkir dan service fee.
       const body = {
+        shipping_method: shipping === 'pickup' ? 'pickup' : 'courier',
         shipping_fee: ongkir + fee,
         gateway_provider: methodCfg.provider,
         payment_method: method === 'qris' ? 'qris' : method === 'cc' ? 'credit_card' : 'bank_transfer',
@@ -243,7 +245,6 @@ function CheckoutInner() {
       if (promo?.code) body.promo_code = promo.code;
       if (addrsAreMock) body.shipping_address = formatAddress(selectedAddress);
       else body.address_id = selectedAddress._id || selectedAddress.id;
-      // Simulasi: backend tak punya field fee khusus, jadi fee CC digabung ke shipping_fee.
       const res = await checkoutOrder(body);
       const orderId = res.data?.order?.id || res.data?.order?._id;
       toast.success('Checkout berhasil! Lanjut ke pembayaran.');
@@ -619,7 +620,7 @@ function CheckoutInner() {
             </div>
             {fee > 0 && (
               <div className="flex justify-between text-[0.85rem] mt-2">
-                <span className="text-secondary">Biaya layanan CC (2%)</span>
+                <span className="text-secondary">Biaya layanan CC ({store.credit_card_service_fee_percent}%)</span>
                 <strong>{formatIDR(fee)}</strong>
               </div>
             )}
