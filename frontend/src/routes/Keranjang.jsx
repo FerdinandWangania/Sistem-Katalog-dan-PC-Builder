@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -37,6 +37,9 @@ import { Shell } from '../components/Layout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
+
+// Model Mongo diserialisasi dengan `id`; `_id` hanya ada pada fallback mock.
+const idOf = (entity) => entity?.id || entity?._id;
 
 const CATEGORY_ICONS = {
   CPU: Cpu,
@@ -291,13 +294,30 @@ function KeranjangInner() {
   const packageBuilds = cart?.package_builds || [];
   const allKeys = useMemo(
     () => [
-      ...catalogItems.map((i) => `c:${i._id}`),
+      ...catalogItems.map((i) => `c:${idOf(i)}`),
       ...builderBuilds.map((b) => `b:${b.build_id}`),
       ...packageBuilds.map((b) => `p:${b.build_id}`),
     ],
     [cart],
   );
   const allSelected = allKeys.length > 0 && allKeys.every((k) => selected.has(k));
+
+  // Default: semua item dipilih saat keranjang (re)load. Pilihan manual yang
+  // sudah ada dipertahankan; item baru otomatis ikut terpilih.
+  const knownKeysRef = useRef(new Set());
+  useEffect(() => {
+    if (!cart) return;
+    const previousKeys = knownKeysRef.current;
+    const nextKeys = new Set(allKeys);
+    setSelected((prev) => {
+      const next = new Set();
+      for (const key of nextKeys) {
+        if (!previousKeys.has(key) || prev.has(key)) next.add(key);
+      }
+      return next;
+    });
+    knownKeysRef.current = nextKeys;
+  }, [cart, allKeys]);
 
   const toggle = (key) => {
     setSelected((prev) => {
@@ -315,7 +335,7 @@ function KeranjangInner() {
     let count = 0;
     let total = 0;
     for (const i of catalogItems) {
-      if (!selected.has(`c:${i._id}`)) continue;
+      if (!selected.has(`c:${idOf(i)}`)) continue;
       count += Number(i.qty) || 0;
       total += (i.price_snapshot ?? effectivePrice(i.product)) * (Number(i.qty) || 0);
     }
@@ -330,8 +350,36 @@ function KeranjangInner() {
     return { count, total };
   }, [selected, catalogItems, builderBuilds, packageBuilds]);
 
+  const selectedItemIds = useMemo(() => {
+    const ids = [];
+    for (const item of catalogItems) {
+      if (selected.has(`c:${idOf(item)}`)) ids.push(String(idOf(item)));
+    }
+    for (const [prefix, builds] of [['b', builderBuilds], ['p', packageBuilds]]) {
+      for (const build of builds) {
+        if (!selected.has(`${prefix}:${build.build_id}`)) continue;
+        for (const component of build.components || []) ids.push(String(idOf(component)));
+      }
+    }
+    return ids;
+  }, [selected, catalogItems, builderBuilds, packageBuilds]);
+
+  const goCheckout = () => {
+    if (summary.count === 0) {
+      toast.error('Pilih minimal satu produk untuk checkout.');
+      return;
+    }
+    // Simpan pilihan agar tetap ada setelah login/daftar dan redirect balik.
+    try {
+      sessionStorage.setItem('bw_checkout_selection', JSON.stringify(selectedItemIds));
+    } catch {
+      // storage tidak tersedia: state navigasi tetap dipakai
+    }
+    navigate('/checkout', { state: { cartItemIds: selectedItemIds } });
+  };
+
   const changeQty = async (item, next) => {
-    const key = `c:${item._id}`;
+    const key = `c:${idOf(item)}`;
     setBusyKey(key);
     try {
       await setCartItemQty(item, next);
@@ -344,7 +392,7 @@ function KeranjangInner() {
   };
 
   const deleteItem = async (item) => {
-    const key = `c:${item._id}`;
+    const key = `c:${idOf(item)}`;
     setBusyKey(key);
     try {
       await removeCartItem(item);
@@ -450,7 +498,7 @@ function KeranjangInner() {
 
               {catalogItems.map((item) => {
                 const p = item.product || {};
-                const key = `c:${item._id}`;
+                const key = `c:${idOf(item)}`;
                 const busy = busyKey === key;
                 return (
                   <div key={key} className="flex items-center gap-3 border-t border-border pt-3 flex-wrap">
@@ -496,7 +544,7 @@ function KeranjangInner() {
             </div>
             <button
               className={btnClasses('cta', null, 'w-full mt-4 justify-center')}
-              onClick={() => navigate('/checkout')}
+              onClick={goCheckout}
             >
               Beli Sekarang
             </button>

@@ -6,13 +6,19 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\Product;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class BuilderQtyTest extends TestCase
 {
     /** @var array<int, string> */
     private array $productIds = [];
+
+    /** @var array<int, string> */
+    private array $userIds = [];
 
     private string $sessionId = 'qty-test-session';
 
@@ -60,6 +66,17 @@ class BuilderQtyTest extends TestCase
             OrderItem::where('order_id', $order->_id)->delete();
             $order->delete();
         }
+
+        foreach (Cart::whereIn('user_id', $this->userIds)->get() as $cart) {
+            CartItem::where('cart_id', $cart->_id)->delete();
+            $cart->delete();
+        }
+        foreach (Order::whereIn('user_id', $this->userIds)->get() as $order) {
+            Payment::where('order_id', $order->_id)->delete();
+            OrderItem::where('order_id', $order->_id)->delete();
+            $order->delete();
+        }
+        User::whereIn('_id', $this->userIds)->delete();
 
         parent::tearDown();
     }
@@ -114,14 +131,33 @@ class BuilderQtyTest extends TestCase
 
     public function test_checkout_decrements_stock_by_qty(): void
     {
-        $this->postJson('/api/builder/add-to-cart', $this->payload([
-            (string) $this->ram->_id => 3,
-        ]) + ['session_id' => $this->sessionId])->assertCreated();
-
-        $response = $this->postJson('/api/orders/checkout', [
-            'session_id' => $this->sessionId,
-            'shipping_address' => 'Jl. Qty No. 3, Jakarta',
+        $user = User::create([
+            'name' => 'Qty Checkout',
+            'email' => 'qty-checkout-'.uniqid().'@example.com',
+            'password' => Hash::make('secret123'),
+            'role' => 'customer',
+            'password_set' => true,
+            'must_change_password' => false,
+            'email_verified_at' => now(),
         ]);
+        $this->userIds[] = (string) $user->_id;
+
+        $token = (string) $this->postJson('/api/login', [
+            'email' => $user->email,
+            'password' => 'secret123',
+        ])->json('data.token');
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/builder/add-to-cart', $this->payload([
+                (string) $this->ram->_id => 3,
+            ]) + ['user_id' => (string) $user->_id])
+            ->assertCreated();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/orders/checkout', [
+                'user_id' => (string) $user->_id,
+                'shipping_address' => 'Jl. Qty No. 3, Jakarta',
+            ]);
 
         $response->assertCreated();
         $this->assertSame(7, (int) $this->ram->fresh()->stock);

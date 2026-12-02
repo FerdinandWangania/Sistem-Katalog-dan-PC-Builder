@@ -192,6 +192,75 @@ class CheckoutFlowTest extends TestCase
         $this->assertNull($item->fresh());
     }
 
+    public function test_checkout_only_orders_selected_cart_items(): void
+    {
+        $productA = $this->makeProduct(100_000, 5);
+        $productB = $this->makeProduct(200_000, 5);
+
+        $this->addToCart($this->customer, $this->customerToken, $productA);
+        $this->addToCart($this->customer, $this->customerToken, $productB);
+
+        $cart = Cart::where('user_id', (string) $this->customer->_id)->firstOrFail();
+        $itemA = CartItem::where('cart_id', (string) $cart->_id)
+            ->where('product_id', (string) $productA->_id)
+            ->firstOrFail();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/orders/checkout', [
+                'user_id' => (string) $this->customer->_id,
+                'shipping_address' => 'Jl. Pilih Item No. 1, Jakarta',
+                'shipping_method' => 'courier',
+                'payment_method' => 'bank_transfer',
+                'cart_item_ids' => [(string) $itemA->_id],
+            ])
+            ->assertCreated();
+
+        $orderId = (string) $response->json('data.order.id');
+        $this->orderIds[] = $orderId;
+
+        $this->assertSame(1, OrderItem::where('order_id', $orderId)->count());
+        $this->assertSame(100_000.0, (float) Order::find($orderId)->subtotal);
+        $this->assertSame(4, (int) $productA->fresh()->stock);
+        $this->assertSame(5, (int) $productB->fresh()->stock);
+
+        $remaining = CartItem::where('cart_id', (string) $cart->_id)->get();
+        $this->assertCount(1, $remaining);
+        $this->assertSame((string) $productB->_id, (string) $remaining->first()->product_id);
+        $this->assertSame(200_000.0, (float) $cart->fresh()->total_price);
+    }
+
+    public function test_checkout_rejects_selection_with_unknown_item_ids(): void
+    {
+        $product = $this->makeProduct(150_000, 5);
+        $this->addToCart($this->customer, $this->customerToken, $product);
+
+        $cart = Cart::where('user_id', (string) $this->customer->_id)->firstOrFail();
+        $before = Order::where('user_id', (string) $this->customer->_id)->count();
+
+        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/orders/checkout', [
+                'user_id' => (string) $this->customer->_id,
+                'shipping_address' => 'Jl. Pilih Item No. 2, Jakarta',
+                'cart_item_ids' => ['000000000000000000000000'],
+            ])
+            ->assertStatus(400)
+            ->assertJsonPath('message', 'Tidak ada item terpilih untuk di-checkout');
+
+        $this->assertSame($before, Order::where('user_id', (string) $this->customer->_id)->count());
+        $this->assertSame(1, CartItem::where('cart_id', (string) $cart->_id)->count());
+        $this->assertSame(5, (int) $product->fresh()->stock);
+    }
+
+    public function test_guest_checkout_is_rejected(): void
+    {
+        $this->postJson('/api/orders/checkout', [
+            'session_id' => 'guest-'.uniqid(),
+            'shipping_address' => 'Jl. Tamu No. 1, Jakarta',
+        ])
+            ->assertStatus(401)
+            ->assertJsonPath('message', 'Masuk atau daftar dulu untuk melakukan checkout');
+    }
+
     private function makeUser(string $name): User
     {
         $user = User::create([

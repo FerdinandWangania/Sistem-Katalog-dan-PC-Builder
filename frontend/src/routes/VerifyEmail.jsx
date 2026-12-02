@@ -35,6 +35,7 @@ export default function VerifyEmail() {
   const [resendIn, setResendIn] = useState(60);
   const [expiresIn, setExpiresIn] = useState(600);
   const refs = useRef([]);
+  const from = location.state?.from || null;
 
   const code = useMemo(() => digits.join(''), [digits]);
   const expired = expiresIn <= 0;
@@ -110,7 +111,7 @@ export default function VerifyEmail() {
       if (auth?.token) {
         navigate('/lengkapi-profil', {
           replace: true,
-          state: { verified: true, message: res.message || 'Email berhasil diverifikasi.' },
+          state: { verified: true, message: res.message || 'Email berhasil diverifikasi.', next: from },
         });
         return;
       }
@@ -175,9 +176,9 @@ export default function VerifyEmail() {
           </div>
           {auth?.token && (
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => navigate('/profil')} variant="outline">Lengkapi Profil</Button>
-              <Button onClick={() => navigate(isAdmin(auth) ? '/admin' : '/')}>
-                {isAdmin(auth) ? 'Ke Dashboard' : 'Ke Beranda'}
+              <Button onClick={() => navigate('/lengkapi-profil', { state: { next: from } })} variant="outline">Lengkapi Profil</Button>
+              <Button onClick={() => navigate(from || (isAdmin(auth) ? '/admin' : '/'))}>
+                {from ? 'Lanjutkan ke Checkout' : (isAdmin(auth) ? 'Ke Dashboard' : 'Ke Beranda')}
               </Button>
             </div>
           )}

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Cart;
 use App\Models\PromoCode;
+use Illuminate\Support\Collection;
 
 /**
  * Validasi dan alokasi diskon kode promo terhadap isi keranjang.
@@ -21,11 +22,11 @@ class PromoCodeService
      *     items: array<int, array<string, mixed>>
      * }
      */
-    public function validateForCart(PromoCode $promoCode, Cart $cart): array
+    public function validateForCart(PromoCode $promoCode, Cart $cart, ?Collection $items = null): array
     {
         $cart->loadMissing('items.product');
 
-        $items = $cart->items
+        $items = ($items ?? $cart->items)
             ->filter(static fn ($item): bool => $item->product !== null)
             ->values();
 

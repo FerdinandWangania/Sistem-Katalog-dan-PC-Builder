@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, CircleAlert, Package, ReceiptText, Search } from 'lucide-react';
+import { CircleAlert, Package, ReceiptText, Search } from 'lucide-react';
 import { cancelOrder, listOrders } from '../lib/orders.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
-import { Shell } from '../components/Layout.jsx';
+import { AccountLayout } from '../components/account/AccountLayout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
@@ -20,6 +20,9 @@ function statusOf(order) {
   if (order.status === 'pending' && isExpired(order)) return 'expired';
   return order.status; // pending | processing | shipped | delivered | refunded | cancelled
 }
+
+// Model Mongo diserialisasi dengan `id`; `_id` hanya ada pada fallback mock.
+const idOf = (entity) => entity?.id || entity?._id;
 
 const CHIPS = [
   { key: 'semua', label: 'Semua' },
@@ -96,9 +99,9 @@ function PesananInner() {
   }, [orders, q, chip]);
 
   const cancel = async (order) => {
-    setBusyId(order._id);
+    setBusyId(idOf(order));
     try {
-      await cancelOrder(order._id);
+      await cancelOrder(idOf(order));
       toast.success('Pesanan dibatalkan, stok dikembalikan.');
       await refresh();
     } catch (e) {
@@ -110,15 +113,7 @@ function PesananInner() {
   };
 
   return (
-    <div className="max-w-[1100px] mx-auto px-5 py-6 max-md:px-4 max-md:pb-28">
-      <div className="flex items-center gap-2 text-[0.82rem] mb-3">
-        <Link to="/" className="inline-flex items-center gap-1 text-secondary no-underline font-semibold">
-          <ChevronLeft className="w-4 h-4" /> Beranda
-        </Link>
-        <span className="text-muted">/</span>
-        <span className="text-ink font-bold">Pesanan Saya</span>
-      </div>
-
+    <div className="pb-6 max-md:pb-28">
       <section className="bg-surface border border-border rounded-3xl px-6 py-5 max-md:px-4">
         <h1 className="m-0 text-[1.2rem] font-extrabold inline-flex items-center gap-2">
           <ReceiptText className="w-5 h-5" /> Daftar Transaksi
@@ -177,7 +172,7 @@ function PesananInner() {
               const firstProduct = first?.product || {};
               const rest = (o.items || []).length - 1;
               return (
-                <article key={o._id || o.order_number} className="border border-border rounded-2xl px-4 py-3">
+                <article key={idOf(o) || o.order_number} className="border border-border rounded-2xl px-4 py-3">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.72rem] font-extrabold ${BADGES[st]}`}>
                       {BADGE_LABEL[st]}
@@ -208,11 +203,11 @@ function PesananInner() {
                     </span>
                     <span className="ml-auto flex gap-2">
                       {st === 'pending' && (
-                        <button className={btnClasses('secondary', 'sm')} disabled={busyId === o._id} onClick={() => setCancelTarget(o)}>
+                        <button className={btnClasses('secondary', 'sm')} disabled={busyId === idOf(o)} onClick={() => setCancelTarget(o)}>
                           Batalkan
                         </button>
                       )}
-                      <Link to={`/pesanan/${o._id}`} className={btnClasses('primary', 'sm')}>
+                      <Link to={`/pesanan/${idOf(o)}`} className={btnClasses('primary', 'sm')}>
                         {st === 'pending' ? 'Bayar Sekarang' : 'Detail Transaksi'}
                       </Link>
                     </span>
@@ -264,10 +259,10 @@ function PesananInner() {
 
 export default function Pesanan() {
   return (
-    <Shell>
-      <ToastProvider>
+    <ToastProvider>
+      <AccountLayout active="transaksi">
         <PesananInner />
-      </ToastProvider>
-    </Shell>
+      </AccountLayout>
+    </ToastProvider>
   );
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Home, MapPin, Pencil, Plus, Star, Trash2, UserRound } from 'lucide-react';
+import { Check, Home, Pencil, Plus, Star, Trash2, UserRound } from 'lucide-react';
 import {
   createAddress,
   deleteAddress,
@@ -9,7 +9,7 @@ import {
   updateAddress,
 } from '../lib/addresses.js';
 import { getAuth } from '../lib/session.js';
-import { Shell } from '../components/Layout.jsx';
+import { AccountLayout } from '../components/account/AccountLayout.jsx';
 import { Modal } from '../components/Modal.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
@@ -213,15 +213,7 @@ function AlamatInner() {
   const loading = list === null && !error;
 
   return (
-    <div className="mx-auto max-w-[1000px] px-5 py-6 max-md:px-4">
-      <div className="mb-3 hidden items-center gap-2 text-[0.82rem] md:flex">
-        <Link to="/" className="inline-flex items-center gap-1 font-semibold text-secondary no-underline">
-          <MapPin className="size-4" /> Beranda
-        </Link>
-        <span className="text-muted">/</span>
-        <span className="font-bold text-ink">Alamat Saya</span>
-      </div>
-
+    <div>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="m-0 text-[1.7rem] font-extrabold text-ink max-md:text-[1.3rem]">Alamat Saya</h1>
@@ -365,10 +357,10 @@ function AlamatInner() {
 
 export default function Alamat() {
   return (
-    <Shell>
-      <ToastProvider>
+    <ToastProvider>
+      <AccountLayout active="alamat">
         <AlamatInner />
-      </ToastProvider>
-    </Shell>
+      </AccountLayout>
+    </ToastProvider>
   );
 }
