@@ -21,6 +21,9 @@ function statusOf(order) {
   return order.status; // pending | processing | shipped | delivered | refunded | cancelled
 }
 
+// Model Mongo diserialisasi dengan `id`; `_id` hanya ada pada fallback mock.
+const idOf = (entity) => entity?.id || entity?._id;
+
 const CHIPS = [
   { key: 'semua', label: 'Semua' },
   { key: 'proses', label: 'Dalam Proses', match: ['processing', 'shipped'] },
@@ -96,9 +99,9 @@ function PesananInner() {
   }, [orders, q, chip]);
 
   const cancel = async (order) => {
-    setBusyId(order._id);
+    setBusyId(idOf(order));
     try {
-      await cancelOrder(order._id);
+      await cancelOrder(idOf(order));
       toast.success('Pesanan dibatalkan, stok dikembalikan.');
       await refresh();
     } catch (e) {
@@ -177,7 +180,7 @@ function PesananInner() {
               const firstProduct = first?.product || {};
               const rest = (o.items || []).length - 1;
               return (
-                <article key={o._id || o.order_number} className="border border-border rounded-2xl px-4 py-3">
+                <article key={idOf(o) || o.order_number} className="border border-border rounded-2xl px-4 py-3">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.72rem] font-extrabold ${BADGES[st]}`}>
                       {BADGE_LABEL[st]}
@@ -208,11 +211,11 @@ function PesananInner() {
                     </span>
                     <span className="ml-auto flex gap-2">
                       {st === 'pending' && (
-                        <button className={btnClasses('secondary', 'sm')} disabled={busyId === o._id} onClick={() => setCancelTarget(o)}>
+                        <button className={btnClasses('secondary', 'sm')} disabled={busyId === idOf(o)} onClick={() => setCancelTarget(o)}>
                           Batalkan
                         </button>
                       )}
-                      <Link to={`/pesanan/${o._id}`} className={btnClasses('primary', 'sm')}>
+                      <Link to={`/pesanan/${idOf(o)}`} className={btnClasses('primary', 'sm')}>
                         {st === 'pending' ? 'Bayar Sekarang' : 'Detail Transaksi'}
                       </Link>
                     </span>

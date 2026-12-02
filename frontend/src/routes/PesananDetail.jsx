@@ -23,6 +23,8 @@ import { btnClasses } from '../components/Button.jsx';
 import { Modal } from '../components/Modal.jsx';
 
 const EXPIRY_HOURS = 24;
+// Model Mongo diserialisasi dengan `id`; `_id` hanya ada pada fallback mock.
+const idOf = (entity) => entity?.id || entity?._id;
 // Backend tak menyimpan expired_at (job kedaluwarsa P2 belum ada):
 // timer simulasi = created_at + 24 jam.
 const PROVIDERS = {
@@ -160,7 +162,7 @@ function PesananDetailInner() {
     setBusy(true);
     setPayFailed(false);
     try {
-      await payOrder(order._id);
+      await payOrder(idOf(order));
       toast.success('Pembayaran berhasil dikonfirmasi!');
       await refresh();
     } catch (e) {
@@ -176,7 +178,7 @@ function PesananDetailInner() {
     if (busy) return;
     setBusy(true);
     try {
-      await cancelOrder(order._id);
+      await cancelOrder(idOf(order));
       toast.success('Pesanan dibatalkan, stok dikembalikan.');
       await refresh();
     } catch (e) {
