@@ -50,6 +50,8 @@ class OrderController extends Controller
             'payment_method' => ['sometimes', 'string', 'in:bank_transfer,qris,credit_card'],
             'promo_code' => ['sometimes', 'nullable', 'string', 'max:50'],
             'gateway_provider' => ['sometimes', 'string', 'in:midtrans,xendit,bca_va,mandiri_va'],
+            'cart_item_ids' => ['sometimes', 'array'],
+            'cart_item_ids.*' => ['string'],
         ]);
 
         $identity = $this->resolveIdentity($request);
@@ -84,6 +86,23 @@ class OrderController extends Controller
 
         if ($cartItems->isEmpty()) {
             return $this->checkoutError('Tidak ada item dalam keranjang untuk dicheckout', 400);
+        }
+
+        // Hanya checkout item yang dicentang pembeli (opsional; tanpa ini semua item).
+        $selectedItemIds = collect($validated['cart_item_ids'] ?? [])
+            ->map(static fn ($id): string => trim((string) $id))
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($selectedItemIds->isNotEmpty()) {
+            $cartItems = $cartItems
+                ->filter(static fn (CartItem $item): bool => $selectedItemIds->contains((string) $item->_id))
+                ->values();
+
+            if ($cartItems->isEmpty()) {
+                return $this->checkoutError('Tidak ada item terpilih untuk di-checkout', 400);
+            }
         }
 
         $productMap = [];
@@ -192,7 +211,7 @@ class OrderController extends Controller
                 ], 422);
             }
 
-            $promoResult = $this->promoCodeService->validateForCart($promoCode, $cart);
+            $promoResult = $this->promoCodeService->validateForCart($promoCode, $cart, $cartItems);
 
             if (! $promoResult['valid']) {
                 return response()->json([
@@ -324,8 +343,13 @@ class OrderController extends Controller
                 'paid_at' => null,
             ]);
 
-            CartItem::where('cart_id', $cart->_id)->delete();
-            $cart->total_price = 0;
+            CartItem::whereIn('_id', $cartItems->pluck('_id')->all())->delete();
+
+            $remainingTotal = CartItem::where('cart_id', $cart->_id)
+                ->get()
+                ->sum(static fn (CartItem $item): float => (float) $item->price_snapshot * (int) $item->qty);
+
+            $cart->total_price = (float) $remainingTotal;
             $cart->save();
         } catch (\Throwable $exception) {
             foreach ($decremented as [$productId, $qty]) {

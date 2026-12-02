@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Box,
   Check,
@@ -52,6 +52,11 @@ function thumbOf(p, product) {
 function CheckoutInner() {
   const toast = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+  const preselectedIds = useMemo(() => {
+    const ids = location.state?.cartItemIds;
+    return Array.isArray(ids) && ids.length > 0 ? new Set(ids.map(String)) : null;
+  }, [location.state]);
   const [cart, setCart] = useState(null);
   const [error, setError] = useState(null);
   const [addresses, setAddresses] = useState([]);
@@ -107,13 +112,26 @@ function CheckoutInner() {
 
   const selectedAddress = addresses.find((a) => (a._id || a.id) === selectedAddrId) || null;
 
-  const catalogItems = cart?.catalog_items || [];
-  const builds = [...(cart?.builder_builds || []), ...(cart?.package_builds || [])];
-  const itemCount = (cart?.item_count ?? catalogItems.reduce((s, i) => s + (Number(i.qty) || 0), 0) + builds.reduce((s, b) => s + (b.components || []).length, 0));
+  const allCatalogItems = cart?.catalog_items || [];
+  const allBuilds = [...(cart?.builder_builds || []), ...(cart?.package_builds || [])];
+  const matchesSelection = (entity) => !preselectedIds || preselectedIds.has(String(cartItemId(entity)));
+  const catalogItems = allCatalogItems.filter(matchesSelection);
+  const builds = allBuilds.filter((build) => (build.components || []).some(matchesSelection));
+  const itemCount = preselectedIds
+    ? catalogItems.reduce((s, i) => s + (Number(i.qty) || 0), 0)
+      + builds.reduce((s, b) => s + (b.components || []).reduce((x, c) => x + (Number(c.qty) || 0), 0), 0)
+    : (cart?.item_count ?? allCatalogItems.reduce((s, i) => s + (Number(i.qty) || 0), 0) + allBuilds.reduce((s, b) => s + (b.components || []).length, 0));
 
-  const subtotal = cart?.total_price ?? 0;
+  const subtotal = preselectedIds
+    ? catalogItems.reduce((s, i) => s + (Number(i.price_snapshot ?? effectivePrice(i.product)) || 0) * (Number(i.qty) || 0), 0)
+      + builds.reduce((s, b) => s + (Number(b.total_price ?? 0) || 0), 0)
+    : (cart?.total_price ?? 0);
   const ongkir = shipping === 'pickup' ? 0 : Number(store.shipping_fee) || 0;
-  const promoDiscount = Number(promo?.discount_amount) || 0;
+  const promoDiscount = preselectedIds
+    ? (promo?.items || [])
+      .filter((line) => preselectedIds.has(String(line.cart_item_id)))
+      .reduce((s, line) => s + (Number(line.discount_amount) || 0), 0)
+    : (Number(promo?.discount_amount) || 0);
   const discountedSubtotal = Math.max(0, subtotal - promoDiscount);
   const ccFeeRate = (Number(store.credit_card_service_fee_percent) || 0) / 100;
   const fee = method === 'cc' ? Math.round((discountedSubtotal + ongkir) * ccFeeRate) : 0;
@@ -243,6 +261,7 @@ function CheckoutInner() {
         payment_method: method === 'qris' ? 'qris' : method === 'cc' ? 'credit_card' : 'bank_transfer',
       };
       if (promo?.code) body.promo_code = promo.code;
+      if (preselectedIds) body.cart_item_ids = [...preselectedIds];
       if (addrsAreMock) body.shipping_address = formatAddress(selectedAddress);
       else body.address_id = selectedAddress._id || selectedAddress.id;
       const res = await checkoutOrder(body);
