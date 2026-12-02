@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   Box,
   Check,
@@ -22,6 +22,7 @@ import { api, ownerParams } from '../lib/api.js';
 import { checkoutOrder } from '../lib/orders.js';
 import { createAddress, deleteAddress, formatAddress, listAddresses, updateAddress } from '../lib/addresses.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
+import { getAuth } from '../lib/session.js';
 import { DEFAULT_STORE_SETTINGS, getPublicSettings } from '../lib/settings.js';
 import { Shell } from '../components/Layout.jsx';
 import { Modal } from '../components/Modal.jsx';
@@ -54,7 +55,15 @@ function CheckoutInner() {
   const navigate = useNavigate();
   const location = useLocation();
   const preselectedIds = useMemo(() => {
-    const ids = location.state?.cartItemIds;
+    let ids = location.state?.cartItemIds;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      try {
+        const stored = JSON.parse(sessionStorage.getItem('bw_checkout_selection') || 'null');
+        if (Array.isArray(stored) && stored.length > 0) ids = stored;
+      } catch {
+        // abaikan storage rusak
+      }
+    }
     return Array.isArray(ids) && ids.length > 0 ? new Set(ids.map(String)) : null;
   }, [location.state]);
   const [cart, setCart] = useState(null);
@@ -114,22 +123,29 @@ function CheckoutInner() {
 
   const allCatalogItems = cart?.catalog_items || [];
   const allBuilds = [...(cart?.builder_builds || []), ...(cart?.package_builds || [])];
-  const matchesSelection = (entity) => !preselectedIds || preselectedIds.has(String(cartItemId(entity)));
+  // Setelah login/merge, id pilihan bisa saja tidak ada lagi (item digabung).
+  // Bila tidak satu pun cocok, jatuh ke semua item keranjang agar checkout tetap jalan.
+  const selectionIsPresent = preselectedIds !== null && (
+    allCatalogItems.some((item) => preselectedIds.has(String(cartItemId(item))))
+    || allBuilds.some((build) => (build.components || []).some((component) => preselectedIds.has(String(cartItemId(component)))))
+  );
+  const selectionIds = selectionIsPresent ? preselectedIds : null;
+  const matchesSelection = (entity) => !selectionIds || selectionIds.has(String(cartItemId(entity)));
   const catalogItems = allCatalogItems.filter(matchesSelection);
   const builds = allBuilds.filter((build) => (build.components || []).some(matchesSelection));
-  const itemCount = preselectedIds
+  const itemCount = selectionIds
     ? catalogItems.reduce((s, i) => s + (Number(i.qty) || 0), 0)
       + builds.reduce((s, b) => s + (b.components || []).reduce((x, c) => x + (Number(c.qty) || 0), 0), 0)
     : (cart?.item_count ?? allCatalogItems.reduce((s, i) => s + (Number(i.qty) || 0), 0) + allBuilds.reduce((s, b) => s + (b.components || []).length, 0));
 
-  const subtotal = preselectedIds
+  const subtotal = selectionIds
     ? catalogItems.reduce((s, i) => s + (Number(i.price_snapshot ?? effectivePrice(i.product)) || 0) * (Number(i.qty) || 0), 0)
       + builds.reduce((s, b) => s + (Number(b.total_price ?? 0) || 0), 0)
     : (cart?.total_price ?? 0);
   const ongkir = shipping === 'pickup' ? 0 : Number(store.shipping_fee) || 0;
-  const promoDiscount = preselectedIds
+  const promoDiscount = selectionIds
     ? (promo?.items || [])
-      .filter((line) => preselectedIds.has(String(line.cart_item_id)))
+      .filter((line) => selectionIds.has(String(line.cart_item_id)))
       .reduce((s, line) => s + (Number(line.discount_amount) || 0), 0)
     : (Number(promo?.discount_amount) || 0);
   const discountedSubtotal = Math.max(0, subtotal - promoDiscount);
@@ -239,6 +255,13 @@ function CheckoutInner() {
 
   const submit = async () => {
     if (busy) return; // kunci anti double-order
+    if (!getAuth()?.token) {
+      navigate('/login', {
+        replace: true,
+        state: { from: '/checkout', info: 'Masuk atau daftar dulu untuk menyelesaikan pembayaran.' },
+      });
+      return;
+    }
     if (method === 'qris' && qrisBlocked) {
       toast.error(`QRIS melebihi batas maksimal (${formatIDR(qrisLimit)}). Pilih metode lain.`);
       return;
@@ -261,11 +284,16 @@ function CheckoutInner() {
         payment_method: method === 'qris' ? 'qris' : method === 'cc' ? 'credit_card' : 'bank_transfer',
       };
       if (promo?.code) body.promo_code = promo.code;
-      if (preselectedIds) body.cart_item_ids = [...preselectedIds];
+      if (selectionIds) body.cart_item_ids = [...selectionIds];
       if (addrsAreMock) body.shipping_address = formatAddress(selectedAddress);
       else body.address_id = selectedAddress._id || selectedAddress.id;
       const res = await checkoutOrder(body);
       const orderId = res.data?.order?.id || res.data?.order?._id;
+      try {
+        sessionStorage.removeItem('bw_checkout_selection');
+      } catch {
+        // abaikan
+      }
       toast.success('Checkout berhasil! Lanjut ke pembayaran.');
       navigate(orderId ? `/pesanan/${orderId}` : '/pesanan');
     } catch (e) {
@@ -283,6 +311,19 @@ function CheckoutInner() {
 
   const inputCls = (bad) =>
     `w-full bg-subtle border rounded-xl px-3 py-2 text-[0.85rem] text-ink outline-none focus:border-primary ${bad ? 'border-danger' : 'border-border'}`;
+
+  if (!getAuth()?.token) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{
+          from: '/checkout',
+          info: 'Masuk atau daftar dulu untuk menyelesaikan pembayaran. Keranjang dan item pilihanmu tetap tersimpan.',
+        }}
+      />
+    );
+  }
 
   return (
     <div className="max-w-[1200px] mx-auto px-5 py-6 max-md:px-4 max-md:pb-6">

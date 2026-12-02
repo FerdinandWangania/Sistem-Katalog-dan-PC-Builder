@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\ResetPasswordMail;
 use App\Mail\VerifyEmailMail;
 use App\Models\User;
+use App\Services\CartMergeService;
 use App\Services\JwtService;
 use Google\Client;
 use Illuminate\Http\JsonResponse;
@@ -27,7 +28,10 @@ class AuthController extends Controller
 
     private const OTP_RESEND_COOLDOWN_SECONDS = 60;
 
-    public function __construct(private readonly JwtService $jwtService) {}
+    public function __construct(
+        private readonly JwtService $jwtService,
+        private readonly CartMergeService $cartMerge,
+    ) {}
 
     /**
      * Daftar akun customer baru.
@@ -43,6 +47,7 @@ class AuthController extends Controller
             'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9._]+$/', 'unique:mongodb.users,username'],
             'password' => 'required|string|min:8',
             'phone' => 'nullable|string|max:30',
+            'session_id' => 'nullable|string|max:100',
         ]);
 
         if (User::where('email', $validated['email'])->exists()) {
@@ -69,6 +74,9 @@ class AuthController extends Controller
         }
 
         $user = User::create($attributes);
+
+        // Pindahkan keranjang guest agar item pilihan tidak hilang setelah daftar.
+        $this->cartMerge->merge((string) $user->_id, (string) ($validated['session_id'] ?? ''));
 
         $otp = $this->sendOtp($user);
         $plainToken = $this->issueToken($user);
@@ -99,6 +107,7 @@ class AuthController extends Controller
             'identifier' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', 'required_without:identifier'],
             'password' => ['required', 'string'],
+            'session_id' => ['nullable', 'string', 'max:100'],
         ]);
 
         $identifier = trim((string) ($validated['identifier'] ?? $validated['email'] ?? ''));
@@ -113,6 +122,9 @@ class AuthController extends Controller
                 'message' => 'Email/username atau password salah',
             ], 401);
         }
+
+        // Keranjang guest ikut pindah ke akun saat login.
+        $this->cartMerge->merge((string) $user->_id, (string) ($validated['session_id'] ?? ''));
 
         return response()->json([
             'status' => 'success',
@@ -167,7 +179,10 @@ class AuthController extends Controller
      */
     public function loginWithGoogle(Request $request): JsonResponse
     {
-        $validated = $request->validate(['id_token' => 'required|string']);
+        $validated = $request->validate([
+            'id_token' => 'required|string',
+            'session_id' => 'nullable|string|max:100',
+        ]);
 
         $clientId = config('services.google.client_id');
         if (! $clientId) {
@@ -217,6 +232,8 @@ class AuthController extends Controller
                 'email_verified_at' => now(),
             ]);
         }
+
+        $this->cartMerge->merge((string) $user->_id, (string) ($validated['session_id'] ?? ''));
 
         return response()->json([
             'status' => 'success',

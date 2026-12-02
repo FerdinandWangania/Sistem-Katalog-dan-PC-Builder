@@ -3,7 +3,7 @@
 // agar guard UI tidak perlu memanggil GET /me di setiap render.
 
 import { api } from './api.js';
-import { clearAuth, getAuth, setAuth } from './session.js';
+import { clearAuth, getAuth, getSessionId, setAuth } from './session.js';
 
 export const ADMIN_ROLES = ['admin', 'superadmin', 'keuangan'];
 export const PASSWORD_MIN_LENGTH = 8;
@@ -70,18 +70,20 @@ export async function refreshMe() {
 }
 
 export async function login(identifier, password) {
-  const res = await api.post('/login', { body: { identifier: identifier.trim(), password } });
+  const res = await api.post('/login', {
+    body: { identifier: identifier.trim(), password, session_id: getSessionId() },
+  });
   return storeAuth(res.data?.user, res.data?.token);
 }
 
 export async function register(payload) {
-  const res = await api.post('/register', { body: payload });
+  const res = await api.post('/register', { body: { ...payload, session_id: getSessionId() } });
   const auth = storeAuth(res.data?.user, res.data?.token);
   return { auth, otp: res.data?.otp || null, message: res.message };
 }
 
 export async function loginWithGoogle(idToken) {
-  const res = await api.post('/login/google', { body: { id_token: idToken } });
+  const res = await api.post('/login/google', { body: { id_token: idToken, session_id: getSessionId() } });
   return storeAuth(res.data?.user, res.data?.token);
 }
 

@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\PromoCode;
 use App\Models\User;
+use App\Services\CartMergeService;
 use App\Services\CompatibilityService;
 use App\Services\OrderStockService;
 use App\Services\PromoCodeService;
@@ -33,6 +34,7 @@ class OrderController extends Controller
         private readonly PromoCodeService $promoCodeService,
         private readonly OrderStockService $orderStockService,
         private readonly StoreSettingsService $storeSettings,
+        private readonly CartMergeService $cartMerge,
     ) {}
 
     /**
@@ -62,7 +64,11 @@ class OrderController extends Controller
 
         $user = $identity['user'];
 
-        if ($user && ! $user->email_verified_at) {
+        if (! $user) {
+            return $this->checkoutError('Masuk atau daftar dulu untuk melakukan checkout', 401);
+        }
+
+        if (! $user->email_verified_at) {
             return $this->checkoutError(
                 'Verifikasi email dulu sebelum checkout (POST /api/resend-verification untuk token baru)',
                 403,
@@ -72,7 +78,7 @@ class OrderController extends Controller
         $sessionId = trim((string) $request->input('session_id', ''));
 
         if ($user && $sessionId !== '') {
-            $this->mergeGuestCart((string) $user->_id, $sessionId);
+            $this->cartMerge->merge((string) $user->_id, $sessionId);
         }
 
         $cart = $this->findCart($identity);
@@ -542,46 +548,6 @@ class OrderController extends Controller
             'message' => 'Pesanan dibatalkan, stok dikembalikan',
             'data' => $order,
         ]);
-    }
-
-    /**
-     * Pindahkan item cart guest ke cart user saat login/checkout.
-     */
-    private function mergeGuestCart(string $userId, string $sessionId): void
-    {
-        $guestCart = Cart::where('session_id', $sessionId)->first();
-
-        if (! $guestCart) {
-            return;
-        }
-
-        $userCart = Cart::firstOrCreate(['user_id' => $userId], ['total_price' => 0]);
-
-        if ((string) $guestCart->_id === (string) $userCart->_id) {
-            return;
-        }
-
-        $guestItems = CartItem::where('cart_id', $guestCart->_id)->get();
-
-        foreach ($guestItems as $item) {
-            $existing = CartItem::where('cart_id', $userCart->_id)
-                ->where('product_id', $item->product_id)
-                ->where('source_type', $item->source_type)
-                ->where('build_id', $item->build_id)
-                ->first();
-
-            if ($existing && $item->source_type === 'catalog') {
-                $existing->qty += $item->qty;
-                $existing->save();
-                $item->delete();
-            } else {
-                $item->cart_id = $userCart->_id;
-                $item->save();
-            }
-        }
-
-        $userCart->recalculateTotal();
-        $guestCart->delete();
     }
 
     /**

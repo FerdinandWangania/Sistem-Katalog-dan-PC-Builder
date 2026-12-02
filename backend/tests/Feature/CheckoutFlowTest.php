@@ -251,6 +251,16 @@ class CheckoutFlowTest extends TestCase
         $this->assertSame(5, (int) $product->fresh()->stock);
     }
 
+    public function test_guest_checkout_is_rejected(): void
+    {
+        $this->postJson('/api/orders/checkout', [
+            'session_id' => 'guest-'.uniqid(),
+            'shipping_address' => 'Jl. Tamu No. 1, Jakarta',
+        ])
+            ->assertStatus(401)
+            ->assertJsonPath('message', 'Masuk atau daftar dulu untuk melakukan checkout');
+    }
+
     private function makeUser(string $name): User
     {
         $user = User::create([

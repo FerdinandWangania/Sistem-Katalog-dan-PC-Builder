@@ -369,6 +369,12 @@ function KeranjangInner() {
       toast.error('Pilih minimal satu produk untuk checkout.');
       return;
     }
+    // Simpan pilihan agar tetap ada setelah login/daftar dan redirect balik.
+    try {
+      sessionStorage.setItem('bw_checkout_selection', JSON.stringify(selectedItemIds));
+    } catch {
+      // storage tidak tersedia: state navigasi tetap dipakai
+    }
     navigate('/checkout', { state: { cartItemIds: selectedItemIds } });
   };
 

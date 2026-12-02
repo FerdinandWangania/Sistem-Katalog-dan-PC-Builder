@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { AuthLayout } from '@/components/auth/AuthLayout.jsx';
 import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton.jsx';
@@ -24,14 +24,16 @@ function nameFromEmail(email) {
 
 export default function Register() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from || null;
   const [fields, setFields] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const finishGoogle = useCallback((nextAuth) => {
-    navigate(nextAuth?.must_change_password ? '/ganti-password' : (isAdmin(nextAuth) ? '/admin' : '/'), { replace: true });
-  }, [navigate]);
+    navigate(nextAuth?.must_change_password ? '/ganti-password' : (from || (isAdmin(nextAuth) ? '/admin' : '/')), { replace: true });
+  }, [navigate, from]);
 
   const googleError = useCallback((err) => setError(err), []);
 
@@ -63,7 +65,7 @@ export default function Register() {
       });
       navigate(`/verifikasi-email?email=${encodeURIComponent(fields.email.trim())}`, {
         replace: true,
-        state: { otp: result.otp, notice: result.message },
+        state: { otp: result.otp, notice: result.message, from },
       });
     } catch (err) {
       if (err.fields) setErrors(err.fields);
@@ -81,7 +83,7 @@ export default function Register() {
       footer={
         <>
           Sudah punya akun?{' '}
-          <Link to="/login" className="font-bold text-ink no-underline">Log in</Link>
+          <Link to="/login" state={{ from }} className="font-bold text-ink no-underline">Log in</Link>
         </>
       }
     >

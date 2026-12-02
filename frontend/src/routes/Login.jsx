@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
+import { AlertTriangle, Eye, EyeOff, Info } from 'lucide-react';
 import { AuthLayout } from '@/components/auth/AuthLayout.jsx';
 import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton.jsx';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -67,11 +67,18 @@ export default function Login() {
       footer={
         <>
           Belum punya akun?{' '}
-          <Link to="/daftar" className="font-bold text-ink no-underline">Buat akun</Link>
+          <Link to="/daftar" state={{ from: location.state?.from }} className="font-bold text-ink no-underline">Buat akun</Link>
         </>
       }
     >
       <div className="grid gap-4">
+        {location.state?.info && (
+          <Alert variant="info">
+            <Info />
+            <AlertTitle>Masuk diperlukan</AlertTitle>
+            <AlertDescription>{location.state.info}</AlertDescription>
+          </Alert>
+        )}
         {location.state?.notice && (
           <Alert variant="success">
             <AlertTitle>Berhasil</AlertTitle>
