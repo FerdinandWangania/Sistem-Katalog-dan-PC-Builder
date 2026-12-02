@@ -1,20 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import {
-  AlertTriangle,
-  Camera,
-  LogOut,
-  MapPin,
-  ReceiptText,
-  UserRound,
-} from 'lucide-react';
-import { Shell } from '@/components/Layout.jsx';
+import { AlertTriangle, Camera } from 'lucide-react';
+import { AccountLayout } from '@/components/account/AccountLayout.jsx';
 import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm.jsx';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToastProvider, useToast } from '@/components/Toast.jsx';
 import { getAuth } from '@/lib/session.js';
@@ -28,27 +20,6 @@ function initials(name) {
     .map((part) => part[0])
     .join('')
     .toUpperCase();
-}
-
-function SidebarItem({ to, icon: Icon, label, active, onClick }) {
-  const className = [
-    'flex items-center gap-2.5 rounded-xl px-3 py-2 text-[0.86rem] font-semibold no-underline transition',
-    active ? 'bg-primary/10 text-primary' : 'text-secondary hover:bg-subtle hover:text-ink',
-  ].join(' ');
-
-  if (onClick) {
-    return (
-      <button type="button" onClick={onClick} className={`${className} w-full border-0 bg-transparent text-start`}>
-        <Icon className="size-4" /> {label}
-      </button>
-    );
-  }
-
-  return (
-    <Link to={to} className={className}>
-      <Icon className="size-4" /> {label}
-    </Link>
-  );
 }
 
 function ProfilInner() {
@@ -152,43 +123,12 @@ function ProfilInner() {
     }
   };
 
-  const doLogout = async () => {
-    await logout();
-    navigate('/', { replace: true });
-  };
-
   const verified = !!user?.email_verified_at;
   const avatarUrl = user?.avatar || auth.avatar || '';
 
   return (
-    <div className="mx-auto max-w-[1280px] px-6 py-8 max-md:px-4">
-      <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="rounded-[24px] border border-border bg-surface p-5 max-lg:flex max-lg:items-center max-lg:justify-between max-lg:gap-4 max-md:flex-col max-md:items-start">
-          <div className="flex flex-col items-center max-lg:flex-row max-lg:items-center max-lg:gap-3 max-md:flex-col max-md:items-start">
-            <div className="flex size-[72px] items-center justify-center rounded-full bg-primary text-[1.35rem] font-extrabold text-surface">
-              {initials(user?.name || auth.name)}
-            </div>
-            <div className="mt-2 text-center max-lg:mt-0 max-lg:text-left">
-              <p className="m-0 truncate text-[0.9rem] font-extrabold text-ink">{user?.name || auth.name}</p>
-              <p className="m-0 truncate text-[0.74rem] text-muted">{user?.email || auth.email}</p>
-            </div>
-          </div>
-
-          <Separator className="my-4 max-lg:hidden" />
-
-          <nav className="flex flex-col gap-1 max-lg:flex-row max-lg:flex-wrap">
-            <p className="m-0 mb-1 px-3 text-[0.68rem] font-bold uppercase tracking-[0.08em] text-muted max-lg:hidden">
-              Pengaturan Akun
-            </p>
-            <SidebarItem icon={UserRound} label="Profile" active={mode === 'profile'} onClick={() => setMode('profile')} />
-            <SidebarItem to="/alamat" icon={MapPin} label="Daftar Alamat" />
-            <SidebarItem to="/pesanan" icon={ReceiptText} label="Transaksi" />
-            <div className="my-1 border-t border-border" />
-            <SidebarItem icon={LogOut} label="Sign Out" onClick={doLogout} />
-          </nav>
-        </aside>
-
-        <main className="rounded-[24px] border border-border bg-surface p-6 max-md:p-4">
+    <AccountLayout active="profile" user={user}>
+      <div className="rounded-[24px] border border-border bg-surface p-6 max-md:p-4">
           {error && (
             <Alert variant="destructive" className="mb-4">
               <AlertTriangle />
@@ -307,18 +247,15 @@ function ProfilInner() {
               )}
             </>
           )}
-        </main>
-      </div>
-    </div>
+        </div>
+    </AccountLayout>
   );
 }
 
 export default function Profil() {
   return (
-    <Shell>
-      <ToastProvider>
-        <ProfilInner />
-      </ToastProvider>
-    </Shell>
+    <ToastProvider>
+      <ProfilInner />
+    </ToastProvider>
   );
 }

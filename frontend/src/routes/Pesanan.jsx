@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, CircleAlert, Package, ReceiptText, Search } from 'lucide-react';
+import { CircleAlert, Package, ReceiptText, Search } from 'lucide-react';
 import { cancelOrder, listOrders } from '../lib/orders.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
-import { Shell } from '../components/Layout.jsx';
+import { AccountLayout } from '../components/account/AccountLayout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
@@ -113,15 +113,7 @@ function PesananInner() {
   };
 
   return (
-    <div className="max-w-[1100px] mx-auto px-5 py-6 max-md:px-4 max-md:pb-28">
-      <div className="flex items-center gap-2 text-[0.82rem] mb-3">
-        <Link to="/" className="inline-flex items-center gap-1 text-secondary no-underline font-semibold">
-          <ChevronLeft className="w-4 h-4" /> Beranda
-        </Link>
-        <span className="text-muted">/</span>
-        <span className="text-ink font-bold">Pesanan Saya</span>
-      </div>
-
+    <div className="pb-6 max-md:pb-28">
       <section className="bg-surface border border-border rounded-3xl px-6 py-5 max-md:px-4">
         <h1 className="m-0 text-[1.2rem] font-extrabold inline-flex items-center gap-2">
           <ReceiptText className="w-5 h-5" /> Daftar Transaksi
@@ -267,10 +259,10 @@ function PesananInner() {
 
 export default function Pesanan() {
   return (
-    <Shell>
-      <ToastProvider>
+    <ToastProvider>
+      <AccountLayout active="transaksi">
         <PesananInner />
-      </ToastProvider>
-    </Shell>
+      </AccountLayout>
+    </ToastProvider>
   );
 }
