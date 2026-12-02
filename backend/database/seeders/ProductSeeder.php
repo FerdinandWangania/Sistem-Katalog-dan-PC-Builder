@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Product;
 use App\Support\PcSpecs;
+use App\Support\ProductSpecBackfill;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -76,5 +77,9 @@ class ProductSeeder extends Seeder
 
         $this->command->info('✓ '.$total.' produk berhasil di-seed dari dataset BLESSING.');
         $this->command->info('✓ '.$enriched.' produk diperkaya TDP/max_gpu dari pc_specs.json.');
+
+        $specReport = ProductSpecBackfill::apply(false);
+        $backfilled = count(array_filter($specReport, fn (array $row): bool => $row['applied'] === true));
+        $this->command->info('✓ '.$backfilled.' produk dilengkapi spec wajib (form factor, chipset, wattage).');
     }
 }
