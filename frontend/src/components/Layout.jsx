@@ -28,12 +28,6 @@ export function Navbar() {
         <Link to="/katalog" className="no-underline font-semibold text-ink">
           Katalog
         </Link>
-        <Link to="/promo" className="no-underline font-semibold text-ink">
-          Promo
-        </Link>
-        <Link to="/alamat" className="no-underline font-semibold text-ink">
-          Alamat
-        </Link>
       </div>
       <div className="flex gap-[0.6rem] items-center">
         <Link to="/keranjang" className="relative inline-flex items-center text-ink" aria-label="Keranjang">

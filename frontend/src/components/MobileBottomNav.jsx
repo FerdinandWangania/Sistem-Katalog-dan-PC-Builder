@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Cpu, House, LayoutGrid, MapPin, User } from 'lucide-react';
+import { Cpu, House, LayoutGrid, User } from 'lucide-react';
 import { getAuth } from '../lib/session.js';
 
 // Mobile-only bottom nav (mobile-only via `hidden max-md:flex`).
@@ -13,7 +13,6 @@ export function MobileBottomNav() {
     { to: '/', label: 'Home', icon: House },
     { to: '/katalog', label: 'Katalog', icon: LayoutGrid },
     { to: '/builder', label: 'Builder', icon: Cpu },
-    { to: '/alamat', label: 'Alamat', icon: MapPin },
     { to: accountTo, label: auth?.token ? 'Profil' : 'Account', icon: User },
   ];
   return (
