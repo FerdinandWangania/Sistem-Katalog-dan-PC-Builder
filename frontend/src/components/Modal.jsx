@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 
-export function Modal({ open, title, children, footer, onClose, headerless = false, panelClassName = '' }) {
+export function Modal({ open, title, children, footer, onClose, headerless = false, panelClassName = '', maxWidthClassName = 'max-w-[560px]' }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
@@ -20,7 +20,7 @@ export function Modal({ open, title, children, footer, onClose, headerless = fal
       aria-modal="true"
     >
       <div
-        className={`bg-surface rounded-[20px] max-w-[560px] w-full max-h-[90vh] overflow-auto p-6 max-md:p-4 ${headerless ? 'relative' : ''} ${panelClassName}`}
+        className={`bg-surface rounded-[20px] w-full max-h-[90vh] overflow-auto p-6 max-md:p-4 ${maxWidthClassName} ${headerless ? 'relative' : ''} ${panelClassName}`}
         onClick={(e) => e.stopPropagation()}
       >
         {headerless ? (
