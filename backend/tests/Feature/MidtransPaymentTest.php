@@ -45,8 +45,8 @@ class MidtransPaymentTest extends TestCase
         parent::setUp();
 
         config([
-            'midtrans.server_key' => 'server-key',
-            'midtrans.client_key' => 'client-key',
+            'midtrans.server_key' => 'SB-Mid-server-test',
+            'midtrans.client_key' => 'SB-Mid-client-test',
             'midtrans.is_production' => false,
             'midtrans.snap_url' => 'https://midtrans.test/snap/v1/transactions',
             'midtrans.core_url' => 'https://midtrans.test',
@@ -94,7 +94,7 @@ class MidtransPaymentTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.snap_token', 'snap-token-123')
             ->assertJsonPath('data.snap_redirect_url', 'https://midtrans.test/pay/snap-token-123')
-            ->assertJsonPath('data.client_key', 'client-key');
+            ->assertJsonPath('data.client_key', 'SB-Mid-client-test');
 
         $payment->refresh();
         $this->assertSame('snap-token-123', $payment->snap_token);
@@ -103,7 +103,7 @@ class MidtransPaymentTest extends TestCase
             $payload = $request->data();
 
             return $request->url() === 'https://midtrans.test/snap/v1/transactions'
-                && $request->hasHeader('Authorization', 'Basic '.base64_encode('server-key:'))
+                && $request->hasHeader('Authorization', 'Basic '.base64_encode('SB-Mid-server-test:'))
                 && $payload['transaction_details']['order_id'] === $order->order_number
                 && $payload['transaction_details']['gross_amount'] === 1_025_000
                 && $payload['enabled_payments'] === ['bank_transfer']
@@ -302,8 +302,18 @@ class MidtransPaymentTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.simulation_enabled', true)
             ->assertJsonPath('data.gateway.enabled', true)
-            ->assertJsonPath('data.gateway.client_key', 'client-key')
+            ->assertJsonPath('data.gateway.client_key', 'SB-Mid-client-test')
             ->assertJsonPath('data.gateway.snap_script_url', 'https://app.sandbox.midtrans.com/snap/snap.js');
+    }
+
+    public function test_gateway_disabled_when_keys_mismatch_environment(): void
+    {
+        config(['midtrans.client_key' => 'Mid-client-production']);
+
+        $this->getJson('/api/payments/config')
+            ->assertOk()
+            ->assertJsonPath('data.gateway.enabled', false)
+            ->assertJsonPath('data.gateway.message', 'Key tidak cocok untuk sandbox (harus berawalan SB-Mid-).');
     }
 
     public function test_simulation_payment_still_works_by_default(): void
@@ -467,7 +477,7 @@ class MidtransPaymentTest extends TestCase
         $statusCode = '200';
         $signature = hash(
             'sha512',
-            $order->order_number.$statusCode.$grossAmount.'server-key',
+            $order->order_number.$statusCode.$grossAmount.'SB-Mid-server-test',
         );
 
         return [

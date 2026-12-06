@@ -118,6 +118,7 @@ class PaymentController extends Controller
                 'simulation_enabled' => (bool) config('payments.simulation_enabled'),
                 'gateway' => [
                     'enabled' => $gatewayEnabled,
+                    'message' => $gatewayEnabled ? null : $this->snapService->configurationHint(),
                     'client_key' => $gatewayEnabled ? $this->snapService->clientKey() : null,
                     'snap_script_url' => $gatewayEnabled ? $this->snapService->snapScriptUrl() : null,
                     'is_production' => (bool) config('midtrans.is_production', false),

@@ -66,14 +66,34 @@ class SnapService
     }
 
     /**
-     * Gateway siap dipakai hanya bila server key dan client key terisi.
+     * Gateway siap dipakai hanya bila key terisi dan cocok dengan environment.
      */
     public function isConfigured(): bool
+    {
+        return $this->configurationHint() === null;
+    }
+
+    /**
+     * Alasan gateway belum siap, null bila sudah siap.
+     */
+    public function configurationHint(): ?string
     {
         $serverKey = (string) config('midtrans.server_key');
         $clientKey = (string) config('midtrans.client_key');
 
-        return $serverKey !== '' && $clientKey !== '';
+        if ($serverKey === '' || $clientKey === '') {
+            return 'MIDTRANS_SERVER_KEY / MIDTRANS_CLIENT_KEY belum diisi.';
+        }
+
+        $prefix = $this->isProduction() ? 'Mid-' : 'SB-Mid-';
+
+        if (! str_starts_with($serverKey, $prefix) || ! str_starts_with($clientKey, $prefix)) {
+            return $this->isProduction()
+                ? 'Key tidak cocok untuk production (harus berawalan Mid-).'
+                : 'Key tidak cocok untuk sandbox (harus berawalan SB-Mid-).';
+        }
+
+        return null;
     }
 
     /**
