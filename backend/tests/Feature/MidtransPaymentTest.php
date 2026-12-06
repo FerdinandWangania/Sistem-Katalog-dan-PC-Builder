@@ -399,6 +399,25 @@ class MidtransPaymentTest extends TestCase
         $this->assertSame(0, PaymentLog::where('order_id', $order->_id)->count());
     }
 
+    public function test_snap_enabled_payments_follow_selected_channel(): void
+    {
+        [$order, $payment] = $this->makeOrder();
+        $payment->update(['gateway_provider' => 'bca_va']);
+
+        Http::fake([
+            'https://midtrans.test/snap/v1/transactions' => Http::response([
+                'token' => 'snap-token-bca',
+                'redirect_url' => 'https://midtrans.test/pay/snap-token-bca',
+            ], 201),
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/payments/'.$order->_id.'/snap-token')
+            ->assertOk();
+
+        Http::assertSent(fn (Request $request): bool => $request->data()['enabled_payments'] === ['bca_va']);
+    }
+
     /**
      * @param  array<string, mixed>  $options
      * @return array{0: Order, 1: Payment, 2: Product}

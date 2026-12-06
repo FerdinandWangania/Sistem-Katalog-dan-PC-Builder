@@ -180,6 +180,7 @@ function PesananDetailInner() {
   const items = order?.items || [];
   const gatewayEnabled = payConfig?.gateway?.enabled === true;
   const simulationEnabled = payConfig?.simulation_enabled !== false;
+  const gatewayPending = gatewayEnabled && payment?.status === 'pending' && !payment?.va_number && !payment?.qr_string;
 
   const pay = async () => {
     if (busy) return; // kunci anti double-bayar
@@ -422,7 +423,7 @@ function PesananDetailInner() {
             <div className="flex flex-col gap-5 min-w-0">
               <section className="bg-surface border border-border rounded-3xl px-6 py-5 max-md:px-4">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h2 className="m-0 text-[1.15rem] font-extrabold">{providerMeta.label}</h2>
+                  <h2 className="m-0 text-[1.15rem] font-extrabold">{gatewayPending ? 'Pembayaran Midtrans' : providerMeta.label}</h2>
                   <span className="inline-flex items-center gap-1.5 bg-warning/15 text-warning border border-warning/40 rounded-full px-3 py-1 text-[0.78rem] font-extrabold">
                     <Clock className="w-3.5 h-3.5" /> Menunggu Pembayaran
                   </span>
@@ -434,28 +435,41 @@ function PesananDetailInner() {
                       <CopyValue value={formatIDR(order.total_amount)} label="Total" />
                     </div>
                   </div>
-                  <div>
-                    <p className="m-0 text-[0.7rem] font-bold tracking-[0.06em] text-muted">NOMOR {provider === 'midtrans' ? 'QRIS' : 'VIRTUAL ACCOUNT'} {providerMeta.short || ''}</p>
-                    <div className="mt-1.5">
-                      <CopyValue value={identifier} label="Identifier" />
+                  {gatewayPending ? (
+                    <div>
+                      <p className="m-0 text-[0.7rem] font-bold tracking-[0.06em] text-muted">METODE DIPILIH</p>
+                      <p className="m-0 mt-1.5 font-extrabold">{providerMeta.label}</p>
                     </div>
-                  </div>
+                  ) : (
+                    <div>
+                      <p className="m-0 text-[0.7rem] font-bold tracking-[0.06em] text-muted">NOMOR {provider === 'midtrans' ? 'QRIS' : 'VIRTUAL ACCOUNT'} {providerMeta.short || ''}</p>
+                      <div className="mt-1.5">
+                        <CopyValue value={identifier} label="Identifier" />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </section>
 
               <section className="bg-surface border border-border rounded-3xl px-6 py-5 max-md:px-4">
                 <h2 className="m-0 text-[1rem] font-extrabold">Panduan pembayaran</h2>
-                <div className="flex flex-col gap-2.5 mt-3">
-                  {guideSteps(provider, identifier, order.total_amount).map((s, i) => (
-                    <div key={i} className="flex gap-3 border border-border rounded-2xl px-4 py-3">
-                      <span className="font-extrabold text-ink">{i + 1}</span>
-                      <span>
-                        <strong className="block text-[0.87rem]">{s.title}</strong>
-                        <span className="block text-[0.8rem] text-secondary">{s.desc}</span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                {gatewayPending ? (
+                  <p className="m-0 mt-2 text-[0.85rem] text-secondary">
+                    Tekan <strong>Bayar dengan Midtrans</strong> untuk melanjutkan. Nomor Virtual Account atau QR akan muncul di sini setelah transaksi dibuat.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-2.5 mt-3">
+                    {guideSteps(provider, identifier, order.total_amount).map((s, i) => (
+                      <div key={i} className="flex gap-3 border border-border rounded-2xl px-4 py-3">
+                        <span className="font-extrabold text-ink">{i + 1}</span>
+                        <span>
+                          <strong className="block text-[0.87rem]">{s.title}</strong>
+                          <span className="block text-[0.8rem] text-secondary">{s.desc}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="flex gap-2 mt-4 flex-wrap">
                   {gatewayEnabled ? (
                     <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={payGateway}>

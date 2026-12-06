@@ -14,7 +14,7 @@ class SnapService
     /**
      * @return array{token: string, redirect_url: string}
      */
-    public function createTransaction(Order $order): array
+    public function createTransaction(Order $order, ?string $provider = null): array
     {
         $serverKey = (string) config('midtrans.server_key');
 
@@ -27,7 +27,7 @@ class SnapService
             ->asJson()
             ->connectTimeout(5)
             ->timeout(20)
-            ->post($this->snapUrl(), $this->payload($order));
+            ->post($this->snapUrl(), $this->payload($order, $provider));
 
         if (! $response->successful()) {
             $message = $response->json('error_messages.0')
@@ -144,7 +144,7 @@ class SnapService
     /**
      * @return array<string, mixed>
      */
-    private function payload(Order $order): array
+    private function payload(Order $order, ?string $provider = null): array
     {
         $order->loadMissing(['items.product', 'user']);
 
@@ -213,7 +213,7 @@ class SnapService
                 'email' => $email !== '' ? $email : null,
                 'phone' => $phone !== '' ? $phone : null,
             ], static fn ($value): bool => $value !== null && $value !== ''),
-            'enabled_payments' => $this->enabledPayments((string) $order->payment_method),
+            'enabled_payments' => $this->enabledPayments((string) $order->payment_method, $provider),
         ];
 
         $finishUrl = config('midtrans.finish_url');
@@ -228,11 +228,15 @@ class SnapService
     /**
      * @return array<int, string>
      */
-    private function enabledPayments(string $paymentMethod): array
+    private function enabledPayments(string $paymentMethod, ?string $provider = null): array
     {
-        return match ($paymentMethod) {
-            'qris' => ['qris'],
-            'credit_card' => ['credit_card'],
+        return match (true) {
+            $paymentMethod === 'qris' => ['qris'],
+            $paymentMethod === 'credit_card' => ['credit_card'],
+            $provider === 'bca_va' => ['bca_va'],
+            $provider === 'mandiri_va' => ['echannel'],
+            $provider === 'bni_va' => ['bni_va'],
+            $provider === 'bri_va' => ['bri_va'],
             default => ['bank_transfer'],
         };
     }

@@ -23,6 +23,7 @@ import { checkoutOrder } from '../lib/orders.js';
 import { createAddress, deleteAddress, formatAddress, listAddresses, updateAddress } from '../lib/addresses.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
 import { getAuth } from '../lib/session.js';
+import { getPaymentConfig, loadSnap, requestSnapToken } from '../lib/payments.js';
 import { phoneError } from '../lib/validation.js';
 import { DEFAULT_STORE_SETTINGS, getPublicSettings } from '../lib/settings.js';
 import { Shell } from '../components/Layout.jsx';
@@ -87,6 +88,15 @@ function CheckoutInner() {
   const [promoBusy, setPromoBusy] = useState(false);
   const [promoError, setPromoError] = useState(null);
   const [store, setStore] = useState(DEFAULT_STORE_SETTINGS);
+  const [payConfig, setPayConfig] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    getPaymentConfig()
+      .then((config) => { if (active) setPayConfig(config); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -300,7 +310,30 @@ function CheckoutInner() {
       } catch {
         // abaikan
       }
-      toast.success('Checkout berhasil! Lanjut ke pembayaran.');
+      // Bila gateway aktif, buka pembayaran langsung dari halaman checkout.
+      if (orderId && payConfig?.gateway?.enabled) {
+        try {
+          const gateway = payConfig.gateway;
+          const snap = await loadSnap(gateway.snap_script_url, gateway.client_key);
+          const tokenRes = await requestSnapToken(orderId);
+          const token = tokenRes.data?.snap_token;
+          if (!token) throw new Error('Token pembayaran tidak tersedia.');
+
+          await new Promise((resolve) => {
+            snap.pay(token, {
+              onSuccess: () => resolve(),
+              onPending: () => resolve(),
+              onError: () => resolve(),
+              onClose: () => resolve(),
+            });
+          });
+        } catch (e) {
+          toast.error(e.payload?.message || e.message || 'Gagal membuka pembayaran Midtrans.');
+        }
+      }
+      if (!orderId || !payConfig?.gateway?.enabled) {
+        toast.success('Checkout berhasil! Lanjut ke pembayaran.');
+      }
       navigate(orderId ? `/pesanan/${orderId}` : '/pesanan');
     } catch (e) {
       const builds422 = e.payload?.builds || e.fields?.builds;

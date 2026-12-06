@@ -182,7 +182,7 @@ class PaymentController extends Controller
         }
 
         try {
-            $transaction = $this->snapService->createTransaction($order);
+            $transaction = $this->snapService->createTransaction($order, $payment->gateway_provider);
         } catch (Throwable $exception) {
             return response()->json([
                 'status' => 'error',
