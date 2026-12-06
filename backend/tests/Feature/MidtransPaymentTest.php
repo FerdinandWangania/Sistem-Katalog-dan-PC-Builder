@@ -308,12 +308,12 @@ class MidtransPaymentTest extends TestCase
 
     public function test_gateway_disabled_when_keys_mismatch_environment(): void
     {
-        config(['midtrans.client_key' => 'Mid-client-production']);
+        config(['midtrans.server_key' => 'Mid-server-production']);
 
         $this->getJson('/api/payments/config')
             ->assertOk()
             ->assertJsonPath('data.gateway.enabled', false)
-            ->assertJsonPath('data.gateway.message', 'Key tidak cocok untuk sandbox (harus berawalan SB-Mid-).');
+            ->assertJsonPath('data.gateway.message', 'Server key tidak cocok untuk sandbox (harus berawalan SB-Mid-).');
     }
 
     public function test_simulation_payment_still_works_by_default(): void

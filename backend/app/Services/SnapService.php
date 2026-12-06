@@ -87,10 +87,10 @@ class SnapService
 
         $prefix = $this->isProduction() ? 'Mid-' : 'SB-Mid-';
 
-        if (! str_starts_with($serverKey, $prefix) || ! str_starts_with($clientKey, $prefix)) {
+        if (! str_starts_with($serverKey, $prefix)) {
             return $this->isProduction()
-                ? 'Key tidak cocok untuk production (harus berawalan Mid-).'
-                : 'Key tidak cocok untuk sandbox (harus berawalan SB-Mid-).';
+                ? 'Server key tidak cocok untuk production (harus berawalan Mid-).'
+                : 'Server key tidak cocok untuk sandbox (harus berawalan SB-Mid-).';
         }
 
         return null;

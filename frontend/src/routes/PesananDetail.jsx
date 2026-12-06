@@ -159,6 +159,16 @@ function PesananDetailInner() {
     return () => { active = false; };
   }, []);
 
+  // Saat halaman dibuka untuk pesanan pending, tanya status sekali ke Midtrans.
+  useEffect(() => {
+    if (payConfig?.gateway?.enabled !== true || order?.status !== 'pending') return undefined;
+    let active = true;
+    syncPayment(id)
+      .then(() => { if (active) refresh(); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [payConfig, id, order?.status]);
+
   const payment = order?.payments?.[order.payments.length - 1] || null;
   const provider = payment?.gateway_provider || 'bca_va';
   const providerMeta = PROVIDERS[provider] || PROVIDERS.bca_va;
