@@ -2,13 +2,24 @@
 
 namespace Tests\Feature;
 
+use App\Mail\VerifyEmailMail;
 use App\Models\User;
+use Illuminate\Mail\MailManager;
+use Illuminate\Support\Facades\Mail;
+use Mockery;
 use Tests\TestCase;
 
 class AuthOtpTest extends TestCase
 {
     /** @var array<int, string> */
     private array $userIds = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Mail::fake();
+    }
 
     protected function tearDown(): void
     {
@@ -17,18 +28,20 @@ class AuthOtpTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_register_returns_otp_and_verify_succeeds(): void
+    public function test_register_sends_otp_email_and_verify_succeeds(): void
     {
-        config(['app.debug' => true]);
-
         $email = 'otp-'.uniqid().'@example.com';
-        $otp = $this->postJson('/api/register', [
+        $response = $this->postJson('/api/register', [
             'name' => 'Uji OTP',
             'email' => $email,
             'password' => 'secret123',
-        ])->assertCreated()->json('data.otp');
+        ])->assertCreated()->assertJsonPath('data.email_sent', true);
 
-        $this->assertMatchesRegularExpression('/^\d{6}$/', (string) $otp);
+        // OTP tidak boleh ikut di respons, baik debug maupun tidak.
+        $this->assertArrayNotHasKey('otp', $response->json('data'));
+
+        $otp = $this->lastSentOtp();
+        Mail::assertSent(VerifyEmailMail::class);
 
         $this->postJson('/api/verify-email', [
             'email' => $email,
@@ -42,15 +55,14 @@ class AuthOtpTest extends TestCase
 
     public function test_five_wrong_otps_lock_verification(): void
     {
-        config(['app.debug' => true]);
-
         $email = 'otp-salah-'.uniqid().'@example.com';
-        $otp = $this->postJson('/api/register', [
+        $this->postJson('/api/register', [
             'name' => 'Uji OTP Salah',
             'email' => $email,
             'password' => 'secret123',
-        ])->json('data.otp');
+        ])->assertCreated();
 
+        $otp = $this->lastSentOtp();
         $wrong = $otp === '000000' ? '000001' : '000000';
 
         for ($i = 1; $i <= 4; $i++) {
@@ -70,14 +82,14 @@ class AuthOtpTest extends TestCase
 
     public function test_expired_otp_is_rejected(): void
     {
-        config(['app.debug' => true]);
-
         $email = 'otp-kedaluwarsa-'.uniqid().'@example.com';
-        $otp = $this->postJson('/api/register', [
+        $this->postJson('/api/register', [
             'name' => 'Uji OTP Expired',
             'email' => $email,
             'password' => 'secret123',
-        ])->json('data.otp');
+        ])->assertCreated();
+
+        $otp = $this->lastSentOtp();
 
         $user = User::where('email', $email)->first();
         $user->update(['otp_expires_at' => now()->subMinute()]);
@@ -91,8 +103,6 @@ class AuthOtpTest extends TestCase
 
     public function test_resend_has_cooldown_and_invalidates_old_otp(): void
     {
-        config(['app.debug' => true]);
-
         $email = 'otp-kirim-ulang-'.uniqid().'@example.com';
         $register = $this->postJson('/api/register', [
             'name' => 'Uji OTP Resend',
@@ -100,7 +110,7 @@ class AuthOtpTest extends TestCase
             'password' => 'secret123',
         ])->assertCreated();
 
-        $oldOtp = $register->json('data.otp');
+        $oldOtp = $this->lastSentOtp();
         $token = $register->json('data.token');
         $this->userIds[] = (string) User::where('email', $email)->first()->_id;
 
@@ -111,12 +121,14 @@ class AuthOtpTest extends TestCase
 
         User::where('email', $email)->update(['otp_last_sent_at' => now()->subMinutes(5)]);
 
-        $newOtp = $this->withHeader('Authorization', 'Bearer '.$token)
+        $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/resend-verification')
             ->assertOk()
-            ->json('data.otp');
+            ->assertJsonPath('data.email_sent', true)
+            ->assertJsonMissingPath('data.otp');
 
-        $this->assertNotEmpty($newOtp);
+        $newOtp = $this->lastSentOtp();
+        $this->assertNotSame($oldOtp, $newOtp);
 
         $this->postJson('/api/verify-email', [
             'email' => $email,
@@ -127,6 +139,29 @@ class AuthOtpTest extends TestCase
             'email' => $email,
             'otp' => $newOtp,
         ])->assertOk();
+    }
+
+    public function test_register_reports_when_email_delivery_fails(): void
+    {
+        $manager = Mockery::mock(MailManager::class);
+        $manager->shouldReceive('to')->once()->andThrow(new \RuntimeException('SMTP mati'));
+        Mail::swap($manager);
+
+        $email = 'otp-gagal-'.uniqid().'@example.com';
+        $response = $this->postJson('/api/register', [
+            'name' => 'Uji Email Gagal',
+            'email' => $email,
+            'password' => 'secret123',
+        ])->assertCreated()->assertJsonPath('data.email_sent', false);
+
+        $this->assertArrayNotHasKey('otp', $response->json('data'));
+
+        $user = User::where('email', $email)->first();
+        $this->userIds[] = (string) $user->_id;
+
+        // Cooldown dikosongkan agar tombol kirim ulang langsung aktif.
+        $this->assertNull($user->otp_last_sent_at);
+        $this->assertNotNull($user->otp_hash);
     }
 
     public function test_legacy_verify_token_still_accepted(): void
@@ -151,5 +186,14 @@ class AuthOtpTest extends TestCase
         ])->assertOk();
 
         $this->assertNotNull($user->fresh()->email_verified_at);
+    }
+
+    private function lastSentOtp(): string
+    {
+        $mail = Mail::sent(VerifyEmailMail::class)->last();
+
+        $this->assertInstanceOf(VerifyEmailMail::class, $mail);
+
+        return $mail->code;
     }
 }

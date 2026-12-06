@@ -65,7 +65,7 @@ export default function Register() {
       });
       navigate(`/verifikasi-email?email=${encodeURIComponent(fields.email.trim())}`, {
         replace: true,
-        state: { otp: result.otp, notice: result.message, from },
+        state: { emailSent: result.emailSent, notice: result.message, from },
       });
     } catch (err) {
       if (err.fields) setErrors(err.fields);

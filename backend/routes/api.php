@@ -53,7 +53,7 @@ Route::post('/admin/login', [AuthController::class, 'adminLogin'])->middleware('
 Route::post('/login/google', [AuthController::class, 'loginWithGoogle'])->middleware('throttle:10,1,google-login');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1,forgot');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1,reset');
-Route::post('/verify-email', [AuthController::class, 'verifyEmail']);
+Route::post('/verify-email', [AuthController::class, 'verifyEmail'])->middleware('throttle:10,1,verify-email');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth.token');
 Route::get('/me', [AuthController::class, 'me'])->middleware('auth.token');
 Route::patch('/me', [AuthController::class, 'updateProfile'])->middleware('auth.token');

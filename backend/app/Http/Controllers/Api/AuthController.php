@@ -78,22 +78,19 @@ class AuthController extends Controller
         // Pindahkan keranjang guest agar item pilihan tidak hilang setelah daftar.
         $this->cartMerge->merge((string) $user->_id, (string) ($validated['session_id'] ?? ''));
 
-        $otp = $this->sendOtp($user);
+        $emailSent = $this->sendOtp($user);
         $plainToken = $this->issueToken($user);
-
-        $data = [
-            'user' => $user->fresh(),
-            'token' => $plainToken,
-        ];
-
-        if (config('app.debug')) {
-            $data['otp'] = $otp;
-        }
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Registrasi berhasil. Cek email untuk kode verifikasi.',
-            'data' => $data,
+            'message' => $emailSent
+                ? 'Registrasi berhasil. Cek email untuk kode verifikasi.'
+                : 'Registrasi berhasil, tetapi email verifikasi gagal dikirim. Gunakan kirim ulang kode di halaman verifikasi.',
+            'data' => [
+                'user' => $user->fresh(),
+                'token' => $plainToken,
+                'email_sent' => $emailSent,
+            ],
         ], 201);
     }
 
@@ -332,14 +329,18 @@ class AuthController extends Controller
     }
 
     /**
-     * Kirim email; gagal SMTP tidak menggagalkan request.
+     * Kirim email; gagal SMTP tidak menggagalkan request, tapi dilaporkan ke pemanggil.
      */
-    private function sendMail(string $to, Mailable $mail): void
+    private function sendMail(string $to, Mailable $mail): bool
     {
         try {
             Mail::to($to)->send($mail);
+
+            return true;
         } catch (\Exception $e) {
-            Log::warning('Kirim email gagal ke '.$to.': '.$e->getMessage());
+            Log::error('Kirim email gagal ke '.$to.': '.$e->getMessage());
+
+            return false;
         }
     }
 
@@ -501,24 +502,24 @@ class AuthController extends Controller
             }
         }
 
-        $otp = $this->sendOtp($user);
-
-        $data = [];
-        if (config('app.debug')) {
-            $data['otp'] = $otp;
-        }
+        $emailSent = $this->sendOtp($user);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Kode verifikasi dikirim ulang',
-            'data' => $data,
+            'message' => $emailSent
+                ? 'Kode verifikasi dikirim ulang'
+                : 'Kode verifikasi baru dibuat, tetapi email gagal dikirim. Coba kirim ulang kode.',
+            'data' => [
+                'email_sent' => $emailSent,
+            ],
         ]);
     }
 
     /**
      * Buat OTP baru, simpan hash, lalu kirim email.
+     * Mengembalikan true bila email berhasil dikirim.
      */
-    private function sendOtp(User $user): string
+    private function sendOtp(User $user): bool
     {
         $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
@@ -530,9 +531,15 @@ class AuthController extends Controller
             'verify_token' => null,
         ]);
 
-        $this->sendMail($user->email, new VerifyEmailMail($otp, $user->name));
+        $sent = $this->sendMail($user->email, new VerifyEmailMail($otp, $user->name));
 
-        return $otp;
+        // Kirim gagal bukan alasan menahan user 60 detik: kosongkan cooldown
+        // supaya tombol kirim ulang langsung bisa dipakai.
+        if (! $sent) {
+            $user->update(['otp_last_sent_at' => null]);
+        }
+
+        return $sent;
     }
 
     private function verifyOtp(User $user, string $otp): JsonResponse

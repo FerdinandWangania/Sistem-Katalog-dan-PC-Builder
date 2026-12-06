@@ -27,7 +27,7 @@ export default function VerifyEmail() {
   const [digits, setDigits] = useState(Array(OTP_LENGTH).fill(''));
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(location.state?.notice || null);
-  const [debugOtp, setDebugOtp] = useState(location.state?.otp || null);
+  const [emailSent, setEmailSent] = useState(location.state?.emailSent !== false);
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
   const [done, setDone] = useState(!!auth?.email_verified_at);
@@ -140,10 +140,12 @@ export default function VerifyEmail() {
     setError(null);
     try {
       const res = await resendVerification();
+      const sent = res.data?.email_sent !== false;
+      setEmailSent(sent);
       setNotice(res.message || 'Kode verifikasi baru sudah dikirim.');
-      if (res.data?.otp) setDebugOtp(res.data.otp);
       setExpiresIn(600);
-      setResendIn(60);
+      // Gagal kirim tidak kena cooldown di server, jadi tombol boleh langsung dipakai.
+      setResendIn(sent ? 60 : 0);
       setLocked(false);
       setDigits(Array(OTP_LENGTH).fill(''));
       refs.current[0]?.focus();
@@ -204,20 +206,21 @@ export default function VerifyEmail() {
       }
     >
       <div className="grid gap-4">
-        {notice && (
+        {!emailSent && (
+          <Alert variant="warning">
+            <AlertTriangle />
+            <AlertTitle>Email belum terkirim</AlertTitle>
+            <AlertDescription>
+              {notice || 'Kode verifikasi sudah dibuat, tetapi email gagal dikirim. Coba kirim ulang kode OTP di bawah.'}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {notice && emailSent && (
           <Alert variant="success">
             <MailCheck />
             <AlertTitle>Kode terkirim</AlertTitle>
             <AlertDescription>{notice}</AlertDescription>
-          </Alert>
-        )}
-
-        {debugOtp && (
-          <Alert variant="warning">
-            <AlertTitle>Mode pengembangan</AlertTitle>
-            <AlertDescription>
-              Kode OTP: <strong className="font-mono tracking-[0.2em]">{debugOtp}</strong>
-            </AlertDescription>
           </Alert>
         )}
 

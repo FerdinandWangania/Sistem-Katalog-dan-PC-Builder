@@ -79,7 +79,7 @@ export async function login(identifier, password) {
 export async function register(payload) {
   const res = await api.post('/register', { body: { ...payload, session_id: getSessionId() } });
   const auth = storeAuth(res.data?.user, res.data?.token);
-  return { auth, otp: res.data?.otp || null, message: res.message };
+  return { auth, emailSent: res.data?.email_sent !== false, message: res.message };
 }
 
 export async function loginWithGoogle(idToken) {
