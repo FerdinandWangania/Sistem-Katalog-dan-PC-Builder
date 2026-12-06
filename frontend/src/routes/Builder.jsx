@@ -105,6 +105,10 @@ function normSocket(v) {
   return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
+// Kategori produk tersimpan sebagai slug ("case_fan", "operating_system"),
+// sedangkan baris builder memakai label ("Case Fan", "Operating System").
+const normalizeCategory = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
 function powerOf(p) {
   const s = p?.specs || {};
   const raw = s.tdp ?? s.wattage ?? s.wattage_w ?? s.power;
@@ -574,7 +578,7 @@ function BuilderInner() {
           for (const item of build.components || []) {
             const p = item.product;
             if (!p) continue;
-            const row = ALL_ROWS.find((r) => r.category === p.category);
+            const row = ALL_ROWS.find((r) => normalizeCategory(r.category) === normalizeCategory(p.category));
             if (!row) continue;
             nextSel[row.key] = p;
             if (Number(item.qty) > 1) nextQty[row.key] = Number(item.qty);
@@ -585,7 +589,7 @@ function BuilderInner() {
             setBuildName(String(build.build_name).slice(0, 60));
             setNameTouched(true);
           }
-          const cpu = (build.components || []).map((i) => i.product).find((p) => p?.category === 'CPU');
+          const cpu = (build.components || []).map((i) => i.product).find((p) => normalizeCategory(p?.category) === 'cpu');
           if (cpu?.brand) setBrandFilter(cpu.brand);
           if (cpu?.specs?.socket) setSocketFilter(cpu.specs.socket);
         }
@@ -615,13 +619,12 @@ function BuilderInner() {
       try {
         const res = await getPackage(packageId);
         const pkg = res.data;
-        const normalize = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         const nextSel = {};
         const nextQty = {};
         for (const item of pkg.items || []) {
           const product = item.product;
           if (!product) continue;
-          const row = ALL_ROWS.find((r) => normalize(r.category) === normalize(product.category));
+          const row = ALL_ROWS.find((r) => normalizeCategory(r.category) === normalizeCategory(product.category));
           if (!row) continue;
           nextSel[row.key] = product;
           const qty = Math.max(1, Number(item.qty) || 1);
@@ -634,7 +637,7 @@ function BuilderInner() {
           setBuildName(String(pkg.name).slice(0, 60));
           setNameTouched(true);
         }
-        const cpu = Object.values(nextSel).find((product) => normalize(product?.category) === 'cpu');
+        const cpu = Object.values(nextSel).find((product) => normalizeCategory(product?.category) === 'cpu');
         if (cpu?.brand) setBrandFilter(cpu.brand);
         if (cpu?.specs?.socket) setSocketFilter(cpu.specs.socket);
         toast.success('Paket "' + pkg.name + '" dimuat ke Builder.');
