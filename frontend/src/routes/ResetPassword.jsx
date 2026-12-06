@@ -13,6 +13,7 @@ export default function ResetPassword() {
   const navigate = useNavigate();
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [token, setToken] = useState(searchParams.get('token') || '');
+  const hasToken = Boolean(searchParams.get('token'));
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [errors, setErrors] = useState({});
@@ -49,7 +50,7 @@ export default function ResetPassword() {
   return (
     <AuthLayout
       title="Buat password baru"
-      subtitle="Tempel token reset dari email, lalu tentukan password baru."
+      subtitle={hasToken ? 'Tautan reset terverifikasi. Tentukan password barumu.' : 'Tempel token reset dari email, lalu tentukan password baru.'}
       footer={
         <>
           Sudah reset?{' '}
@@ -72,11 +73,13 @@ export default function ResetPassword() {
             <Input id="reset-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" />
             {errors.email && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.email}</p>}
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="reset-token">Token reset</Label>
-            <Input id="reset-token" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
-            {errors.token && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.token}</p>}
-          </div>
+          {!hasToken && (
+            <div className="grid gap-1.5">
+              <Label htmlFor="reset-token">Token reset</Label>
+              <Input id="reset-token" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
+              {errors.token && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.token}</p>}
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="reset-password">Password baru</Label>

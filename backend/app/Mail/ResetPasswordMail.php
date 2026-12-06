@@ -24,7 +24,6 @@ class ResetPasswordMail extends Mailable
 
     public function content(): Content
     {
-        $token = e($this->token);
         $name = e($this->name);
         $link = e(rtrim((string) config('app.frontend_url'), '/')
             .'/reset-password?email='.urlencode($this->email)
@@ -34,10 +33,8 @@ class ResetPasswordMail extends Mailable
             <p>Halo {$name},</p>
             <p>Kami menerima permintaan reset password untuk akun BuildWise kamu. Tautan ini berlaku 1 jam:</p>
             <p><a href="{$link}">Buat password baru</a></p>
-            <p>Atau buka tautan berikut di browser:</p>
+            <p>Kalau tombol di atas tidak bisa diklik, salin tautan berikut ke browser:</p>
             <p style="font-size:13px;word-break:break-all">{$link}</p>
-            <p>Bisa juga tempel token ini di halaman reset:</p>
-            <p style="font-size:16px;font-weight:bold;letter-spacing:2px">{$token}</p>
             <p>Abaikan email ini bila kamu tidak memintanya.</p>
             HTML);
     }
