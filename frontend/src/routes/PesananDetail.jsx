@@ -15,6 +15,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { cancelOrder, getOrder, payOrder } from '../lib/orders.js';
+import { getPaymentConfig, loadSnap, requestSnapToken } from '../lib/payments.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
 import { Shell } from '../components/Layout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
@@ -130,6 +131,7 @@ function PesananDetailInner() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [payFailed, setPayFailed] = useState(false);
+  const [payConfig, setPayConfig] = useState(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   const refresh = async () => {
@@ -137,15 +139,25 @@ function PesananDetailInner() {
       const res = await getOrder(id);
       setOrder(res.data);
       setError(null);
+      return res.data;
     } catch (e) {
       setError(e);
       setOrder(null);
+      return null;
     }
   };
 
   useEffect(() => {
     refresh();
   }, [id]);
+
+  useEffect(() => {
+    let active = true;
+    getPaymentConfig()
+      .then((config) => { if (active) setPayConfig(config); })
+      .catch(() => { if (active) setPayConfig({ simulation_enabled: true, gateway: { enabled: false } }); });
+    return () => { active = false; };
+  }, []);
 
   const payment = order?.payments?.[order.payments.length - 1] || null;
   const provider = payment?.gateway_provider || 'bca_va';
@@ -156,6 +168,8 @@ function PesananDetailInner() {
   const cd = useCountdown(order?.created_at, order?.expired_at);
   const expired = order?.status === 'pending' && cd.expired;
   const items = order?.items || [];
+  const gatewayEnabled = payConfig?.gateway?.enabled === true;
+  const simulationEnabled = payConfig?.simulation_enabled !== false;
 
   const pay = async () => {
     if (busy) return; // kunci anti double-bayar
@@ -169,6 +183,59 @@ function PesananDetailInner() {
       setPayFailed(true);
       await refresh(); // mis. order ternyata sudah kedaluwarsa -> tampil state Kedaluwarsa
       toast.error(e.payload?.message || e.message || 'Pembayaran gagal. Coba Bayar Ulang.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Callback Midtrans asinkron; cek status beberapa kali setelah popup selesai.
+  const pollPaid = async (attempts = 10) => {
+    for (let i = 0; i < attempts; i += 1) {
+      await new Promise((resolve) => { window.setTimeout(resolve, 3000); });
+      const data = await refresh();
+      const latest = data?.payments?.[data.payments.length - 1];
+      if (latest?.status === 'paid' || (data?.status && data.status !== 'pending')) {
+        return latest?.status === 'paid' || data?.status === 'processing';
+      }
+    }
+    return false;
+  };
+
+  const payGateway = async () => {
+    if (busy) return;
+    setBusy(true);
+    setPayFailed(false);
+    try {
+      const gateway = payConfig?.gateway;
+      if (!gateway?.enabled) throw new Error('Pembayaran Midtrans belum aktif.');
+
+      const snap = await loadSnap(gateway.snap_script_url, gateway.client_key);
+      const res = await requestSnapToken(idOf(order));
+      const token = res.data?.snap_token;
+      if (!token) throw new Error('Token pembayaran tidak tersedia.');
+
+      const outcome = await new Promise((resolve) => {
+        snap.pay(token, {
+          onSuccess: () => resolve('paid'),
+          onPending: () => resolve('pending'),
+          onError: () => resolve('error'),
+          onClose: () => resolve('close'),
+        });
+      });
+
+      if (outcome === 'error') {
+        setPayFailed(true);
+        toast.error('Pembayaran gagal di Midtrans. Coba lagi.');
+        return;
+      }
+      if (outcome === 'close') return;
+
+      const paid = await pollPaid();
+      if (paid) toast.success('Pembayaran berhasil dikonfirmasi!');
+      else toast.success('Pembayaran dibuat. Status diperbarui otomatis setelah dikonfirmasi Midtrans.');
+    } catch (e) {
+      setPayFailed(true);
+      toast.error(e.payload?.message || e.message || 'Gagal membuka pembayaran Midtrans.');
     } finally {
       setBusy(false);
     }
@@ -334,7 +401,7 @@ function PesananDetailInner() {
               <span className="flex-1">
                 <strong>Pembayaran gagal.</strong> Order yang sama masih bisa dipakai — coba Bayar Ulang.
               </span>
-              <button className={btnClasses('secondary', 'sm')} disabled={busy} onClick={pay}>
+              <button className={btnClasses('secondary', 'sm')} disabled={busy} onClick={gatewayEnabled ? payGateway : pay}>
                 <RotateCcw className="w-3.5 h-3.5" /> Bayar Ulang
               </button>
             </div>
@@ -378,9 +445,20 @@ function PesananDetailInner() {
                   ))}
                 </div>
                 <div className="flex gap-2 mt-4 flex-wrap">
-                  <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={pay}>
-                    {busy ? 'Memproses…' : payFailed ? 'Bayar Ulang (Order Sama)' : 'Bayar Sekarang (Simulasi)'}
-                  </button>
+                  {gatewayEnabled ? (
+                    <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={payGateway}>
+                      {busy ? 'Memproses…' : payFailed ? 'Coba Bayar Ulang' : 'Bayar dengan Midtrans'}
+                    </button>
+                  ) : simulationEnabled ? (
+                    <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={pay}>
+                      {busy ? 'Memproses…' : payFailed ? 'Bayar Ulang (Order Sama)' : 'Bayar Sekarang (Simulasi)'}
+                    </button>
+                  ) : null}
+                  {gatewayEnabled && simulationEnabled && payFailed && (
+                    <button className={btnClasses('secondary', null)} disabled={busy || expired} onClick={pay}>
+                      Pakai Simulasi
+                    </button>
+                  )}
                   {!expired && (
                   <button className={btnClasses('secondary', null)} disabled={busy} onClick={() => setConfirmCancel(true)}>
                     Batalkan Pesanan

@@ -65,6 +65,17 @@ class SnapService
         return $clientKey !== null && $clientKey !== '' ? (string) $clientKey : null;
     }
 
+    /**
+     * Gateway siap dipakai hanya bila server key dan client key terisi.
+     */
+    public function isConfigured(): bool
+    {
+        $serverKey = (string) config('midtrans.server_key');
+        $clientKey = (string) config('midtrans.client_key');
+
+        return $serverKey !== '' && $clientKey !== '';
+    }
+
     public function snapScriptUrl(): string
     {
         $configured = config('midtrans.snap_script_url');

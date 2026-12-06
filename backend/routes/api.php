@@ -166,6 +166,7 @@ Route::post('/builder/add-to-cart', [PCBuilderController::class, 'addBuildToCart
 Route::put('/builder/builds/{buildId}', [PCBuilderController::class, 'replaceBuild'])->middleware('owner');
 
 // Payment Gateway Simulation & Midtrans
+Route::get('/payments/config', [PaymentController::class, 'config']);
 Route::post('/payments/{orderId}/pay', [PaymentController::class, 'pay']);
 Route::post('/payments/{orderId}/snap-token', [PaymentController::class, 'snapToken']);
 Route::get('/payments/{orderId}/instructions', [PaymentController::class, 'instructions']);

@@ -29,6 +29,13 @@ class PaymentController extends Controller
      */
     public function pay(Request $request, string $orderId): JsonResponse
     {
+        if (! config('payments.simulation_enabled')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Simulasi pembayaran dimatikan. Gunakan pembayaran Midtrans.',
+            ], 403);
+        }
+
         $order = Order::find($orderId);
 
         if (! $order) {
@@ -98,11 +105,40 @@ class PaymentController extends Controller
     }
 
     /**
+     * Mode pembayaran yang tersedia untuk frontend.
+     * GET /api/payments/config
+     */
+    public function config(): JsonResponse
+    {
+        $gatewayEnabled = $this->snapService->isConfigured();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'simulation_enabled' => (bool) config('payments.simulation_enabled'),
+                'gateway' => [
+                    'enabled' => $gatewayEnabled,
+                    'client_key' => $gatewayEnabled ? $this->snapService->clientKey() : null,
+                    'snap_script_url' => $gatewayEnabled ? $this->snapService->snapScriptUrl() : null,
+                    'is_production' => (bool) config('midtrans.is_production', false),
+                ],
+            ],
+        ]);
+    }
+
+    /**
      * Minta Snap token Midtrans.
      * POST /api/payments/{orderId}/snap-token
      */
     public function snapToken(Request $request, string $orderId): JsonResponse
     {
+        if (! $this->snapService->isConfigured()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Pembayaran Midtrans belum dikonfigurasi di server.',
+            ], 503);
+        }
+
         $order = Order::find($orderId);
 
         if (! $order) {
