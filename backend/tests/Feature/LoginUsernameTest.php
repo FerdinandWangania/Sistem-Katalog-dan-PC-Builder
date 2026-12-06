@@ -28,7 +28,7 @@ class LoginUsernameTest extends TestCase
             'name' => 'Uji Username',
             'email' => 'username-'.uniqid().'@example.com',
             'username' => $username,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->assertCreated()->assertJsonPath('data.user.username', $username);
 
         $this->userIds[] = (string) User::where('username', $username)->first()->_id;
@@ -43,7 +43,7 @@ class LoginUsernameTest extends TestCase
             'name' => 'Pemilik Username',
             'email' => $email,
             'username' => 'duplikat.user',
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->assertCreated();
 
         $this->userIds[] = (string) User::where('email', $email)->first()->_id;
@@ -52,7 +52,7 @@ class LoginUsernameTest extends TestCase
             'name' => 'Peniru Username',
             'email' => 'username-tiru-'.uniqid().'@example.com',
             'username' => 'Duplikat.User',
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->assertStatus(422)->assertJsonValidationErrors('username');
     }
 
@@ -65,24 +65,24 @@ class LoginUsernameTest extends TestCase
             'name' => 'Login Username',
             'email' => $email,
             'username' => 'masuk.user',
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->assertCreated();
 
         $this->userIds[] = (string) User::where('email', $email)->first()->_id;
 
         $this->postJson('/api/login', [
             'identifier' => 'masuk.user',
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->assertOk()->assertJsonPath('data.user.username', 'masuk.user');
 
         $this->postJson('/api/login', [
             'email' => $email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->assertOk()->assertJsonPath('data.user.email', $email);
 
         $this->postJson('/api/login', [
             'identifier' => 'tidak-ada-'.uniqid(),
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->assertUnauthorized();
     }
 
@@ -96,13 +96,13 @@ class LoginUsernameTest extends TestCase
         $this->postJson('/api/register', [
             'name' => 'Tanpa Username A',
             'email' => $emailA,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->assertCreated()->assertJsonMissingPath('data.user.username');
 
         $this->postJson('/api/register', [
             'name' => 'Tanpa Username B',
             'email' => $emailB,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->assertCreated()->assertJsonMissingPath('data.user.username');
 
         $userA = User::where('email', $emailA)->firstOrFail();
@@ -152,7 +152,7 @@ class LoginUsernameTest extends TestCase
                 'email' => $email,
                 'username' => 'sementara.'.uniqid(),
                 'role' => 'admin',
-                'password' => 'Secret123',
+                'password' => 'Secret123!',
             ])
             ->assertCreated();
 
@@ -181,7 +181,7 @@ class LoginUsernameTest extends TestCase
         $superadmin = User::create([
             'name' => 'Super Username',
             'email' => $email,
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'superadmin',
             'password_set' => true,
             'must_change_password' => false,
@@ -192,7 +192,7 @@ class LoginUsernameTest extends TestCase
 
         return (string) $this->postJson('/api/login', [
             'email' => $email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
     }
 }

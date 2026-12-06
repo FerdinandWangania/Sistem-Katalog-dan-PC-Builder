@@ -38,7 +38,7 @@ class ProductSpecsTest extends TestCase
         $admin = User::create([
             'name' => 'Admin Specs',
             'email' => 'specs-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'admin',
             'password_set' => true,
             'must_change_password' => false,
@@ -48,7 +48,7 @@ class ProductSpecsTest extends TestCase
 
         $this->adminToken = (string) $this->postJson('/api/login', [
             'email' => $admin->email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
 
         $this->brand = 'SpecsBrand'.uniqid();

@@ -44,14 +44,14 @@ class CheckoutBuildRevalidationTest extends TestCase
         $this->user = User::create([
             'name' => 'Checkout Test',
             'email' => 'checkout-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'customer',
             'email_verified_at' => now(),
         ]);
 
         $this->token = $this->postJson('/api/login', [
             'email' => $this->user->email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
 
         $response = $this->withHeader('Authorization', 'Bearer '.$this->token)

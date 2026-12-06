@@ -45,6 +45,15 @@ class PasswordPolicyTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('password');
     }
 
+    public function test_register_rejects_password_without_symbol(): void
+    {
+        $this->postJson('/api/register', [
+            'name' => 'Uji Password',
+            'email' => 'policy-'.uniqid().'@example.com',
+            'password' => 'Secret123',
+        ])->assertStatus(422)->assertJsonValidationErrors('password');
+    }
+
     public function test_register_accepts_strong_password(): void
     {
         $email = 'policy-ok-'.uniqid().'@example.com';
@@ -52,12 +61,12 @@ class PasswordPolicyTest extends TestCase
         $this->postJson('/api/register', [
             'name' => 'Uji Password Kuat',
             'email' => $email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->assertCreated();
 
         $user = User::where('email', $email)->first();
         $this->userIds[] = (string) $user->_id;
-        $this->assertTrue(Hash::check('Secret123', $user->password));
+        $this->assertTrue(Hash::check('Secret123!', $user->password));
     }
 
     public function test_change_password_rejects_weak_new_password(): void
@@ -67,17 +76,17 @@ class PasswordPolicyTest extends TestCase
 
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->putJson('/api/me/password', [
-                'old_password' => 'Secret123',
+                'old_password' => 'Secret123!',
                 'password' => 'weakpass1',
             ])->assertStatus(422)->assertJsonValidationErrors('password');
 
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->putJson('/api/me/password', [
-                'old_password' => 'Secret123',
-                'password' => 'NewSecret1',
+                'old_password' => 'Secret123!',
+                'password' => 'NewSecret1!',
             ])->assertOk();
 
-        $this->assertTrue(Hash::check('NewSecret1', $user->fresh()->password));
+        $this->assertTrue(Hash::check('NewSecret1!', $user->fresh()->password));
     }
 
     public function test_reset_password_applies_the_same_policy(): void
@@ -97,10 +106,10 @@ class PasswordPolicyTest extends TestCase
         $this->postJson('/api/reset-password', [
             'email' => $user->email,
             'token' => $token,
-            'password' => 'NewSecret1',
+            'password' => 'NewSecret1!',
         ])->assertOk();
 
-        $this->assertTrue(Hash::check('NewSecret1', $user->fresh()->password));
+        $this->assertTrue(Hash::check('NewSecret1!', $user->fresh()->password));
     }
 
     private function makeUser(): User
@@ -108,7 +117,7 @@ class PasswordPolicyTest extends TestCase
         $user = User::create([
             'name' => 'Uji Policy',
             'email' => 'policy-user-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,
@@ -123,7 +132,7 @@ class PasswordPolicyTest extends TestCase
     {
         return (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
     }
 }

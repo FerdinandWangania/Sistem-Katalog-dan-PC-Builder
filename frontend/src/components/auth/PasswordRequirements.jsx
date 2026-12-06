@@ -6,6 +6,7 @@ const ITEMS = [
   { key: 'upper', label: 'Huruf besar (A–Z)' },
   { key: 'lower', label: 'Huruf kecil (a–z)' },
   { key: 'digit', label: 'Angka (0–9)' },
+  { key: 'symbol', label: 'Simbol (!@#$%)' },
 ];
 
 export function PasswordRequirements({ value }) {

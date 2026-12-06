@@ -32,7 +32,7 @@ class EmailVerificationGateTest extends TestCase
         $register = $this->postJson('/api/register', [
             'name' => 'Uji Gate',
             'email' => $email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->assertCreated();
 
         $token = (string) $register->json('data.token');
@@ -66,7 +66,7 @@ class EmailVerificationGateTest extends TestCase
         $user = User::create([
             'name' => 'Uji Verified',
             'email' => 'gate-verified-'.uniqid().'@example.com',
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,
@@ -76,7 +76,7 @@ class EmailVerificationGateTest extends TestCase
 
         $token = (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
 
         $this->withHeader('Authorization', 'Bearer '.$token)

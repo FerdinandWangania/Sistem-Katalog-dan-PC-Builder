@@ -9,6 +9,7 @@ export function passwordChecks(value = '') {
     lower: /[a-z]/.test(text),
     upper: /[A-Z]/.test(text),
     digit: /[0-9]/.test(text),
+    symbol: /[^A-Za-z0-9\s]/.test(text),
   };
 }
 
@@ -18,6 +19,7 @@ export function passwordError(value = '') {
   if (!checks.lower) return 'Password harus mengandung huruf kecil.';
   if (!checks.upper) return 'Password harus mengandung huruf besar.';
   if (!checks.digit) return 'Password harus mengandung angka.';
+  if (!checks.symbol) return 'Password harus mengandung simbol (mis. !@#$%).';
   return null;
 }
 

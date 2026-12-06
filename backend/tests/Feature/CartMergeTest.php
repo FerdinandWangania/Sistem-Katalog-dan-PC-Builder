@@ -62,7 +62,7 @@ class CartMergeTest extends TestCase
         $response = $this->postJson('/api/register', [
             'name' => 'Merge Register',
             'email' => $email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
             'session_id' => $sessionId,
         ])->assertCreated();
 
@@ -92,7 +92,7 @@ class CartMergeTest extends TestCase
         $user = User::create([
             'name' => 'Merge Login',
             'email' => 'merge-login-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,
@@ -106,7 +106,7 @@ class CartMergeTest extends TestCase
 
         $token = (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
             'session_id' => $sessionId,
         ])->assertOk()->json('data.token');
 

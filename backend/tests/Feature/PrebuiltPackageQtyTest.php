@@ -45,7 +45,7 @@ class PrebuiltPackageQtyTest extends TestCase
         $this->admin = User::create([
             'name' => 'Admin Qty Paket',
             'email' => 'admin-qty-paket-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'admin',
             'email_verified_at' => now(),
         ]);
@@ -76,7 +76,7 @@ class PrebuiltPackageQtyTest extends TestCase
 
         $this->adminToken = $this->postJson('/api/login', [
             'email' => $this->admin->email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
     }
 

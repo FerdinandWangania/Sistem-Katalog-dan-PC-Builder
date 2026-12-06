@@ -24,7 +24,7 @@ class PhoneValidationTest extends TestCase
             $this->postJson('/api/register', [
                 'name' => 'Uji Telepon',
                 'email' => 'phone-'.uniqid().'@example.com',
-                'password' => 'Secret123',
+                'password' => 'Secret123!',
                 'phone' => $phone,
             ])->assertStatus(422)->assertJsonValidationErrors('phone');
         }
@@ -38,7 +38,7 @@ class PhoneValidationTest extends TestCase
             $this->postJson('/api/register', [
                 'name' => 'Uji Telepon Ok',
                 'email' => $email,
-                'password' => 'Secret123',
+                'password' => 'Secret123!',
                 'phone' => $phone,
             ])->assertCreated();
 
@@ -51,7 +51,7 @@ class PhoneValidationTest extends TestCase
         $user = User::create([
             'name' => 'Uji Telepon Profil',
             'email' => 'phone-profile-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,
@@ -61,7 +61,7 @@ class PhoneValidationTest extends TestCase
 
         $token = (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
 
         $this->withHeader('Authorization', 'Bearer '.$token)

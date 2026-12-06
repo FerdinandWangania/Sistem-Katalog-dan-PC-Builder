@@ -38,6 +38,12 @@ class StrongPassword implements ValidationRule
 
         if (! preg_match('/[0-9]/', $value)) {
             $fail('Password harus mengandung angka.');
+
+            return;
+        }
+
+        if (! preg_match('/[^A-Za-z0-9\s]/', $value)) {
+            $fail('Password harus mengandung simbol (mis. !@#$%).');
         }
     }
 }

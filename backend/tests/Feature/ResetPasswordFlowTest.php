@@ -34,7 +34,7 @@ class ResetPasswordFlowTest extends TestCase
         $user = User::create([
             'name' => 'Uji Reset',
             'email' => $email,
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,
@@ -60,17 +60,17 @@ class ResetPasswordFlowTest extends TestCase
         $this->postJson('/api/reset-password', [
             'email' => $email,
             'token' => $mail->token,
-            'password' => 'Secret456',
+            'password' => 'Secret456!',
         ])->assertOk()->assertJsonPath('status', 'success');
 
-        $this->assertTrue(Hash::check('Secret456', $user->fresh()->password));
+        $this->assertTrue(Hash::check('Secret456!', $user->fresh()->password));
         $this->assertNull($user->fresh()->reset_token);
 
         // Token sekali pakai.
         $this->postJson('/api/reset-password', [
             'email' => $email,
             'token' => $mail->token,
-            'password' => 'Secret789',
+            'password' => 'Secret789!',
         ])->assertStatus(422);
     }
 

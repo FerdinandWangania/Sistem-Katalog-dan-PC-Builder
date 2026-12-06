@@ -26,7 +26,7 @@ class UploadAvatarTest extends TestCase
         $this->customer = User::create([
             'name' => 'Customer Avatar',
             'email' => 'avatar-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,
@@ -36,7 +36,7 @@ class UploadAvatarTest extends TestCase
 
         $this->customerToken = (string) $this->postJson('/api/login', [
             'email' => $this->customer->email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
     }
 

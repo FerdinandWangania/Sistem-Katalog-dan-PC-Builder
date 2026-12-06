@@ -32,7 +32,7 @@ class OrderExpiryTest extends TestCase
         $this->customer = User::create([
             'name' => 'Customer Expiry',
             'email' => 'expiry-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'customer',
             'email_verified_at' => now(),
         ]);

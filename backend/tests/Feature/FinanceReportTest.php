@@ -36,14 +36,14 @@ class FinanceReportTest extends TestCase
         $this->financeUser = User::create([
             'name' => 'Finance Test',
             'email' => 'finance-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'keuangan',
             'email_verified_at' => now(),
         ]);
 
         $this->token = $this->postJson('/api/login', [
             'email' => $this->financeUser->email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
 
         $this->product = Product::create([

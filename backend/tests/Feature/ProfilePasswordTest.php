@@ -63,16 +63,16 @@ class ProfilePasswordTest extends TestCase
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->putJson('/api/me/password', [
                 'old_password' => 'salah',
-                'password' => 'Baru-secret-1',
+                'password' => 'Baru-secret-1!',
             ])->assertStatus(422)->assertJsonValidationErrors('old_password');
 
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->putJson('/api/me/password', [
-                'old_password' => 'Secret123',
-                'password' => 'Baru-secret-1',
+                'old_password' => 'Secret123!',
+                'password' => 'Baru-secret-1!',
             ])->assertOk();
 
-        $this->assertTrue(Hash::check('Baru-secret-1', $user->fresh()->password));
+        $this->assertTrue(Hash::check('Baru-secret-1!', $user->fresh()->password));
     }
 
     public function test_google_account_can_set_password_without_old_password(): void
@@ -80,7 +80,7 @@ class ProfilePasswordTest extends TestCase
         $user = User::create([
             'name' => 'Uji Google',
             'email' => 'google-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'customer',
             'password_set' => false,
             'must_change_password' => false,
@@ -92,13 +92,13 @@ class ProfilePasswordTest extends TestCase
         $token = $this->tokenFor($user);
 
         $this->withHeader('Authorization', 'Bearer '.$token)
-            ->putJson('/api/me/password', ['password' => 'Google-baru-1'])
+            ->putJson('/api/me/password', ['password' => 'Google-baru-1!'])
             ->assertOk()
             ->assertJsonPath('data.password_set', true);
 
         $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'Google-baru-1',
+            'password' => 'Google-baru-1!',
         ])->assertOk();
     }
 
@@ -148,8 +148,8 @@ class ProfilePasswordTest extends TestCase
 
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->putJson('/api/me/password', [
-                'old_password' => 'Secret123',
-                'password' => 'Admin-baru-123',
+                'old_password' => 'Secret123!',
+                'password' => 'Admin-baru-123!',
             ])->assertOk();
 
         $this->withHeader('Authorization', 'Bearer '.$token)
@@ -175,7 +175,7 @@ class ProfilePasswordTest extends TestCase
         $user = User::create([
             'name' => 'Uji Profil',
             'email' => 'profil-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,
@@ -192,7 +192,7 @@ class ProfilePasswordTest extends TestCase
     {
         return (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
     }
 }

@@ -392,7 +392,7 @@ class MidtransPaymentTest extends TestCase
         $user = User::create([
             'name' => $name,
             'email' => strtolower(str_replace(' ', '-', $name)).'-'.uniqid().'@example.com',
-            'password' => Hash::make('Secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => $role,
             'email_verified_at' => now(),
         ]);
@@ -406,7 +406,7 @@ class MidtransPaymentTest extends TestCase
     {
         return (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'Secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
     }
 }
