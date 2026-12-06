@@ -6,7 +6,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PASSWORD_MIN_LENGTH, resetPassword } from '@/lib/auth.js';
+import { resetPassword } from '@/lib/auth.js';
+import { passwordError } from '@/lib/validation.js';
+import { PasswordRequirements } from '@/components/auth/PasswordRequirements.jsx';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -26,7 +28,8 @@ export default function ResetPassword() {
     const nextErrors = {};
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) nextErrors.email = 'Email tidak valid.';
     if (!token.trim()) nextErrors.token = 'Token reset wajib diisi.';
-    if (password.length < PASSWORD_MIN_LENGTH) nextErrors.password = `Password minimal ${PASSWORD_MIN_LENGTH} karakter.`;
+    const weak = passwordError(password);
+    if (weak) nextErrors.password = weak;
     if (password !== confirm) nextErrors.confirm = 'Konfirmasi password tidak sama.';
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -85,6 +88,7 @@ export default function ResetPassword() {
               <Label htmlFor="reset-password">Password baru</Label>
               <Input id="reset-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
               {errors.password && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.password}</p>}
+              <PasswordRequirements value={password} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="reset-confirm">Ulangi password</Label>

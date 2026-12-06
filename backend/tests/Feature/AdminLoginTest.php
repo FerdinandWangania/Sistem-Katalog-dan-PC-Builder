@@ -24,7 +24,7 @@ class AdminLoginTest extends TestCase
 
         $this->postJson('/api/admin/login', [
             'email' => $customer->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertForbidden()->assertJsonPath('status', 'error');
     }
 
@@ -35,14 +35,14 @@ class AdminLoginTest extends TestCase
 
         $this->postJson('/api/admin/login', [
             'email' => $admin->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertOk()
             ->assertJsonPath('data.user.role', 'admin')
             ->assertJsonStructure(['data' => ['token', 'user']]);
 
         $this->postJson('/api/admin/login', [
             'email' => $finance->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertOk()->assertJsonPath('data.user.role', 'keuangan');
     }
 
@@ -68,7 +68,7 @@ class AdminLoginTest extends TestCase
         $user = User::create([
             'name' => 'Uji Admin Login '.$role,
             'email' => 'admin-login-'.$role.'-'.uniqid().'@example.com',
-            'password' => Hash::make('secret123'),
+            'password' => Hash::make('Secret123'),
             'role' => $role,
             'password_set' => true,
             'must_change_password' => false,

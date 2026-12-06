@@ -23,6 +23,7 @@ import { checkoutOrder } from '../lib/orders.js';
 import { createAddress, deleteAddress, formatAddress, listAddresses, updateAddress } from '../lib/addresses.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
 import { getAuth } from '../lib/session.js';
+import { phoneError } from '../lib/validation.js';
 import { DEFAULT_STORE_SETTINGS, getPublicSettings } from '../lib/settings.js';
 import { Shell } from '../components/Layout.jsx';
 import { Modal } from '../components/Modal.jsx';
@@ -173,8 +174,8 @@ function CheckoutInner() {
     const v = addrFields;
     if (!String(v.label || '').trim()) errs.label = 'Label wajib diisi (cth. Rumah/Kantor).';
     if (!String(v.recipient || '').trim()) errs.recipient = 'Nama penerima wajib diisi.';
-    if (!String(v.phone || '').trim()) errs.phone = 'No. telepon wajib diisi.';
-    else if (!/^[0-9+()\-.\s]{9,16}$/.test(String(v.phone).trim())) errs.phone = 'No. telepon tidak valid (9–16 digit).';
+    const phoneIssue = phoneError(v.phone, { required: true });
+    if (phoneIssue) errs.phone = phoneIssue;
     if (!String(v.address || '').trim()) errs.address = 'Alamat lengkap wajib diisi.';
     if (!String(v.city || '').trim()) errs.city = 'Kota wajib diisi.';
     setFieldErrors(errs);

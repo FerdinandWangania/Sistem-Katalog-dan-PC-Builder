@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Rules\IndonesianPhoneNumber;
+use App\Rules\StrongPassword;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -72,8 +74,8 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9._]+$/', 'unique:mongodb.users,username'],
-            'password' => 'nullable|string|min:8',
-            'phone' => 'nullable|string|max:30',
+            'password' => ['nullable', 'string', new StrongPassword],
+            'phone' => ['nullable', 'string', new IndonesianPhoneNumber],
             'role' => 'required|string|in:'.implode(',', User::ROLES),
         ]);
 
@@ -140,8 +142,8 @@ class UserController extends Controller
             'name' => 'sometimes|string|max:255',
             'email' => 'sometimes|email|max:255',
             'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9._]+$/'],
-            'password' => 'nullable|string|min:8',
-            'phone' => 'nullable|string|max:30',
+            'password' => ['nullable', 'string', new StrongPassword],
+            'phone' => ['nullable', 'string', new IndonesianPhoneNumber],
             'role' => 'sometimes|string|in:'.implode(',', User::ROLES),
         ]);
 

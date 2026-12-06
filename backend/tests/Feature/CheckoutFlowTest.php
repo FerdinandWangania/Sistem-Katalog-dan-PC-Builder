@@ -133,7 +133,7 @@ class CheckoutFlowTest extends TestCase
             ->postJson('/api/addresses', [
                 'label' => 'Rumah',
                 'recipient' => 'Penerima Rumah',
-                'phone' => '08123456789',
+                'phone' => '081377889900',
                 'address' => 'Jl. Alamat No. 9',
                 'city' => 'Bandung',
             ])
@@ -164,7 +164,7 @@ class CheckoutFlowTest extends TestCase
             ->assertCreated()
             ->assertJsonPath(
                 'data.order.shipping_address',
-                'Penerima Rumah - 08123456789 - Jl. Alamat No. 9, Bandung',
+                'Penerima Rumah - 081377889900 - Jl. Alamat No. 9, Bandung',
             )
             ->assertJsonPath('data.order.address_id', $addressId);
 
@@ -266,7 +266,7 @@ class CheckoutFlowTest extends TestCase
         $user = User::create([
             'name' => $name,
             'email' => strtolower(str_replace(' ', '-', $name)).'-'.uniqid().'@example.com',
-            'password' => Hash::make('secret123'),
+            'password' => Hash::make('Secret123'),
             'role' => 'customer',
             'email_verified_at' => now(),
         ]);
@@ -280,7 +280,7 @@ class CheckoutFlowTest extends TestCase
     {
         return (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->json('data.token');
     }
 

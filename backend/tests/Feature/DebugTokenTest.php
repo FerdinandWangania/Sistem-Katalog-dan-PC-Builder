@@ -26,7 +26,7 @@ class DebugTokenTest extends TestCase
         $register = $this->postJson('/api/register', [
             'name' => 'Uji Debug Mati',
             'email' => $email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertCreated();
 
         $register->assertJsonMissingPath('data.otp');
@@ -47,7 +47,7 @@ class DebugTokenTest extends TestCase
         $register = $this->postJson('/api/register', [
             'name' => 'Uji Debug Nyala',
             'email' => $email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertCreated();
 
         $register->assertJsonMissingPath('data.otp');

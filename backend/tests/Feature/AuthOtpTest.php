@@ -34,7 +34,7 @@ class AuthOtpTest extends TestCase
         $response = $this->postJson('/api/register', [
             'name' => 'Uji OTP',
             'email' => $email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertCreated()->assertJsonPath('data.email_sent', true);
 
         // OTP tidak boleh ikut di respons, baik debug maupun tidak.
@@ -59,7 +59,7 @@ class AuthOtpTest extends TestCase
         $this->postJson('/api/register', [
             'name' => 'Uji OTP Salah',
             'email' => $email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertCreated();
 
         $otp = $this->lastSentOtp();
@@ -86,7 +86,7 @@ class AuthOtpTest extends TestCase
         $this->postJson('/api/register', [
             'name' => 'Uji OTP Expired',
             'email' => $email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertCreated();
 
         $otp = $this->lastSentOtp();
@@ -107,7 +107,7 @@ class AuthOtpTest extends TestCase
         $register = $this->postJson('/api/register', [
             'name' => 'Uji OTP Resend',
             'email' => $email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertCreated();
 
         $oldOtp = $this->lastSentOtp();
@@ -151,7 +151,7 @@ class AuthOtpTest extends TestCase
         $response = $this->postJson('/api/register', [
             'name' => 'Uji Email Gagal',
             'email' => $email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertCreated()->assertJsonPath('data.email_sent', false);
 
         $this->assertArrayNotHasKey('otp', $response->json('data'));
@@ -172,7 +172,7 @@ class AuthOtpTest extends TestCase
         $user = User::create([
             'name' => 'Uji Token Lama',
             'email' => $email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,

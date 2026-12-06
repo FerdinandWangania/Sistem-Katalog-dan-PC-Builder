@@ -23,6 +23,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { passwordError, phoneError } from '@/lib/validation.js';
 import {
   createUser,
   deleteUser,
@@ -153,7 +154,12 @@ export default function AdminAkun() {
     const errors = {};
     if (!String(form.values.name || '').trim()) errors.name = 'Nama wajib diisi.';
     if (!/^\S+@\S+\.\S+$/.test(String(form.values.email || ''))) errors.email = 'Email tidak valid.';
-    if (form.values.password && String(form.values.password).length < 8) errors.password = 'Password minimal 8 karakter.';
+    if (form.values.password) {
+      const weak = passwordError(form.values.password);
+      if (weak) errors.password = weak;
+    }
+    const phoneIssue = phoneError(form.values.phone);
+    if (phoneIssue) errors.phone = phoneIssue;
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Mail\ResetPasswordMail;
 use App\Mail\VerifyEmailMail;
 use App\Models\User;
+use App\Rules\IndonesianPhoneNumber;
+use App\Rules\StrongPassword;
 use App\Services\CartMergeService;
 use App\Services\JwtService;
 use Google\Client;
@@ -45,8 +47,8 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9._]+$/', 'unique:mongodb.users,username'],
-            'password' => 'required|string|min:8',
-            'phone' => 'nullable|string|max:30',
+            'password' => ['required', 'string', new StrongPassword],
+            'phone' => ['nullable', 'string', new IndonesianPhoneNumber],
             'session_id' => 'nullable|string|max:100',
         ]);
 
@@ -279,7 +281,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'phone' => ['sometimes', 'nullable', 'string', new IndonesianPhoneNumber],
             'avatar' => ['sometimes', 'nullable', 'string', 'max:2048'],
         ]);
 
@@ -302,7 +304,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'old_password' => ['nullable', 'string'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', new StrongPassword],
         ]);
 
         $user = $request->user();
@@ -393,7 +395,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'email' => 'required|email',
             'token' => 'required|string',
-            'password' => 'required|string|min:8',
+            'password' => ['required', 'string', new StrongPassword],
         ]);
 
         $user = User::where('email', $validated['email'])->first();

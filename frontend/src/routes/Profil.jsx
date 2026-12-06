@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ToastProvider, useToast } from '@/components/Toast.jsx';
 import { getAuth } from '@/lib/session.js';
 import { isAdmin, logout, refreshMe, updateMe, uploadAvatar } from '@/lib/auth.js';
+import { phoneError } from '@/lib/validation.js';
 
 function initials(name) {
   return String(name || '?')
@@ -76,6 +77,8 @@ function ProfilInner() {
     if (saving) return;
     const errors = {};
     if (!fields.name.trim()) errors.name = 'Nama wajib diisi.';
+    const phoneIssue = phoneError(fields.phone);
+    if (phoneIssue) errors.phone = phoneIssue;
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 

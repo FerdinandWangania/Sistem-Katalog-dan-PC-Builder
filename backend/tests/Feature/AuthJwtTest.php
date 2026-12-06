@@ -24,7 +24,7 @@ class AuthJwtTest extends TestCase
 
         $token = $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertOk()->json('data.token');
 
         $parts = explode('.', (string) $token);
@@ -44,7 +44,7 @@ class AuthJwtTest extends TestCase
 
         $token = $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->json('data.token');
 
         $tampered = substr((string) $token, 0, -1).(((string) $token)[-1] === 'a' ? 'b' : 'a');
@@ -90,12 +90,12 @@ class AuthJwtTest extends TestCase
 
         $first = $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->json('data.token');
 
         $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->assertOk();
 
         $this->withHeader('Authorization', 'Bearer '.$first)
@@ -108,7 +108,7 @@ class AuthJwtTest extends TestCase
         $user = User::create([
             'name' => 'Uji JWT',
             'email' => 'jwt-'.uniqid().'@example.com',
-            'password' => Hash::make('secret123'),
+            'password' => Hash::make('Secret123'),
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,

@@ -43,7 +43,7 @@ class CategoryBrandProductTest extends TestCase
         $this->admin = User::create([
             'name' => 'Admin Kategori',
             'email' => 'admin-kategori-'.uniqid().'@example.com',
-            'password' => Hash::make('secret123'),
+            'password' => Hash::make('Secret123'),
             'role' => 'admin',
             'email_verified_at' => now(),
         ]);
@@ -52,7 +52,7 @@ class CategoryBrandProductTest extends TestCase
 
         $this->adminToken = $this->postJson('/api/login', [
             'email' => $this->admin->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->json('data.token');
     }
 

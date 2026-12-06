@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { getAuth } from '@/lib/session.js';
 import { updateMe } from '@/lib/auth.js';
+import { phoneError } from '@/lib/validation.js';
 
 export default function CompleteProfile() {
   const auth = getAuth();
@@ -32,7 +33,8 @@ export default function CompleteProfile() {
     if (busy) return;
     const nextErrors = {};
     if (!name.trim()) nextErrors.name = 'Nama lengkap wajib diisi.';
-    if (phone && !/^[0-9+()\-.\s]{9,16}$/.test(phone.trim())) nextErrors.phone = 'Nomor HP tidak valid.';
+    const phoneIssue = phoneError(phone);
+    if (phoneIssue) nextErrors.phone = phoneIssue;
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 

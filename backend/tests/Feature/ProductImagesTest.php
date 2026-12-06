@@ -32,7 +32,7 @@ class ProductImagesTest extends TestCase
         $this->admin = User::create([
             'name' => 'Admin Gambar',
             'email' => 'admin-gambar-'.uniqid().'@example.com',
-            'password' => Hash::make('secret123'),
+            'password' => Hash::make('Secret123'),
             'role' => 'admin',
             'email_verified_at' => now(),
         ]);
@@ -46,7 +46,7 @@ class ProductImagesTest extends TestCase
 
         $this->adminToken = $this->postJson('/api/login', [
             'email' => $this->admin->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->json('data.token');
     }
 

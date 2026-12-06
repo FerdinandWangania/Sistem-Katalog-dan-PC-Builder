@@ -9,6 +9,7 @@ import {
   updateAddress,
 } from '../lib/addresses.js';
 import { getAuth } from '../lib/session.js';
+import { phoneError } from '../lib/validation.js';
 import { AccountLayout } from '../components/account/AccountLayout.jsx';
 import { Modal } from '../components/Modal.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
@@ -146,8 +147,8 @@ function AlamatInner() {
     const errors = {};
     if (!String(fields.label || '').trim()) errors.label = 'Label wajib diisi (cth. Rumah/Kantor).';
     if (!String(fields.recipient || '').trim()) errors.recipient = 'Nama penerima wajib diisi.';
-    if (!String(fields.phone || '').trim()) errors.phone = 'No. telepon wajib diisi.';
-    else if (!/^[0-9+()\-.\s]{9,16}$/.test(String(fields.phone).trim())) errors.phone = 'No. telepon tidak valid (9–16 digit).';
+    const phoneIssue = phoneError(fields.phone, { required: true });
+    if (phoneIssue) errors.phone = phoneIssue;
     if (!String(fields.address || '').trim()) errors.address = 'Alamat lengkap wajib diisi.';
     if (!String(fields.city || '').trim()) errors.city = 'Kota wajib diisi.';
     if (!editId && (list || []).length >= 10) errors._global = 'Maksimal 10 alamat per akun.';

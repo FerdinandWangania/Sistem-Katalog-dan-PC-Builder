@@ -7,7 +7,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { isAdmin, loginWithGoogle, PASSWORD_MIN_LENGTH, register, suggestUsername } from '@/lib/auth.js';
+import { isAdmin, loginWithGoogle, register, suggestUsername } from '@/lib/auth.js';
+import { passwordError } from '@/lib/validation.js';
+import { PasswordRequirements } from '@/components/auth/PasswordRequirements.jsx';
 
 const EMPTY = { email: '', password: '', confirm: '' };
 
@@ -49,7 +51,8 @@ export default function Register() {
 
     const nextErrors = {};
     if (!/^\S+@\S+\.\S+$/.test(fields.email.trim())) nextErrors.email = 'Email tidak valid.';
-    if (fields.password.length < PASSWORD_MIN_LENGTH) nextErrors.password = `Password minimal ${PASSWORD_MIN_LENGTH} karakter.`;
+    const weak = passwordError(fields.password);
+    if (weak) nextErrors.password = weak;
     if (fields.password !== fields.confirm) nextErrors.confirm = 'Konfirmasi password tidak sama.';
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -107,6 +110,7 @@ export default function Register() {
             <Label htmlFor="register-password">Kata Sandi</Label>
             <Input id="register-password" type="password" value={fields.password} onChange={(event) => setField('password', event.target.value)} autoComplete="new-password" className="bg-subtle" />
             {errors.password && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.password}</p>}
+            <PasswordRequirements value={fields.password} />
           </div>
 
           <div className="grid gap-1.5">

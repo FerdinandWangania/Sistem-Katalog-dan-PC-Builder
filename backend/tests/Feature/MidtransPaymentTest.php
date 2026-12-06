@@ -281,14 +281,14 @@ class MidtransPaymentTest extends TestCase
     {
         [$order, $payment] = $this->makeOrder();
 
-        $payment->update(['va_number' => '8808123456789']);
+        $payment->update(['va_number' => '88081377889900']);
 
         $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
             ->getJson('/api/payments/'.$order->_id.'/instructions')
             ->assertOk()
-            ->assertJsonPath('data.va_number', '8808123456789')
+            ->assertJsonPath('data.va_number', '88081377889900')
             ->assertJsonPath('data.order_number', $order->order_number)
-            ->assertJsonPath('data.instruction', 'Transfer ke nomor Virtual Account 8808123456789 sesuai nominal.');
+            ->assertJsonPath('data.instruction', 'Transfer ke nomor Virtual Account 88081377889900 sesuai nominal.');
 
         $this->withHeader('Authorization', 'Bearer '.$this->otherToken)
             ->getJson('/api/payments/'.$order->_id.'/instructions')
@@ -392,7 +392,7 @@ class MidtransPaymentTest extends TestCase
         $user = User::create([
             'name' => $name,
             'email' => strtolower(str_replace(' ', '-', $name)).'-'.uniqid().'@example.com',
-            'password' => Hash::make('secret123'),
+            'password' => Hash::make('Secret123'),
             'role' => $role,
             'email_verified_at' => now(),
         ]);
@@ -406,7 +406,7 @@ class MidtransPaymentTest extends TestCase
     {
         return (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->json('data.token');
     }
 }

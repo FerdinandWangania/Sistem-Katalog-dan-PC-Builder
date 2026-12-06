@@ -6,7 +6,7 @@ import { api } from './api.js';
 import { clearAuth, getAuth, getSessionId, setAuth } from './session.js';
 
 export const ADMIN_ROLES = ['admin', 'superadmin', 'keuangan'];
-export const PASSWORD_MIN_LENGTH = 8;
+export { PASSWORD_MIN_LENGTH } from './validation.js';
 
 function idOf(user) {
   return user?.id || user?._id;

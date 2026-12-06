@@ -107,7 +107,7 @@ class RoleAccessTest extends TestCase
         $user = User::create([
             'name' => ucfirst($role).' Test',
             'email' => $role.'-'.uniqid().'@example.com',
-            'password' => Hash::make('secret123'),
+            'password' => Hash::make('Secret123'),
             'role' => $role,
             'email_verified_at' => now(),
         ]);
@@ -121,7 +121,7 @@ class RoleAccessTest extends TestCase
     {
         return $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->json('data.token');
     }
 }

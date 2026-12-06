@@ -4,7 +4,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { changePassword, PASSWORD_MIN_LENGTH } from '@/lib/auth.js';
+import { changePassword } from '@/lib/auth.js';
+import { passwordError } from '@/lib/validation.js';
+import { PasswordRequirements } from '@/components/auth/PasswordRequirements.jsx';
 import { getAuth } from '@/lib/session.js';
 
 export function ChangePasswordForm({ onSuccess, onCancel, submitLabel = 'Simpan Password' }) {
@@ -25,7 +27,10 @@ export function ChangePasswordForm({ onSuccess, onCancel, submitLabel = 'Simpan 
     const nextErrors = {};
     if (needsOldPassword && !oldPassword) nextErrors.old_password = 'Password lama wajib diisi.';
     if (!password) nextErrors.password = 'Password baru wajib diisi.';
-    else if (password.length < PASSWORD_MIN_LENGTH) nextErrors.password = `Password minimal ${PASSWORD_MIN_LENGTH} karakter.`;
+    else {
+      const weak = passwordError(password);
+      if (weak) nextErrors.password = weak;
+    }
     if (password !== confirm) nextErrors.confirm = 'Konfirmasi password tidak sama.';
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -98,6 +103,7 @@ export function ChangePasswordForm({ onSuccess, onCancel, submitLabel = 'Simpan 
             onChange={(event) => { setPassword(event.target.value); setErrors((current) => ({ ...current, password: null })); }}
           />
           {errors.password && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.password}</p>}
+          <PasswordRequirements value={password} />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="confirm-password">Ulangi password</Label>

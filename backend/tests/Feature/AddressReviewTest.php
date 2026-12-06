@@ -222,7 +222,7 @@ class AddressReviewTest extends TestCase
         $user = User::create([
             'name' => $name,
             'email' => strtolower(str_replace(' ', '-', $name)).'-'.uniqid().'@example.com',
-            'password' => Hash::make('secret123'),
+            'password' => Hash::make('Secret123'),
             'role' => $role,
             'email_verified_at' => now(),
         ]);
@@ -236,7 +236,7 @@ class AddressReviewTest extends TestCase
     {
         return (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
         ])->json('data.token');
     }
 
@@ -268,7 +268,7 @@ class AddressReviewTest extends TestCase
         return [
             'label' => $label,
             'recipient' => 'Penerima '.$label,
-            'phone' => '08123456789',
+            'phone' => '081377889900',
             'address' => 'Jl. Uji No. 1',
             'city' => 'Jakarta',
         ];
