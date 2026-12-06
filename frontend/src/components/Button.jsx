@@ -2,6 +2,7 @@ const VARIANTS = {
   primary: 'bg-accent text-ink border-transparent hover:brightness-95',
   secondary: 'bg-surface text-ink border-border hover:bg-subtle',
   cta: 'bg-primary text-surface border-transparent hover:brightness-[0.92]',
+  danger: 'bg-danger text-surface border-transparent hover:brightness-95',
 };
 
 export function btnClasses(variant = 'primary', size, extra = '') {

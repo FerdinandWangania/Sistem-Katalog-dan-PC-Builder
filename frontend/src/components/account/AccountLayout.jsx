@@ -31,6 +31,7 @@ function initials(name) {
 export function AccountLayout({ active, user, children }) {
   const navigate = useNavigate();
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const auth = getAuth();
   const profile = user || auth;
   const name = profile?.name || 'Tamu';
@@ -38,9 +39,14 @@ export function AccountLayout({ active, user, children }) {
   const avatar = profile?.avatar || '';
 
   const signOut = async () => {
-    setConfirmLogout(false);
-    await logout();
-    navigate('/', { replace: true });
+    setLoggingOut(true);
+    try {
+      await logout();
+      navigate('/', { replace: true });
+    } finally {
+      setConfirmLogout(false);
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -113,6 +119,7 @@ export function AccountLayout({ active, user, children }) {
       </div>
       <LogoutConfirmModal
         open={confirmLogout}
+        busy={loggingOut}
         onClose={() => setConfirmLogout(false)}
         onConfirm={signOut}
       />

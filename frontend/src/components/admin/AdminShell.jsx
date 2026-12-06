@@ -52,6 +52,7 @@ export function AdminShell({ title, description, actions, children }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   if (!admin) {
     return <Navigate to="/login-admin" replace state={{ from: location.pathname }} />;
@@ -64,9 +65,14 @@ export function AdminShell({ title, description, actions, children }) {
   const items = NAV.filter((item) => item.roles.includes(admin.role));
 
   const logout = async () => {
-    setConfirmLogout(false);
-    await logoutAdmin();
-    navigate('/login-admin', { replace: true });
+    setLoggingOut(true);
+    try {
+      await logoutAdmin();
+      navigate('/login-admin', { replace: true });
+    } finally {
+      setConfirmLogout(false);
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -135,6 +141,7 @@ export function AdminShell({ title, description, actions, children }) {
       </div>
       <LogoutConfirmModal
         open={confirmLogout}
+        busy={loggingOut}
         onClose={() => setConfirmLogout(false)}
         onConfirm={logout}
       />

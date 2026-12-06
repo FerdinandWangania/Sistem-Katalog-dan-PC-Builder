@@ -13,11 +13,17 @@ export function Navbar() {
   const navigate = useNavigate();
   const auth = getAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const signOut = async () => {
-    setConfirmLogout(false);
-    await logout();
-    navigate('/', { replace: true });
+    setLoggingOut(true);
+    try {
+      await logout();
+      navigate('/', { replace: true });
+    } finally {
+      setConfirmLogout(false);
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -71,6 +77,7 @@ export function Navbar() {
     </nav>
     <LogoutConfirmModal
       open={confirmLogout}
+      busy={loggingOut}
       onClose={() => setConfirmLogout(false)}
       onConfirm={signOut}
     />
