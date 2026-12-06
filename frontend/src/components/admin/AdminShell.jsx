@@ -1,4 +1,5 @@
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import {
   BadgePercent,
   Boxes,
@@ -20,6 +21,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { LogoutConfirmModal } from '@/components/auth/LogoutConfirmModal.jsx';
 import { getAdmin, logoutAdmin } from '../../lib/admin.js';
 
 const NAV = [
@@ -49,6 +51,7 @@ export function AdminShell({ title, description, actions, children }) {
   const admin = getAdmin();
   const location = useLocation();
   const navigate = useNavigate();
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   if (!admin) {
     return <Navigate to="/login-admin" replace state={{ from: location.pathname }} />;
@@ -61,6 +64,7 @@ export function AdminShell({ title, description, actions, children }) {
   const items = NAV.filter((item) => item.roles.includes(admin.role));
 
   const logout = async () => {
+    setConfirmLogout(false);
     await logoutAdmin();
     navigate('/login-admin', { replace: true });
   };
@@ -109,7 +113,7 @@ export function AdminShell({ title, description, actions, children }) {
                   {ROLE_LABEL[admin.role] || admin.role}
                 </Badge>
               </div>
-              <Button variant="ghost" size="icon-sm" onClick={logout} aria-label="Keluar">
+              <Button variant="ghost" size="icon-sm" onClick={() => setConfirmLogout(true)} aria-label="Keluar">
                 <LogOut className="size-4" />
               </Button>
             </div>
@@ -129,6 +133,11 @@ export function AdminShell({ title, description, actions, children }) {
           {children}
         </main>
       </div>
+      <LogoutConfirmModal
+        open={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        onConfirm={logout}
+      />
     </div>
   );
 }

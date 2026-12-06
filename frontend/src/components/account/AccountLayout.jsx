@@ -1,6 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { LogOut, MapPin, ReceiptText, UserRound } from 'lucide-react';
 import { Shell } from '@/components/Layout.jsx';
+import { LogoutConfirmModal } from '@/components/auth/LogoutConfirmModal.jsx';
 import { Separator } from '@/components/ui/separator';
 import { getAuth } from '@/lib/session.js';
 import { logout } from '@/lib/auth.js';
@@ -28,6 +30,7 @@ function initials(name) {
  */
 export function AccountLayout({ active, user, children }) {
   const navigate = useNavigate();
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const auth = getAuth();
   const profile = user || auth;
   const name = profile?.name || 'Tamu';
@@ -35,6 +38,7 @@ export function AccountLayout({ active, user, children }) {
   const avatar = profile?.avatar || '';
 
   const signOut = async () => {
+    setConfirmLogout(false);
     await logout();
     navigate('/', { replace: true });
   };
@@ -86,7 +90,7 @@ export function AccountLayout({ active, user, children }) {
               {auth?.token ? (
                 <button
                   type="button"
-                  onClick={signOut}
+                  onClick={() => setConfirmLogout(true)}
                   className="flex w-full items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2 text-start text-[0.86rem] font-semibold text-secondary transition hover:bg-subtle hover:text-ink"
                 >
                   <LogOut className="size-4" />
@@ -107,6 +111,11 @@ export function AccountLayout({ active, user, children }) {
           <main className="min-w-0">{children}</main>
         </div>
       </div>
+      <LogoutConfirmModal
+        open={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        onConfirm={signOut}
+      />
     </Shell>
   );
 }

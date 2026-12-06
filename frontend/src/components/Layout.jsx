@@ -1,6 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { LogOut, ShoppingCart, UserRound } from 'lucide-react';
 import { btnClasses } from './Button.jsx';
+import { LogoutConfirmModal } from './auth/LogoutConfirmModal.jsx';
 import { MobileBottomNav } from './MobileBottomNav.jsx';
 import { useCartCount } from '../lib/cart.js';
 import { getAuth } from '../lib/session.js';
@@ -10,13 +12,16 @@ export function Navbar() {
   const cartCount = useCartCount();
   const navigate = useNavigate();
   const auth = getAuth();
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   const signOut = async () => {
+    setConfirmLogout(false);
     await logout();
     navigate('/', { replace: true });
   };
 
   return (
+    <>
     <nav className="flex items-center justify-between gap-4 px-6 py-3 bg-surface text-ink border-b border-border sticky top-0 z-50">
       <Link to="/" className="font-black tracking-[0.1em] inline-flex items-center gap-[0.4rem] no-underline font-bold">
         <span className="bg-ink text-surface rounded-md px-[0.3rem] text-[0.9em]">✕</span> BUILDWISE
@@ -52,7 +57,7 @@ export function Navbar() {
               <Link to="/profil" className={btnClasses('cta', 'sm')}>
                 <UserRound className="w-3.5 h-3.5" /> Profile
               </Link>
-              <button type="button" onClick={signOut} className={btnClasses('secondary', 'sm')} aria-label="Keluar">
+              <button type="button" onClick={() => setConfirmLogout(true)} className={btnClasses('secondary', 'sm')} aria-label="Keluar">
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </>
@@ -64,6 +69,12 @@ export function Navbar() {
         </span>
       </div>
     </nav>
+    <LogoutConfirmModal
+      open={confirmLogout}
+      onClose={() => setConfirmLogout(false)}
+      onConfirm={signOut}
+    />
+    </>
   );
 }
 
