@@ -12,6 +12,11 @@ export async function requestSnapToken(orderId) {
   return api.post(`/payments/${orderId}/snap-token`, { query: checkoutIdentity() });
 }
 
+/** Tanya status terbaru ke Midtrans lewat backend (tanpa webhook). */
+export async function syncPayment(orderId) {
+  return api.post(`/payments/${orderId}/sync`, { query: checkoutIdentity() });
+}
+
 let snapLoader = null;
 
 /** Muat snap.js sekali per halaman, dengan client key dari backend. */

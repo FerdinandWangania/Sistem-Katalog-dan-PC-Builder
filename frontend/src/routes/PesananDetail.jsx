@@ -15,7 +15,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { cancelOrder, getOrder, payOrder } from '../lib/orders.js';
-import { getPaymentConfig, loadSnap, requestSnapToken } from '../lib/payments.js';
+import { getPaymentConfig, loadSnap, requestSnapToken, syncPayment } from '../lib/payments.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
 import { Shell } from '../components/Layout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
@@ -192,6 +192,8 @@ function PesananDetailInner() {
   const pollPaid = async (attempts = 10) => {
     for (let i = 0; i < attempts; i += 1) {
       await new Promise((resolve) => { window.setTimeout(resolve, 3000); });
+      // Webhook belum tentu sampai; tanya status langsung ke Midtrans dulu.
+      await syncPayment(idOf(order)).catch(() => {});
       const data = await refresh();
       const latest = data?.payments?.[data.payments.length - 1];
       if (latest?.status === 'paid' || (data?.status && data.status !== 'pending')) {

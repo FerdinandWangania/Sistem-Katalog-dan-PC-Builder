@@ -49,6 +49,7 @@ class MidtransPaymentTest extends TestCase
             'midtrans.client_key' => 'client-key',
             'midtrans.is_production' => false,
             'midtrans.snap_url' => 'https://midtrans.test/snap/v1/transactions',
+            'midtrans.core_url' => 'https://midtrans.test',
             'midtrans.finish_url' => 'https://frontend.test/orders/finish',
         ]);
 
@@ -331,6 +332,61 @@ class MidtransPaymentTest extends TestCase
 
         $this->assertSame('pending', $payment->fresh()->status);
         $this->assertSame('pending', $order->fresh()->status);
+    }
+
+    public function test_status_sync_updates_payment_without_webhook(): void
+    {
+        [$order, $payment] = $this->makeOrder();
+
+        Http::fake([
+            'https://midtrans.test/v2/'.$order->order_number.'/status' => Http::response([
+                'status_code' => '200',
+                'order_id' => $order->order_number,
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+                'gross_amount' => '1025000.00',
+                'transaction_id' => 'trx-sync-1',
+                'payment_type' => 'bank_transfer',
+                'va_numbers' => [['bank' => 'bca', 'va_number' => '9988776655']],
+            ], 200),
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/payments/'.$order->_id.'/sync')
+            ->assertOk()
+            ->assertJsonPath('data.payment.status', 'paid')
+            ->assertJsonPath('data.payment.va_number', '9988776655');
+
+        $this->assertSame('processing', $order->fresh()->status);
+        $this->assertNotNull($payment->fresh()->paid_at);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->otherToken)
+            ->postJson('/api/payments/'.$order->_id.'/sync')
+            ->assertForbidden();
+    }
+
+    public function test_status_sync_keeps_pending_without_writing_logs(): void
+    {
+        [$order] = $this->makeOrder();
+
+        Http::fake([
+            'https://midtrans.test/v2/'.$order->order_number.'/status' => Http::response([
+                'status_code' => '201',
+                'order_id' => $order->order_number,
+                'transaction_status' => 'pending',
+                'fraud_status' => 'accept',
+                'gross_amount' => '1025000.00',
+                'transaction_id' => 'trx-sync-pending',
+                'payment_type' => 'bank_transfer',
+            ], 200),
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/payments/'.$order->_id.'/sync')
+            ->assertOk()
+            ->assertJsonPath('data.payment.status', 'pending');
+
+        $this->assertSame(0, PaymentLog::where('order_id', $order->_id)->count());
     }
 
     /**

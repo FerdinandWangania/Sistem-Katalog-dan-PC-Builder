@@ -238,6 +238,81 @@ class PaymentController extends Controller
     }
 
     /**
+     * Sinkronisasi status langsung ke Core API Midtrans (tanpa webhook).
+     * POST /api/payments/{orderId}/sync
+     */
+    public function syncStatus(Request $request, string $orderId): JsonResponse
+    {
+        if (! config('payments.status_sync_enabled')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Sinkronisasi status pembayaran dimatikan.',
+            ], 403);
+        }
+
+        $order = Order::find($orderId);
+
+        if (! $order) {
+            return $this->notFound('Pesanan tidak ditemukan');
+        }
+
+        if (! $this->canAccessOrder($request, $order)) {
+            return $this->forbidden('Anda tidak berhak melihat pembayaran ini');
+        }
+
+        $payment = Payment::where('order_id', $order->_id)->orderBy('created_at', 'desc')->first();
+
+        if (! $payment) {
+            return $this->notFound('Data pembayaran tidak ditemukan untuk pesanan ini');
+        }
+
+        if (in_array($payment->status, ['paid', 'refunded'], true) || $order->status !== 'pending') {
+            $order->load(['items.product', 'payments']);
+
+            return response()->json([
+                'status' => 'success',
+                'data' => ['order' => $order, 'payment' => $payment],
+            ]);
+        }
+
+        try {
+            $payload = $this->snapService->transactionStatus((string) $order->order_number);
+        } catch (Throwable $exception) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal memeriksa status ke Midtrans: '.$exception->getMessage(),
+            ], 502);
+        }
+
+        if ($payload === null) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Transaksi belum dibuat di Midtrans',
+                'data' => ['order' => $order, 'payment' => $payment],
+            ]);
+        }
+
+        $payload['_source'] = 'status_sync';
+        $payload['order_id'] = (string) $order->order_number;
+        $transactionStatus = (string) ($payload['transaction_status'] ?? '');
+        $fraudStatus = (string) ($payload['fraud_status'] ?? '');
+
+        // Jangan menulis log berulang saat status masih menunggu (dipanggil polling).
+        $final = in_array($transactionStatus, ['settlement', 'deny', 'cancel', 'failure', 'expire', 'refund', 'partial_refund'], true)
+            || ($transactionStatus === 'capture' && $fraudStatus !== 'challenge');
+
+        if (! $final) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Pembayaran masih menunggu',
+                'data' => ['order' => $order, 'payment' => $payment],
+            ]);
+        }
+
+        return $this->applyStatus($payload);
+    }
+
+    /**
      * Webhook Midtrans. Wajib signature SHA512 yang valid.
      * POST /api/payments/callback
      */
@@ -258,6 +333,19 @@ class PaymentController extends Controller
         if (! hash_equals($expected, $signature)) {
             return $this->forbidden('Signature callback tidak valid');
         }
+
+        return $this->applyStatus($payload);
+    }
+
+    /**
+     * Terapkan status gateway, dipakai callback webhook maupun sync Core API.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function applyStatus(array $payload): JsonResponse
+    {
+        $orderNumber = (string) ($payload['order_id'] ?? '');
+        $grossAmount = (string) ($payload['gross_amount'] ?? '');
 
         $order = Order::where('order_number', $orderNumber)->first();
 

@@ -76,6 +76,38 @@ class SnapService
         return $serverKey !== '' && $clientKey !== '';
     }
 
+    /**
+     * Status transaksi dari Core API. Null bila transaksi belum ada (404).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function transactionStatus(string $orderNumber): ?array
+    {
+        $serverKey = (string) config('midtrans.server_key');
+
+        if ($serverKey === '') {
+            throw new RuntimeException('MIDTRANS_SERVER_KEY belum dikonfigurasi');
+        }
+
+        $response = Http::withBasicAuth($serverKey, '')
+            ->acceptJson()
+            ->connectTimeout(5)
+            ->timeout(20)
+            ->get($this->coreUrl().'/v2/'.rawurlencode($orderNumber).'/status');
+
+        if ($response->status() === 404) {
+            return null;
+        }
+
+        if (! $response->successful()) {
+            $message = $response->json('status_message') ?? 'Midtrans menolak permintaan status';
+
+            throw new RuntimeException((string) $message);
+        }
+
+        return $response->json();
+    }
+
     public function snapScriptUrl(): string
     {
         $configured = config('midtrans.snap_script_url');
@@ -196,6 +228,19 @@ class SnapService
         return $this->isProduction()
             ? 'https://app.midtrans.com/snap/v1/transactions'
             : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
+    }
+
+    private function coreUrl(): string
+    {
+        $configured = config('midtrans.core_url');
+
+        if ($configured !== null && $configured !== '') {
+            return rtrim((string) $configured, '/');
+        }
+
+        return $this->isProduction()
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com';
     }
 
     private function isProduction(): bool
