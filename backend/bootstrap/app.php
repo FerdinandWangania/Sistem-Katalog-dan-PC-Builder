@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdminOnly;
+use App\Http\Middleware\EnsureEmailVerified;
 use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\FinanceAccess;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->api(append: [
             EnsurePasswordChanged::class,
+            EnsureEmailVerified::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -47,6 +47,13 @@ async function parseBody(res) {
   }
 }
 
+function redirectToVerification() {
+  if (typeof window === 'undefined') return;
+  if (window.location.pathname.startsWith('/verifikasi-email')) return;
+  const email = getAuth()?.email;
+  window.location.assign(`/verifikasi-email${email ? `?email=${encodeURIComponent(email)}` : ''}`);
+}
+
 export async function request(method, path, { query, body } = {}) {
   const res = await fetch(buildUrl(path, query), {
     method,
@@ -54,7 +61,10 @@ export async function request(method, path, { query, body } = {}) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const payload = await parseBody(res);
-  if (!res.ok) throw new ApiError(res.status, payload);
+  if (!res.ok) {
+    if (res.status === 403 && payload?.email_verified === false) redirectToVerification();
+    throw new ApiError(res.status, payload);
+  }
   return payload;
 }
 
@@ -81,7 +91,10 @@ export async function upload(path, formData) {
     body: formData,
   });
   const payload = await parseBody(res);
-  if (!res.ok) throw new ApiError(res.status, payload);
+  if (!res.ok) {
+    if (res.status === 403 && payload?.email_verified === false) redirectToVerification();
+    throw new ApiError(res.status, payload);
+  }
   return payload;
 }
 

@@ -12,6 +12,9 @@ import { isAdmin as isAdminAuth, login } from '@/lib/auth.js';
 
 function targetAfterLogin(auth, from) {
   if (auth?.must_change_password) return '/ganti-password';
+  if (auth && !auth.email_verified_at) {
+    return `/verifikasi-email?email=${encodeURIComponent(auth.email || '')}`;
+  }
   if (from) return from;
   return isAdminAuth(auth) ? '/admin' : '/';
 }

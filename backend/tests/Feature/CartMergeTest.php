@@ -62,13 +62,16 @@ class CartMergeTest extends TestCase
         $response = $this->postJson('/api/register', [
             'name' => 'Merge Register',
             'email' => $email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
             'session_id' => $sessionId,
         ])->assertCreated();
 
         $userId = (string) $response->json('data.user.id');
         $token = (string) $response->json('data.token');
         $this->userIds[] = $userId;
+
+        // Gate verifikasi email aktif; tandai verified agar fokus tes tetap cart merge.
+        User::where('email', $email)->update(['email_verified_at' => now()]);
 
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/cart?user_id='.$userId)
@@ -89,7 +92,7 @@ class CartMergeTest extends TestCase
         $user = User::create([
             'name' => 'Merge Login',
             'email' => 'merge-login-'.uniqid().'@example.com',
-            'password' => Hash::make('secret123'),
+            'password' => Hash::make('Secret123'),
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,
@@ -103,7 +106,7 @@ class CartMergeTest extends TestCase
 
         $token = (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'secret123',
+            'password' => 'Secret123',
             'session_id' => $sessionId,
         ])->assertOk()->json('data.token');
 
