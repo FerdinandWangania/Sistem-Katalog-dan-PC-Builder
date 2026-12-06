@@ -38,7 +38,7 @@ class DebugTokenTest extends TestCase
             ->assertJsonMissingPath('data.reset_token');
     }
 
-    public function test_otp_is_never_exposed_even_in_debug_mode(): void
+    public function test_otp_and_reset_token_are_never_exposed_even_in_debug_mode(): void
     {
         config(['app.debug' => true]);
 
@@ -54,9 +54,8 @@ class DebugTokenTest extends TestCase
         $register->assertJsonPath('data.email_sent', true);
         $this->userIds[] = (string) User::where('email', $email)->first()->_id;
 
-        // Token reset password tetap tersedia di debug untuk kebutuhan dev.
         $this->postJson('/api/forgot-password', ['email' => $email])
             ->assertOk()
-            ->assertJsonStructure(['data' => ['reset_token']]);
+            ->assertJsonMissingPath('data.reset_token');
     }
 }

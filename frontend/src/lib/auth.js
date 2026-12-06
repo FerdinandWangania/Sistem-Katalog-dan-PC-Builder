@@ -132,7 +132,7 @@ export async function resendVerification() {
 
 export async function forgotPassword(email) {
   const res = await api.post('/forgot-password', { body: { email } });
-  return { message: res.message, resetToken: res.data?.reset_token || null };
+  return { message: res.message };
 }
 
 export async function resetPassword({ email, token, password }) {

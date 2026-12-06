@@ -61,14 +61,6 @@ export default function ForgotPassword() {
             <AlertTitle>Cek email kamu</AlertTitle>
             <AlertDescription>
               <p className="m-0">{result.message}</p>
-              {result.resetToken && (
-                <Link
-                  to={`/reset-password?email=${encodeURIComponent(email.trim())}&token=${encodeURIComponent(result.resetToken)}`}
-                  className="mt-1 inline-block font-bold text-primary"
-                >
-                  Mode dev: buka halaman reset
-                </Link>
-              )}
             </AlertDescription>
           </Alert>
         )}

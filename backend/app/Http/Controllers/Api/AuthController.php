@@ -249,9 +249,9 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         $request->user()->update([
-            'api_token' => null,
             'token_expires_at' => null,
         ]);
+        $request->user()->unset('api_token');
 
         return response()->json([
             'status' => 'success',
@@ -368,7 +368,6 @@ class AuthController extends Controller
         $validated = $request->validate(['email' => 'required|email']);
 
         $user = User::where('email', $validated['email'])->first();
-        $plain = null;
 
         if ($user) {
             $plain = Str::random(40);
@@ -376,18 +375,12 @@ class AuthController extends Controller
                 'reset_token' => hash('sha256', $plain),
                 'reset_expires_at' => now()->addHour(),
             ]);
-            $this->sendMail($user->email, new ResetPasswordMail($plain, $user->name));
-        }
-
-        $data = [];
-        if (config('app.debug') && $plain !== null) {
-            $data['reset_token'] = $plain;
+            $this->sendMail($user->email, new ResetPasswordMail($plain, $user->name, $user->email));
         }
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Jika email terdaftar, token reset telah dikirim',
-            'data' => $data,
+            'message' => 'Jika email terdaftar, tautan reset telah dikirim',
         ]);
     }
 
@@ -420,9 +413,11 @@ class AuthController extends Controller
             'must_change_password' => false,
             'reset_token' => null,
             'reset_expires_at' => null,
-            'api_token' => null,
             'token_expires_at' => null,
         ]);
+        // Jangan tulis api_token: null — sparse unique index tetap mengindeks
+        // null sehingga akun kedua yang logout/reset kena E11000.
+        $user->unset('api_token');
 
         return response()->json([
             'status' => 'success',
