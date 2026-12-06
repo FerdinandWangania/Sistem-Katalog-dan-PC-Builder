@@ -155,6 +155,11 @@ function CheckoutInner() {
   const promoItemsById = new Map((promo?.items || []).map((line) => [String(line.cart_item_id), line]));
   const qrisLimit = Number(store.qris_max_amount) || 0;
   const qrisBlocked = total > qrisLimit;
+
+  // Jangan biarkan QRIS tetap terpilih saat total melewati batas.
+  useEffect(() => {
+    if (qrisBlocked && method === 'qris') setMethod('va_bca');
+  }, [qrisBlocked, method]);
   const methodCfg = METHODS.find((m) => m.key === method) || METHODS[2];
   const visibleMethods = showAllMethods ? METHODS : METHODS.slice(0, 3);
 
@@ -691,21 +696,42 @@ function CheckoutInner() {
 
             <h3 className="m-0 mt-4 pt-3 border-t border-border text-[0.9rem] font-extrabold">Metode Pembayaran</h3>
             <div className="flex flex-col gap-2 mt-2" role="radiogroup" aria-label="Metode pembayaran">
-              {visibleMethods.map(({ key, label, sub, Icon }) => (
-                <label key={key} className={`flex items-center gap-3 border rounded-2xl px-4 py-2.5 cursor-pointer ${method === key ? 'border-primary bg-primary/5' : 'border-border'}`}>
-                  <input type="radio" name="paymethod" checked={method === key} onChange={() => setMethod(key)} className="w-4 h-4 accent-primary" />
-                  <Icon className="w-5 h-5 text-secondary shrink-0" />
-                  <span className="flex-1">
-                    <strong className="block text-[0.85rem]">{label}</strong>
-                    <span className="block text-[0.72rem] text-muted">{sub}</span>
-                    {key === 'qris' && qrisBlocked && (
-                      <span className="block text-[0.72rem] font-semibold text-danger bg-danger/10 rounded-lg px-2 py-1 mt-1">
-                        Melebihi batas maksimal ({formatIDR(qrisLimit)})
-                      </span>
-                    )}
-                  </span>
-                </label>
-              ))}
+              {visibleMethods.map(({ key, label, sub, Icon }) => {
+                const disabled = key === 'qris' && qrisBlocked;
+
+                return (
+                  <label
+                    key={key}
+                    aria-disabled={disabled}
+                    className={[
+                      'flex items-center gap-3 border rounded-2xl px-4 py-2.5 transition',
+                      disabled
+                        ? 'cursor-not-allowed opacity-60 bg-subtle/40 border-border'
+                        : 'cursor-pointer',
+                      !disabled && method === key ? 'border-primary bg-primary/5' : 'border-border',
+                    ].join(' ')}
+                  >
+                    <input
+                      type="radio"
+                      name="paymethod"
+                      checked={!disabled && method === key}
+                      disabled={disabled}
+                      onChange={() => { if (!disabled) setMethod(key); }}
+                      className={`w-4 h-4 accent-primary ${disabled ? 'cursor-not-allowed' : ''}`}
+                    />
+                    <Icon className="w-5 h-5 text-secondary shrink-0" />
+                    <span className="flex-1">
+                      <strong className="block text-[0.85rem]">{label}</strong>
+                      <span className="block text-[0.72rem] text-muted">{sub}</span>
+                      {disabled && (
+                        <span className="block text-[0.72rem] font-semibold text-danger bg-danger/10 rounded-lg px-2 py-1 mt-1">
+                          Melebihi batas maksimal ({formatIDR(qrisLimit)})
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                );
+              })}
             </div>
             {!showAllMethods ? (
               <button onClick={() => setShowAllMethods(true)} className="w-full bg-transparent border-0 text-primary text-[0.82rem] font-bold cursor-pointer mt-2 inline-flex items-center justify-center gap-1">
