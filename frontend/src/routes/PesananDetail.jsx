@@ -14,7 +14,7 @@ import {
   RotateCcw,
   Wallet,
 } from 'lucide-react';
-import { cancelOrder, getOrder, payOrder } from '../lib/orders.js';
+import { cancelOrder, getOrder, getSnapToken, loadSnapScript, payOrder } from '../lib/orders.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
 import { Shell } from '../components/Layout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
@@ -168,6 +168,44 @@ function PesananDetailInner() {
       setPayFailed(true);
       await refresh(); // mis. order ternyata sudah kedaluwarsa -> tampil state Kedaluwarsa
       toast.error(e.payload?.message || e.message || 'Pembayaran gagal. Coba Bayar Ulang.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const paySnap = async () => {
+    if (busy) return;
+    setBusy(true);
+    setPayFailed(false);
+    try {
+      const res = await getSnapToken(order.id || order._id);
+      const { snap_token: token, snap_script_url: scriptUrl, client_key: clientKey } = res.data || {};
+      if (!token) throw new Error('Token Midtrans tidak diterima dari backend.');
+      await loadSnapScript(scriptUrl, clientKey);
+      await new Promise((resolve) => {
+        window.snap.pay(token, {
+          onSuccess: () => {
+            toast.success('Pembayaran Midtrans berhasil! Menunggu verifikasi.');
+            resolve();
+          },
+          onPending: () => {
+            toast.success('Transaksi dibuat. Selesaikan pembayaran di jendela Midtrans.');
+            resolve();
+          },
+          onError: () => {
+            setPayFailed(true);
+            toast.error('Pembayaran Midtrans gagal. Order yang sama masih bisa dipakai.');
+            resolve();
+          },
+          onClose: () => {
+            toast.error('Jendela Midtrans ditutup sebelum pembayaran selesai.');
+            resolve();
+          },
+        });
+      });
+      await refresh();
+    } catch (e) {
+      toast.error(e.payload?.message || e.message || 'Midtrans belum siap. Cek kredensial sandbox di backend.');
     } finally {
       setBusy(false);
     }
@@ -361,8 +399,11 @@ function PesananDetailInner() {
                   ))}
                 </div>
                 <div className="flex gap-2 mt-4 flex-wrap">
-                  <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={pay}>
-                    {busy ? 'Memproses…' : payFailed ? 'Bayar Ulang (Order Sama)' : 'Bayar Sekarang (Simulasi)'}
+                  <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={paySnap}>
+                    {busy ? 'Memproses…' : 'Bayar via Midtrans'}
+                  </button>
+                  <button className={btnClasses('secondary', null)} disabled={busy || expired} onClick={pay} title="Bayar instan tanpa Midtrans (untuk demo)">
+                    {busy ? 'Memproses…' : payFailed ? 'Bayar Ulang (Order Sama)' : 'Simulasi'}
                   </button>
                   {!expired && (
                   <button className={btnClasses('secondary', null)} disabled={busy} onClick={() => setConfirmCancel(true)}>

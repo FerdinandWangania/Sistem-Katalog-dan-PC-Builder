@@ -168,6 +168,40 @@ export async function checkoutOrder(input = {}) {
   }
 }
 
+/**
+ * POST /payments/{orderId}/snap-token — minta token Midtrans Snap.
+ * Backend mengembalikan { snap_token, snap_redirect_url, client_key,
+ * snap_script_url }. Di mode mock, Midtrans tidak tersedia.
+ */
+export async function getSnapToken(orderId) {
+  try {
+    return await api.post(`/payments/${orderId}/snap-token`, { query: orderQuery() });
+  } catch (e) {
+    if (!shouldMock(e)) throw e;
+    throw Object.assign(new Error('Midtrans tidak tersedia dalam mode mock.'), { status: 503 });
+  }
+}
+
+let snapScriptState = null;
+
+/** Muat snap.js Midtrans sekali saja; resolve saat window.snap siap. */
+export function loadSnapScript(src, clientKey) {
+  if (typeof window !== 'undefined' && window.snap) return Promise.resolve();
+  if (snapScriptState) return snapScriptState;
+  snapScriptState = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.setAttribute('data-client-key', clientKey);
+    script.onload = () => (window.snap ? resolve() : reject(new Error('Snap Midtrans gagal dimuat.')));
+    script.onerror = () => reject(new Error('Snap Midtrans gagal dimuat. Periksa koneksi.'));
+    document.body.appendChild(script);
+  }).catch((err) => {
+    snapScriptState = null;
+    throw err;
+  });
+  return snapScriptState;
+}
+
 /** POST /payments/{orderId}/pay — simulasi bayar (order yang sama untuk Bayar Ulang). */
 export async function payOrder(orderId) {
   try {
