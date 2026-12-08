@@ -202,6 +202,45 @@ export function loadSnapScript(src, clientKey) {
   return snapScriptState;
 }
 
+/**
+ * GET /payments/{orderId}/status — tanya status asli ke Midtrans lalu
+ * sinkronkan ke lokal (untuk localhost yang tak bisa menerima callback).
+ */
+export async function checkPaymentStatus(orderId) {
+  try {
+    return await api.get(`/payments/${orderId}/status`, { query: orderQuery() });
+  } catch (e) {
+    if (!shouldMock(e)) throw e;
+    throw Object.assign(new Error('Cek status tidak tersedia dalam mode mock.'), { status: 503 });
+  }
+}
+
+/**
+ * POST /payments/{orderId}/sync — kirim hasil Snap JS browser ke backend
+ * agar status lokal tersinkron tanpa menunggu callback.
+ */
+export async function syncSnapResult(orderId, result = {}) {
+  const body = {
+    transaction_status: result.transaction_status,
+    fraud_status: result.fraud_status,
+    payment_type: result.payment_type,
+    transaction_id: result.transaction_id,
+    gross_amount: result.gross_amount,
+    va_numbers: result.va_numbers,
+    permata_va_number: result.permata_va_number,
+    bca_va_number: result.bca_va_number,
+    bni_va_number: result.bni_va_number,
+    bri_va_number: result.bri_va_number,
+    qr_string: result.qr_string,
+  };
+  try {
+    return await api.post(`/payments/${orderId}/sync`, { query: orderQuery(), body });
+  } catch (e) {
+    if (!shouldMock(e)) throw e;
+    throw Object.assign(new Error('Sinkron hasil Snap tidak tersedia dalam mode mock.'), { status: 503 });
+  }
+}
+
 /** POST /payments/{orderId}/pay — simulasi bayar (order yang sama untuk Bayar Ulang). */
 export async function payOrder(orderId) {
   try {

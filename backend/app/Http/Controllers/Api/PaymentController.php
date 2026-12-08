@@ -232,10 +232,93 @@ class PaymentController extends Controller
             ]);
         }
 
+        return $this->syncFromGateway($order, $payload);
+    }
+
+    /**
+     * Tanya status asli ke Midtrans (Core API) lalu sinkronkan ke lokal.
+     * Callback Midtrans tidak bisa masuk ke localhost, jadi tombol
+     * "Cek Status" di frontend memakai endpoint ini.
+     * GET /api/payments/{orderId}/status
+     */
+    public function checkStatus(Request $request, string $orderId): JsonResponse
+    {
+        $order = Order::find($orderId);
+
+        if (! $order) {
+            return $this->notFound('Pesanan tidak ditemukan');
+        }
+
+        if (! $this->canAccessOrder($request, $order)) {
+            return $this->forbidden('Anda tidak berhak melihat pembayaran ini');
+        }
+
+        try {
+            $gateway = $this->snapService->transactionStatus($order->order_number);
+        } catch (Throwable $exception) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal mengecek status ke Midtrans: '.$exception->getMessage(),
+            ], 502);
+        }
+
+        $gateway['via'] = 'status-check';
+
+        return $this->syncFromGateway($order, $gateway, 'Pengecekan status');
+    }
+
+    /**
+     * Sinkronisasi dari hasil Snap JS di browser pembeli (onSuccess/onPending).
+     * Solusi deterministik untuk localhost: hasil asli Midtrans dikirim
+     * langsung oleh browser, tanpa menunggu callback maupun Core API.
+     * POST /api/payments/{orderId}/sync
+     */
+    public function syncFromResult(Request $request, string $orderId): JsonResponse
+    {
+        $order = Order::find($orderId);
+
+        if (! $order) {
+            return $this->notFound('Pesanan tidak ditemukan');
+        }
+
+        if (! $this->canAccessOrder($request, $order)) {
+            return $this->forbidden('Anda tidak berhak membayar pesanan ini');
+        }
+
+        $validated = $request->validate([
+            'transaction_status' => ['required', 'string', 'max:50'],
+            'fraud_status' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'payment_type' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'transaction_id' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'gross_amount' => ['sometimes', 'nullable', 'numeric'],
+            'va_numbers' => ['sometimes', 'nullable', 'array'],
+            'permata_va_number' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'bca_va_number' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'bni_va_number' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'bri_va_number' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'qr_string' => ['sometimes', 'nullable', 'string'],
+        ]);
+
+        $gateway = array_merge($validated, [
+            'gross_amount' => (string) ($validated['gross_amount'] ?? $order->total_amount),
+            'via' => 'snap-result',
+        ]);
+
+        return $this->syncFromGateway($order, $gateway, 'Sinkronisasi Snap');
+    }
+
+    /**
+     * Terapkan hasil gateway (callback maupun cek manual) ke order lokal.
+     * $gateway memakai kunci payload Midtrans (transaction_status, ...).
+     */
+    private function syncFromGateway(Order $order, array $gateway, string $source = 'Callback'): JsonResponse
+    {
+        $payload = $gateway;
         $transactionStatus = (string) ($payload['transaction_status'] ?? '');
         $fraudStatus = (string) ($payload['fraud_status'] ?? '');
         $gatewayTransactionId = (string) ($payload['transaction_id'] ?? '');
         $gatewayMethod = (string) ($payload['payment_type'] ?? '');
+        $grossAmount = (string) ($payload['gross_amount'] ?? '');
         $amount = (float) $grossAmount;
         $reconciledStatus = $this->reconcileStatus($transactionStatus, $fraudStatus);
         $amountMatches = abs($amount - (float) $order->total_amount) <= 0.01;
@@ -331,7 +414,7 @@ class PaymentController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Callback diproses',
+            'message' => $source.' diproses',
             'data' => [
                 'order' => $order,
                 'payment' => $payment->fresh(),

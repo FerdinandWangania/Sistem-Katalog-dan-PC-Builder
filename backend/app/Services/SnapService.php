@@ -50,6 +50,51 @@ class SnapService
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    public function transactionStatus(string $orderNumber): array
+    {
+        $serverKey = (string) config('midtrans.server_key');
+
+        if ($serverKey === '') {
+            throw new RuntimeException('MIDTRANS_SERVER_KEY belum dikonfigurasi');
+        }
+
+        // Catatan: Core API selalu balas HTTP 200; gagal/tidaknya ada di
+        // body (status_code + transaction_status). Jadi yang dicek body-nya.
+        $lastError = 'Respons status Midtrans tidak valid';
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $response = Http::withBasicAuth($serverKey, '')
+                ->acceptJson()
+                ->connectTimeout(5)
+                ->timeout(20)
+                ->get($this->apiUrl().'/v2/'.urlencode($orderNumber).'/status');
+
+            if ($response->successful()) {
+                $data = $response->json();
+
+                if (is_array($data) && ($data['transaction_status'] ?? '') !== '') {
+                    return $data;
+                }
+
+                $lastError = ($data['status_code'] ?? '') === '404'
+                    ? 'Transaksi belum terbaca di Midtrans, coba lagi beberapa saat'
+                    : ($data['status_message'] ?? 'Respons status Midtrans tidak valid');
+            } else {
+                $lastError = 'Midtrans menolak permintaan status (HTTP '.$response->status().')';
+                break;
+            }
+
+            if ($attempt < 5) {
+                sleep(3);
+            }
+        }
+
+        throw new RuntimeException($lastError);
+    }
+
     public function signature(string $orderId, string $statusCode, string $grossAmount): string
     {
         return hash(
@@ -172,6 +217,13 @@ class SnapService
             'credit_card' => ['credit_card'],
             default => ['bank_transfer'],
         };
+    }
+
+    private function apiUrl(): string
+    {
+        return $this->isProduction()
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com';
     }
 
     private function snapUrl(): string

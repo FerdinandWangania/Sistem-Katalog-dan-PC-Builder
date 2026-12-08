@@ -14,7 +14,7 @@ import {
   RotateCcw,
   Wallet,
 } from 'lucide-react';
-import { cancelOrder, getOrder, getSnapToken, loadSnapScript, payOrder } from '../lib/orders.js';
+import { cancelOrder, checkPaymentStatus, getOrder, getSnapToken, loadSnapScript, payOrder, syncSnapResult } from '../lib/orders.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
 import { Shell } from '../components/Layout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
@@ -182,14 +182,24 @@ function PesananDetailInner() {
       const { snap_token: token, snap_script_url: scriptUrl, client_key: clientKey } = res.data || {};
       if (!token) throw new Error('Token Midtrans tidak diterima dari backend.');
       await loadSnapScript(scriptUrl, clientKey);
+      const orderKey = order.id || order._id;
+      const syncResult = async (result) => {
+        try {
+          await syncSnapResult(orderKey, result || {});
+        } catch {
+          // Gagal sinkron tak menggagalkan alur; refresh + Cek Status menutupnya.
+        }
+      };
       await new Promise((resolve) => {
         window.snap.pay(token, {
-          onSuccess: () => {
-            toast.success('Pembayaran Midtrans berhasil! Menunggu verifikasi.');
+          onSuccess: async (result) => {
+            await syncResult(result);
+            toast.success('Pembayaran Midtrans berhasil! Status tersinkron.');
             resolve();
           },
-          onPending: () => {
-            toast.success('Transaksi dibuat. Selesaikan pembayaran di jendela Midtrans.');
+          onPending: async (result) => {
+            await syncResult(result);
+            toast.success('Transaksi dibuat. Selesaikan pembayaran di Midtrans, lalu Cek Status.');
             resolve();
           },
           onError: () => {
@@ -206,6 +216,20 @@ function PesananDetailInner() {
       await refresh();
     } catch (e) {
       toast.error(e.payload?.message || e.message || 'Midtrans belum siap. Cek kredensial sandbox di backend.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const checkStatus = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await checkPaymentStatus(order.id || order._id);
+      toast.success(res.message || 'Status diperbarui dari Midtrans.');
+      await refresh();
+    } catch (e) {
+      toast.error(e.payload?.message || e.message || 'Gagal mengecek status.');
     } finally {
       setBusy(false);
     }
@@ -405,6 +429,11 @@ function PesananDetailInner() {
                   <button className={btnClasses('secondary', null)} disabled={busy || expired} onClick={pay} title="Bayar instan tanpa Midtrans (untuk demo)">
                     {busy ? 'Memproses…' : payFailed ? 'Bayar Ulang (Order Sama)' : 'Simulasi'}
                   </button>
+                  {provider === 'midtrans' && (
+                    <button className={btnClasses('secondary', null)} disabled={busy || expired} onClick={checkStatus} title="Tanya status asli ke Midtrans lalu sinkronkan">
+                      {busy ? 'Memproses…' : 'Cek Status'}
+                    </button>
+                  )}
                   {!expired && (
                   <button className={btnClasses('secondary', null)} disabled={busy} onClick={() => setConfirmCancel(true)}>
                     Batalkan Pesanan
