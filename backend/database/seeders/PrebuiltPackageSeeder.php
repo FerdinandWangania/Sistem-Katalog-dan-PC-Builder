@@ -9,58 +9,87 @@ use Illuminate\Database\Seeder;
 
 class PrebuiltPackageSeeder extends Seeder
 {
+    /**
+     * Rakitan contoh agar halaman Paket & dashboard admin tidak kosong.
+     * Produk diambil dinamis dari katalog real (BLESSING): 1 produk termurah
+     * per kategori komponen. Aman bila kategori kosong — paket dilewati.
+     */
     public function run(): void
     {
         PrebuiltPackage::truncate();
         PackageItem::truncate();
 
-        // Ambil produk berdasarkan nama
-        $i9    = Product::where('name', 'like', '%i9-14900K%')->first();
-        $rtx   = Product::where('name', 'like', '%RTX 4090%')->first();
-        $ram32 = Product::where('name', 'like', '%Corsair Vengeance 32GB%')->first();
-        $ssd   = Product::where('name', 'like', '%Samsung 990 Pro%')->first();
-        $mobo  = Product::where('name', 'like', '%ROG Maximus%')->first();
-        $psu   = Product::where('name', 'like', '%Seasonic%')->first();
-        $case  = Product::where('name', 'like', '%O11 Dynamic%')->first();
+        $this->makePackage(
+            name: 'Gaming Beast — Intel Platform',
+            tag: 'gaming',
+            picks: [
+                'cpu' => ['brand' => 'Intel'],
+                'motherboard' => [],
+                'ram' => [],
+                'ssd' => [],
+                'gpu' => [],
+                'psu' => [],
+                'case' => [],
+            ],
+        );
 
-        $r9    = Product::where('name', 'like', '%Ryzen 9 7950X%')->first();
-        $rx7   = Product::where('name', 'like', '%RX 7900 XTX%')->first();
-        $ram64 = Product::where('name', 'like', '%Trident Z5 64GB%')->first();
-
-        // Paket 1: Gaming Beast
-        if ($i9 && $rtx && $ram32 && $ssd && $mobo && $psu && $case) {
-            $total = collect([$i9, $rtx, $ram32, $ssd, $mobo, $psu, $case])->sum('price');
-            $pkg = PrebuiltPackage::create([
-                'name'        => 'Gaming Beast — Intel + NVIDIA',
-                'tag'         => 'gaming',
-                'total_price' => $total,
-            ]);
-
-            foreach ([$i9, $rtx, $ram32, $ssd, $mobo, $psu, $case] as $product) {
-                PackageItem::create([
-                    'package_id' => $pkg->_id,
-                    'product_id' => $product->_id,
-                ]);
-            }
-        }
-
-        // Paket 2: Content Creator Workstation
-        if ($r9 && $rx7 && $ram64 && $ssd && $psu && $case) {
-            $total = collect([$r9, $rx7, $ram64, $ssd, $psu, $case])->sum('price');
-            $pkg2 = PrebuiltPackage::create([
-                'name'        => 'Content Creator — AMD Platform',
-                'tag'         => 'workstation',
-                'total_price' => $total,
-            ]);
-
-            foreach ([$r9, $rx7, $ram64, $ssd, $psu, $case] as $product) {
-                PackageItem::create([
-                    'package_id' => $pkg2->_id,
-                    'product_id' => $product->_id,
-                ]);
-            }
-        }
+        $this->makePackage(
+            name: 'Content Creator — AMD Platform',
+            tag: 'workstation',
+            picks: [
+                'cpu' => ['brand' => 'AMD'],
+                'motherboard' => [],
+                'ram' => [],
+                'ssd' => ['brand' => 'Samsung'],
+                'gpu' => [],
+                'psu' => [],
+                'case' => [],
+            ],
+        );
 
         $this->command->info('✓ Prebuilt packages berhasil di-seed.');
+    }
+
+    /**
+     * @param  array<string, array{brand?: string}>  $picks
+     */
+    private function makePackage(string $name, string $tag, array $picks): void
+    {
+        $products = [];
+
+        foreach ($picks as $category => $filter) {
+            $query = Product::where('category', $category)->where('stock', '>', 0);
+
+            if (! empty($filter['brand'])) {
+                $brand = $filter['brand'];
+                $branded = (clone $query)->where('brand', $brand)->orderBy('price')->first();
+                $products[] = $branded ?? $query->orderBy('price')->first();
+            } else {
+                $products[] = $query->orderBy('price')->first();
+            }
+        }
+
+        $products = array_values(array_filter($products));
+
+        if (count($products) < 4) {
+            $this->command->warn("! Paket '{$name}' dilewati: komponen tersedia < 4.");
+
+            return;
+        }
+
+        $total = collect($products)->sum('price');
+
+        $package = PrebuiltPackage::create([
+            'name' => $name,
+            'tag' => $tag,
+            'total_price' => $total,
+        ]);
+
+        foreach ($products as $product) {
+            PackageItem::create([
+                'package_id' => $package->_id,
+                'product_id' => $product->_id,
+            ]);
+        }
     }
 }

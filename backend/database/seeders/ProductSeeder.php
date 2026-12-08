@@ -9,6 +9,36 @@ use Illuminate\Support\Carbon;
 
 class ProductSeeder extends Seeder
 {
+    /**
+     * Foto katalog per kategori (file lokal di frontend/public/products).
+     * Seeder hanya menempel path; admin bisa menimpa lewat POST /api/uploads
+     * + PUT /api/products/{id} untuk foto produk asli.
+     */
+    public const IMAGE_BY_CATEGORY = [
+        'cpu' => '/products/cpu.svg',
+        'motherboard' => '/products/motherboard.svg',
+        'ram' => '/products/ram.svg',
+        'ssd' => '/products/ssd.svg',
+        'ssd_external' => '/products/ssd_external.svg',
+        'gpu' => '/products/gpu.svg',
+        'case' => '/products/case.svg',
+        'psu' => '/products/psu.svg',
+        'cooler' => '/products/cooler.svg',
+        'harddisk' => '/products/harddisk.svg',
+        'case_fan' => '/products/case_fan.svg',
+        'thermal_paste' => '/products/thermal_paste.svg',
+        'operating_system' => '/products/operating_system.svg',
+        'sound_card' => '/products/sound_card.svg',
+        'network_card' => '/products/network_card.svg',
+        'capture_card' => '/products/capture_card.svg',
+        'mouse' => '/products/mouse.svg',
+        'mousepad' => '/products/mousepad.svg',
+        'keyboard' => '/products/keyboard.svg',
+        'monitor' => '/products/monitor.svg',
+    ];
+
+    public const FALLBACK_IMAGE = '/products/default.svg';
+
     public function run(): void
     {
         Product::truncate();
@@ -51,6 +81,8 @@ class ProductSeeder extends Seeder
                     $enriched++;
                 }
 
+                $category = (string) ($product['category'] ?? '');
+
                 $rows[] = [
                     'category' => $product['category'],
                     'brand' => $product['brand'],
@@ -60,7 +92,7 @@ class ProductSeeder extends Seeder
                     'discount_price' => 0.0,
                     'hpp' => null,
                     'stock' => (int) ($product['stock'] ?? 10),
-                    'image' => null,
+                    'image' => self::IMAGE_BY_CATEGORY[$category] ?? self::FALLBACK_IMAGE,
                     'badge' => null,
                     'rating' => 0.0,
                     'review_count' => 0,

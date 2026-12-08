@@ -6,14 +6,14 @@
 export const mockPromotions = [
   {
     _id: 'mock-promo-1',
-    title: 'Super Resurgence — RTX 40 Super Series',
-    brands: ['NVIDIA', 'ASUS'],
+    title: 'Super Resurgence — ASUS Series',
+    brands: ['ASUS', 'MSI'],
     discount_percentage: 15,
     start_date: '2026-01-01T00:00:00.000Z',
     end_date: '2026-12-31T23:59:59.000Z',
-    banner_image: '',
+    banner_image: '/banners/promo-nvidia.svg',
     click_target_type: 'brand',
-    click_target_value: 'NVIDIA',
+    click_target_value: 'ASUS',
   },
   {
     _id: 'mock-promo-2',
@@ -22,7 +22,7 @@ export const mockPromotions = [
     discount_percentage: 10,
     start_date: '2026-01-01T00:00:00.000Z',
     end_date: '2026-12-31T23:59:59.000Z',
-    banner_image: '',
+    banner_image: '/banners/promo-intel-corsair.svg',
     click_target_type: 'category',
     click_target_value: 'CPU',
   },

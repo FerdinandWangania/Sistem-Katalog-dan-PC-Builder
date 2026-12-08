@@ -52,4 +52,7 @@ php artisan serve --port=8000        # API di http://127.0.0.1:8000/api
 ## Catatan
 - Auth pakai token Bearer (30 hari, rotate tiap login). Header: `Authorization: Bearer <token>`.
 - `APP_DEBUG=true` membocorkan token verifikasi/reset di response — matikan di produksi + sambungkan email beneran.
-- Payment masih simulasi (`POST /api/payments/{orderId}/pay`), Midtrans belum disambung.
+- Pembayaran: Midtrans Snap (`POST /api/payments/{order}/snap-token`, callback SHA512,
+  `GET /api/payments/{order}/instructions`); isi `MIDTRANS_SERVER_KEY` +
+  `MIDTRANS_CLIENT_KEY` sandbox di `.env`. `POST /api/payments/{orderId}/pay`
+  hanya simulasi lokal untuk testing.

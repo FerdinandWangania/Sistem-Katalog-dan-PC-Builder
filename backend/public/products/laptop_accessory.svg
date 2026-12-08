@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+<rect width="800" height="600" fill="#ECE9F3"/>
+<rect x="0" y="0" width="800" height="14" fill="#C6F135"/>
+<circle cx="400" cy="250" r="110" fill="#C6F135" opacity="0.35"/>
+<circle cx="400" cy="250" r="86" fill="#1A1B25"/>
+<text x="400" y="278" text-anchor="middle" font-family="sans-serif" font-size="64" font-weight="800" fill="#C6F135">LA</text>
+<text x="400" y="410" text-anchor="middle" font-family="sans-serif" font-size="44" font-weight="800" fill="#1A1B25">Laptop Accessory</text>
+<text x="400" y="452" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="600" fill="#6B6A7A">Katalog - BuildWise PC Store</text>
+<rect x="330" y="486" width="140" height="40" rx="20" fill="#1A1B25"/>
+<text x="400" y="513" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#C6F135">BuildWise</text>
+</svg>
