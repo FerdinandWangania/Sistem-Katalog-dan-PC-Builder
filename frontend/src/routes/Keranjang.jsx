@@ -218,7 +218,7 @@ function BuildCard({ build, kind, selected, onToggle, promoBrands, onEdit, onDel
             {components.map((item) => {
               const p = item.product || {};
               const Icon = CATEGORY_ICONS[p.category] || Box;
-              const key = item._id || `${item.product_id}-${item.qty}`;
+              const key = item.id || item._id || `${item.product_id}-${item.qty}`;
               return (
                 <li key={key} className="flex items-center gap-3 py-2 border-b border-border last:border-0">
                   <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-subtle text-secondary shrink-0">
@@ -291,7 +291,7 @@ function KeranjangInner() {
   const packageBuilds = cart?.package_builds || [];
   const allKeys = useMemo(
     () => [
-      ...catalogItems.map((i) => `c:${i._id}`),
+      ...catalogItems.map((i) => `c:${i.id || i._id}`),
       ...builderBuilds.map((b) => `b:${b.build_id}`),
       ...packageBuilds.map((b) => `p:${b.build_id}`),
     ],
@@ -315,7 +315,7 @@ function KeranjangInner() {
     let count = 0;
     let total = 0;
     for (const i of catalogItems) {
-      if (!selected.has(`c:${i._id}`)) continue;
+      if (!selected.has(`c:${i.id || i._id}`)) continue;
       count += Number(i.qty) || 0;
       total += (i.price_snapshot ?? effectivePrice(i.product)) * (Number(i.qty) || 0);
     }
@@ -331,7 +331,7 @@ function KeranjangInner() {
   }, [selected, catalogItems, builderBuilds, packageBuilds]);
 
   const changeQty = async (item, next) => {
-    const key = `c:${item._id}`;
+    const key = `c:${item.id || item._id}`;
     setBusyKey(key);
     try {
       await setCartItemQty(item, next);
@@ -344,7 +344,7 @@ function KeranjangInner() {
   };
 
   const deleteItem = async (item) => {
-    const key = `c:${item._id}`;
+    const key = `c:${item.id || item._id}`;
     setBusyKey(key);
     try {
       await removeCartItem(item);
@@ -450,7 +450,7 @@ function KeranjangInner() {
 
               {catalogItems.map((item) => {
                 const p = item.product || {};
-                const key = `c:${item._id}`;
+                const key = `c:${item.id || item._id}`;
                 const busy = busyKey === key;
                 return (
                   <div key={key} className="flex items-center gap-3 border-t border-border pt-3 flex-wrap">

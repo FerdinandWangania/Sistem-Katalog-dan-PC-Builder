@@ -160,7 +160,8 @@ function PesananDetailInner() {
     setBusy(true);
     setPayFailed(false);
     try {
-      await payOrder(order._id);
+      // Backend mengembalikan `id` (bukan `_id`); pakai keduanya agar URL valid.
+      await payOrder(order.id || order._id);
       toast.success('Pembayaran berhasil dikonfirmasi!');
       await refresh();
     } catch (e) {
@@ -176,7 +177,7 @@ function PesananDetailInner() {
     if (busy) return;
     setBusy(true);
     try {
-      await cancelOrder(order._id);
+      await cancelOrder(order.id || order._id);
       toast.success('Pesanan dibatalkan, stok dikembalikan.');
       await refresh();
     } catch (e) {
@@ -265,7 +266,7 @@ function PesananDetailInner() {
               {items.map((item, idx) => {
                 const p = item.product || {};
                 return (
-                  <li key={item._id || idx} className="flex items-center gap-3 py-2.5 border-t border-border">
+                  <li key={item.id || item._id || idx} className="flex items-center gap-3 py-2.5 border-t border-border">
                     {p.image ? (
                       <img src={p.image} alt="" className="w-14 h-14 rounded-xl object-cover bg-subtle shrink-0" />
                     ) : (
