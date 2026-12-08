@@ -253,6 +253,15 @@ class PaymentController extends Controller
             return $this->forbidden('Anda tidak berhak melihat pembayaran ini');
         }
 
+        $payment = Payment::where('order_id', $order->_id)->orderBy('created_at', 'desc')->first();
+
+        if (! $payment || ! $payment->snap_token) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Order ini belum dibayar via Midtrans. Klik Bayar via Midtrans dulu, selesaikan pembayaran, lalu Cek Status.',
+            ], 422);
+        }
+
         try {
             $gateway = $this->snapService->transactionStatus($order->order_number);
         } catch (Throwable $exception) {
