@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -30,7 +30,7 @@ import { btnClasses } from '../components/Button.jsx';
 
 const QRIS_LIMIT = 10000000;
 const SHIPPING_FLAT = 25000;
-const CC_FEE_RATE = 0.02;
+const CC_FEE_RATE = 0.029; // sama dengan ORDER_CC_SERVICE_FEE_PERCENT backend
 
 const cartItemId = (item) => item?.id || item?._id;
 
@@ -69,6 +69,7 @@ function CheckoutInner() {
   const [method, setMethod] = useState('va_bca');
   const [showAllMethods, setShowAllMethods] = useState(false);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false); // kunci anti double-order (klik ganda sebelum re-render)
   const [buildErrors, setBuildErrors] = useState([]);
   const [promoInput, setPromoInput] = useState('');
   const [promo, setPromo] = useState(null);
@@ -215,7 +216,7 @@ function CheckoutInner() {
   };
 
   const submit = async () => {
-    if (busy) return; // kunci anti double-order
+    if (busyRef.current) return; // kunci anti double-order
     if (method === 'qris' && qrisBlocked) {
       toast.error(`QRIS melebihi batas maksimal (${formatIDR(QRIS_LIMIT)}). Pilih metode lain.`);
       return;
@@ -225,13 +226,16 @@ function CheckoutInner() {
       toast.error('Pilih atau tambah alamat pengiriman dulu.');
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setBuildErrors([]);
     try {
-      // Backend P2: kirim address_id bila alamat berasal dari server;
-      // mode mock/legacy kirim string (address_id mock tak dikenal backend).
+      // Backend menghitung ongkir + fee dari shipping_method/payment_method;
+      // shipping_fee hanya untuk mode mock. address_id wajib ikut bila alamat
+      // berasal dari server (sebelumnya terbuang → 422 shipping_address).
       const body = {
         shipping_fee: ongkir + fee,
+        shipping_method: shipping === 'pickup' ? 'pickup' : 'courier',
         gateway_provider: methodCfg.provider,
         payment_method: method === 'qris' ? 'qris' : method === 'cc' ? 'credit_card' : 'bank_transfer',
       };
@@ -252,6 +256,7 @@ function CheckoutInner() {
         toast.error(e.payload?.message || e.message || 'Checkout gagal.');
       }
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -614,7 +619,7 @@ function CheckoutInner() {
             </div>
             {fee > 0 && (
               <div className="flex justify-between text-[0.85rem] mt-2">
-                <span className="text-secondary">Biaya layanan CC (2%)</span>
+                <span className="text-secondary">Biaya layanan CC (2,9%)</span>
                 <strong>{formatIDR(fee)}</strong>
               </div>
             )}

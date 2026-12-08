@@ -1,11 +1,21 @@
-import { Link } from 'react-router-dom';
-import { ShoppingCart } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { LogOut, ShoppingCart } from 'lucide-react';
 import { btnClasses } from './Button.jsx';
 import { MobileBottomNav } from './MobileBottomNav.jsx';
 import { useCartCount } from '../lib/cart.js';
+import { clearAuth, getAuth } from '../lib/session.js';
 
 export function Navbar() {
   const cartCount = useCartCount();
+  const navigate = useNavigate();
+  const auth = getAuth();
+
+  const logout = () => {
+    clearAuth();
+    navigate('/');
+    window.location.reload();
+  };
+
   return (
     <nav className="flex items-center justify-between gap-4 px-6 py-3 bg-surface text-ink border-b border-border sticky top-0 z-50">
       <Link to="/" className="font-black tracking-[0.1em] inline-flex items-center gap-[0.4rem] no-underline font-bold">
@@ -38,9 +48,20 @@ export function Navbar() {
           <Link to="/builder" className={btnClasses('primary', 'sm')}>
             PC Builder
           </Link>
-          <Link to="/login" className={btnClasses('cta', 'sm')}>
-            Log in
-          </Link>
+          {auth ? (
+            <>
+              <span className="hidden lg:inline text-[0.8rem] font-bold text-secondary max-w-[140px] truncate" title={auth.email || auth.name}>
+                Halo, {auth.name || auth.email || 'Pembeli'}
+              </span>
+              <button onClick={logout} className={btnClasses('secondary', 'sm')} aria-label="Keluar">
+                <LogOut className="w-4 h-4" /> Keluar
+              </button>
+            </>
+          ) : (
+            <Link to="/login" className={btnClasses('cta', 'sm')}>
+              Log in
+            </Link>
+          )}
         </span>
       </div>
     </nav>

@@ -13,6 +13,8 @@ import Checkout from './routes/Checkout.jsx';
 import Pesanan from './routes/Pesanan.jsx';
 import PesananDetail from './routes/PesananDetail.jsx';
 import LoginAdmin from './routes/LoginAdmin.jsx';
+import Login from './routes/Login.jsx';
+import Register from './routes/Register.jsx';
 import AdminProduk from './routes/admin/AdminProduk.jsx';
 import AdminPaket from './routes/admin/AdminPaket.jsx';
 import Paket from './routes/Paket.jsx';
@@ -41,7 +43,8 @@ const router = createBrowserRouter([
   { path: '/builder', element: <Builder /> },
   { path: '/keranjang', element: <Keranjang /> },
   { path: '/checkout', element: <Checkout /> },
-  { path: '/login', element: page('Login') },
+  { path: '/login', element: <Login /> },
+  { path: '/daftar', element: <Register /> },
   { path: '/pesanan', element: <Pesanan /> },
   { path: '/pesanan/:id', element: <PesananDetail /> },
   { path: '/paket', element: <Paket /> },
