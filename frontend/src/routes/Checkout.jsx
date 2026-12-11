@@ -889,7 +889,7 @@ function CheckoutInner() {
 
 export default function Checkout() {
   return (
-    <Shell hideBottomNav>
+    <Shell hideBottomNav hideFooter>
       <ToastProvider>
         <CheckoutInner />
       </ToastProvider>
