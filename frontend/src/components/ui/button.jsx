@@ -43,6 +43,8 @@ export const buttonVariants = tv({
     },
     variant: {
       default: "bg-primary text-primary-foreground hover:bg-primary/80",
+      accent: "bg-accent text-ink hover:brightness-95",
+      cta: "bg-primary text-primary-foreground hover:brightness-95",
       destructive: "bg-destructive/10 hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 text-destructive focus-visible:border-destructive/40 dark:hover:bg-destructive/30",
       ghost: "hover:bg-subtle hover:text-foreground dark:hover:bg-subtle/50 aria-expanded:bg-subtle aria-expanded:text-foreground",
       link: "text-primary underline-offset-4 hover:underline",
