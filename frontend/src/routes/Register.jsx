@@ -30,9 +30,10 @@ export default function Register() {
 
     try {
       const { user } = await registerBuyer(form);
-      setInfo(`Registrasi berhasil. Cek email ${user?.email || ''} untuk kode verifikasi sebelum checkout.`);
-      navigate('/', { replace: true });
-      window.location.reload();
+      setInfo(`Registrasi berhasil. Kode verifikasi dikirim ke ${user?.email || form.email}.`);
+      setTimeout(() => {
+        navigate(`/verifikasi?email=${encodeURIComponent(user?.email || form.email)}`, { replace: true });
+      }, 800);
     } catch (err) {
       if (err.status === 422 && err.fields) {
         setError(Object.values(err.fields).flat().join(' '));

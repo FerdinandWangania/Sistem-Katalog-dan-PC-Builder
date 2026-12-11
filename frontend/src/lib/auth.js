@@ -54,3 +54,15 @@ export async function logoutBuyer() {
   }
   clearAuth();
 }
+
+/** POST /api/verify-email { email, otp } — publik, tanpa login. */
+export async function verifyEmailOtp(email, otp) {
+  return api.post('/verify-email', {
+    body: { email: String(email || '').trim(), otp: String(otp || '').trim() },
+  });
+}
+
+/** POST /api/resend-verification — wajib login (Bearer terkirim otomatis). */
+export async function resendVerification() {
+  return api.post('/resend-verification', {});
+}

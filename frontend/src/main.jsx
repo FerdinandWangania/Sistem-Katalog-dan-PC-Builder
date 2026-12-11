@@ -15,6 +15,7 @@ import PesananDetail from './routes/PesananDetail.jsx';
 import LoginAdmin from './routes/LoginAdmin.jsx';
 import Login from './routes/Login.jsx';
 import Register from './routes/Register.jsx';
+import VerifyEmail from './routes/VerifyEmail.jsx';
 import AdminProduk from './routes/admin/AdminProduk.jsx';
 import AdminPaket from './routes/admin/AdminPaket.jsx';
 import Paket from './routes/Paket.jsx';
@@ -45,6 +46,7 @@ const router = createBrowserRouter([
   { path: '/checkout', element: <Checkout /> },
   { path: '/login', element: <Login /> },
   { path: '/daftar', element: <Register /> },
+  { path: '/verifikasi', element: <VerifyEmail /> },
   { path: '/pesanan', element: <Pesanan /> },
   { path: '/pesanan/:id', element: <PesananDetail /> },
   { path: '/paket', element: <Paket /> },

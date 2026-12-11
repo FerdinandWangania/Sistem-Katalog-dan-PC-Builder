@@ -252,6 +252,9 @@ function CheckoutInner() {
       if (e.status === 422 && Array.isArray(builds422)) {
         setBuildErrors(builds422);
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (e.status === 403 && /verifikasi/i.test(e.payload?.message || '')) {
+        toast.error('Verifikasi email dulu sebelum checkout.');
+        navigate('/verifikasi', { state: { from: '/checkout' } });
       } else {
         toast.error(e.payload?.message || e.message || 'Checkout gagal.');
       }
