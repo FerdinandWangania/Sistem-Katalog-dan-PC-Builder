@@ -1,6 +1,5 @@
 import { LogOut, Loader2 } from 'lucide-react';
 import { Modal } from '../Modal.jsx';
-import { btnClasses } from '../Button.jsx';
 import { getAuth } from '../../lib/session.js';
 
 /**
@@ -15,8 +14,8 @@ export function LogoutConfirmModal({ open, onClose, onConfirm, busy = false }) {
 
   return (
     <Modal open={open} headerless onClose={busy ? undefined : onClose} maxWidthClassName="max-w-[360px]">
-      <div className="-mx-6 -mt-6 rounded-t-[20px] bg-gradient-to-b from-danger/20 via-danger/5 to-transparent px-6 pb-2 pt-8 max-md:-mx-4 max-md:-mt-4 max-md:px-4 max-md:pt-7">
-        <span className="mx-auto flex size-[56px] items-center justify-center rounded-full bg-surface shadow-[0_10px_30px_-10px_rgba(220,38,38,0.6)] ring-1 ring-danger/15">
+      <div className="-mx-6 -mt-6 rounded-t-[20px] bg-gradient-to-b from-danger/10 via-danger/5 to-transparent px-6 pb-2 pt-8 max-md:-mx-4 max-md:-mt-4 max-md:px-4 max-md:pt-7">
+        <span className="mx-auto flex size-[56px] items-center justify-center rounded-full bg-surface shadow-[0_10px_24px_-14px_rgba(220,38,38,0.5)] ring-1 ring-danger/20">
           <LogOut className="size-[22px] text-danger" />
         </span>
       </div>
@@ -33,7 +32,7 @@ export function LogoutConfirmModal({ open, onClose, onConfirm, busy = false }) {
             autoFocus
             onClick={onClose}
             disabled={busy}
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-danger/20 bg-danger/10 px-4 py-2 text-[0.8rem] font-bold text-danger outline-none transition hover:bg-danger/15 focus-visible:ring-2 focus-visible:ring-danger/40 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-surface px-4 text-[0.8rem] font-bold text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Batal
           </button>
@@ -41,7 +40,7 @@ export function LogoutConfirmModal({ open, onClose, onConfirm, busy = false }) {
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={btnClasses('danger', 'sm', 'justify-center rounded-full text-[0.8rem]')}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-transparent bg-danger px-4 text-[0.8rem] font-bold text-surface transition-colors hover:bg-danger/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? (
               <>

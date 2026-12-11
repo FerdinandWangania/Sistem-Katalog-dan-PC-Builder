@@ -31,7 +31,7 @@ export function Modal({
               <DialogTitle className="m-0 text-[1.2rem] font-extrabold text-ink">{title}</DialogTitle>
               <DialogPrimitive.Close
                 aria-label="Tutup"
-                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-secondary transition hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-secondary transition hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
               >
                 <X className="size-5" />
               </DialogPrimitive.Close>
@@ -41,7 +41,7 @@ export function Modal({
           {headerless && (
             <DialogPrimitive.Close
               aria-label="Tutup"
-              className="absolute right-4 top-4 z-10 inline-flex size-8 items-center justify-center rounded-full text-secondary transition hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              className="absolute right-3 top-3 z-10 inline-flex size-9 items-center justify-center rounded-full text-secondary transition hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
             >
               <X className="size-5" />
             </DialogPrimitive.Close>
