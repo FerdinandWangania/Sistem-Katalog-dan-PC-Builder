@@ -159,18 +159,39 @@ function PesananDetailInner() {
     setBusy(true);
     setPayFailed(false);
     try {
-      const res = await getSnapToken(order.id || order._id);
+      const orderKey = order.id || order._id;
+      const res = await getSnapToken(orderKey);
       const { snap_token: token, snap_script_url: scriptUrl, client_key: clientKey } = res.data || {};
       if (!token) throw new Error('Token Midtrans tidak diterima dari backend.');
       await loadSnapScript(scriptUrl, clientKey);
+      // Tanya status asli ke Midtrans berulang kali sampai lunas/timeout.
+      // Verifikasi tetap di server (Core API + server key), browser hanya memicu.
+      const pollPaid = async (attempts, delayMs) => {
+        for (let i = 0; i < attempts; i++) {
+          try {
+            const st = await checkPaymentStatus(orderKey);
+            if (st.data?.order?.status && st.data.order.status !== 'pending') return true;
+          } catch {
+            // Abaikan dan coba lagi (Midtrans sandbox kadang lambat terbaca).
+          }
+          if (i < attempts - 1) await new Promise((r) => setTimeout(r, delayMs));
+        }
+        return false;
+      };
       await new Promise((resolve) => {
         window.snap.pay(token, {
-          onSuccess: () => {
-            toast.success('Pembayaran selesai di Midtrans. Menunggu konfirmasi resmi.');
+          onSuccess: async () => {
+            toast.success('Pembayaran selesai di Midtrans. Memverifikasi…');
+            const confirmed = await pollPaid(8, 4000);
+            if (confirmed) toast.success('Pembayaran terverifikasi! Menampilkan hasil.');
+            else toast.error('Verifikasi belum selesai. Klik Cek Status untuk memeriksa.');
             resolve();
           },
-          onPending: () => {
-            toast.success('Transaksi dibuat. Selesaikan pembayaran di Midtrans, lalu Cek Status.');
+          onPending: async () => {
+            toast.success('Transaksi dibuat. Memeriksa status ke Midtrans…');
+            const confirmed = await pollPaid(3, 4000);
+            if (confirmed) toast.success('Pembayaran terverifikasi! Menampilkan hasil.');
+            else toast.success('Selesaikan pembayaran di Midtrans, lalu Cek Status bila perlu.');
             resolve();
           },
           onError: () => {
