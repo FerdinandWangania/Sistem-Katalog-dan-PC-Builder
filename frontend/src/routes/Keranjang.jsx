@@ -165,7 +165,9 @@ function BuildCard({ build, kind, selected, onToggle, promoBrands, onEdit, onDel
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left"
         >
           <span className="min-w-0">
-            <span className="block truncate text-[0.95rem] font-bold text-ink">{build.build_name || 'Rakitan PC'}</span>
+            <span className="block truncate text-[0.95rem] font-bold text-ink">
+              {build.build_name || (kind === 'package' ? 'Paket rakitan' : 'Rakitan PC')}
+            </span>
             <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-subtle px-2 py-0.5 text-[0.68rem] font-bold text-secondary">
               <BadgeIcon className="h-3 w-3" /> {badge} · {components.length} komponen
             </span>

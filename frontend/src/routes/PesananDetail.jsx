@@ -22,6 +22,7 @@ import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
 import { Modal } from '../components/Modal.jsx';
+import { CategoryArt } from '../components/ProductCard.jsx';
 
 const EXPIRY_HOURS = 24;
 // Model Mongo diserialisasi dengan `id`; `_id` hanya ada pada fallback mock.
@@ -98,11 +99,13 @@ function CopyValue({ value, label }) {
   };
   return (
     <button
+      type="button"
       onClick={copy}
       title={`Salin ${label}`}
-      className="inline-flex items-center gap-2 bg-subtle border border-border rounded-full px-3 py-1.5 text-[0.85rem] font-extrabold text-ink cursor-pointer hover:border-primary"
+      aria-label={`Salin ${label}: ${value}`}
+      className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-full border border-border bg-subtle px-3 py-1.5 font-mono text-[0.82rem] font-extrabold text-ink transition-colors hover:border-primary"
     >
-      {value} <Copy className="w-3.5 h-3.5 text-secondary" />
+      <span className="truncate">{value}</span> <Copy className="h-3.5 w-3.5 shrink-0 text-secondary" />
     </button>
   );
 }
@@ -272,7 +275,7 @@ function PesananDetailInner() {
   return (
     <div className="max-w-[1200px] mx-auto px-5 py-6 max-md:px-4 max-md:pb-28">
       <div className="flex items-center gap-2 text-[0.82rem] mb-3">
-        <Link to="/pesanan" className="inline-flex items-center gap-1 text-secondary no-underline font-semibold">
+        <Link to="/pesanan" className="inline-flex min-h-9 items-center gap-1 py-1 text-secondary no-underline font-semibold hover:text-ink">
           <ChevronLeft className="w-4 h-4" /> Daftar Transaksi
         </Link>
         <span className="text-muted">/</span>
@@ -358,17 +361,17 @@ function PesananDetailInner() {
           </section>
 
           <section className="bg-surface border border-border rounded-3xl px-6 py-5 mt-5 max-md:px-4">
-            <h2 className="m-0 text-[1.1rem] font-extrabold">Detail Pesanan</h2>
+            <h2 className="m-0 text-[0.82rem] font-extrabold uppercase tracking-[0.1em] text-secondary">Detail Pesanan</h2>
             <ul className="m-0 mt-2 p-0 list-none">
               {items.map((item, idx) => {
                 const p = item.product || {};
                 return (
                   <li key={item._id || idx} className="flex items-center gap-3 py-2.5 border-t border-border">
                     {p.image ? (
-                      <img src={p.image} alt="" className="w-14 h-14 rounded-xl object-cover bg-subtle shrink-0" />
+                      <img src={p.image} alt="" className="size-14 shrink-0 rounded-xl border border-border bg-surface object-contain p-1" />
                     ) : (
-                      <span className="w-14 h-14 rounded-xl bg-subtle inline-flex items-center justify-center text-[0.6rem] font-bold text-muted shrink-0">
-                        {p.category || 'Produk'}
+                      <span className="size-14 shrink-0 overflow-hidden rounded-xl">
+                        <CategoryArt category={p.category} compact />
                       </span>
                     )}
                     <span className="flex-1 min-w-0">
@@ -406,8 +409,12 @@ function PesananDetailInner() {
         </div>
       ) : (
         <>
-          <p className="text-[0.8rem] text-muted tracking-wide mb-1">TRANSAKSI ID/#{order.order_number}</p>
-          <h1 className="m-0 mb-4 text-[1.6rem] font-extrabold max-md:text-[1.25rem]">Selesaikan Pembayaran Anda</h1>
+          <p className="mb-1 text-[0.68rem] font-extrabold uppercase tracking-[0.16em] text-muted">
+            Transaksi ID/#{order.order_number}
+          </p>
+          <h1 className="m-0 mb-4 text-[1.7rem] font-extrabold leading-tight tracking-[-0.02em] text-ink max-md:text-[1.3rem]">
+            Selesaikan Pembayaran Anda
+          </h1>
           {payFailed && (
             <div className="flex items-start gap-2 bg-danger/10 border border-danger/30 text-danger rounded-2xl px-4 py-3 mb-5 text-[0.85rem]" role="alert">
               <CircleAlert className="w-4 h-4 mt-0.5 shrink-0" />
@@ -452,7 +459,7 @@ function PesananDetailInner() {
               </section>
 
               <section className="bg-surface border border-border rounded-3xl px-6 py-5 max-md:px-4">
-                <h2 className="m-0 text-[1rem] font-extrabold">Panduan pembayaran</h2>
+                <h2 className="m-0 text-[0.82rem] font-extrabold uppercase tracking-[0.1em] text-secondary">Panduan Pembayaran</h2>
                 {gatewayPending ? (
                   <p className="m-0 mt-2 text-[0.85rem] text-secondary">
                     Tekan <strong>Bayar dengan Midtrans</strong> untuk melanjutkan. Nomor Virtual Account atau QR akan muncul di sini setelah transaksi dibuat.
@@ -494,8 +501,8 @@ function PesananDetailInner() {
               </section>
             </div>
 
-            <aside className="bg-surface border border-border rounded-3xl px-5 py-4 lg:sticky lg:top-[76px] max-lg:sticky max-lg:bottom-[76px] max-lg:z-30">
-              <h2 className="m-0 text-[1rem] font-extrabold">Ringkasan Pembelian</h2>
+            <aside className="rounded-[28px] border border-border bg-surface px-5 py-4 lg:sticky lg:top-[76px]">
+              <h2 className="m-0 text-[0.8rem] font-extrabold uppercase tracking-[0.1em] text-secondary">Ringkasan Pembelian</h2>
               <div className="flex justify-between text-[0.85rem] mt-3 pt-3 border-t border-border">
                 <span className="text-secondary">Item</span>
                 <strong>{items.reduce((s, i) => s + (Number(i.qty) || 0), 0)}</strong>

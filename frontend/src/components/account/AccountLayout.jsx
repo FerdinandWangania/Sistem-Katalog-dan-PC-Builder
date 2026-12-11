@@ -8,7 +8,7 @@ import { getAuth } from '@/lib/session.js';
 import { logout } from '@/lib/auth.js';
 
 const NAV = [
-  { key: 'profile', to: '/profil', label: 'Profile', icon: UserRound },
+  { key: 'profile', to: '/profil', label: 'Profil', icon: UserRound },
   { key: 'alamat', to: '/alamat', label: 'Daftar Alamat', icon: MapPin },
   { key: 'transaksi', to: '/pesanan', label: 'Transaksi', icon: ReceiptText },
 ];
@@ -100,7 +100,7 @@ export function AccountLayout({ active, user, children }) {
                   className="flex w-full items-center gap-2.5 rounded-xl border-0 bg-transparent px-3 py-2 text-start text-[0.86rem] font-semibold text-secondary transition hover:bg-subtle hover:text-ink"
                 >
                   <LogOut className="size-4" />
-                  Sign Out
+                  Keluar
                 </button>
               ) : (
                 <Link
