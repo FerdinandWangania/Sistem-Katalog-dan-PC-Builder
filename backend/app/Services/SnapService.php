@@ -80,7 +80,7 @@ class SnapService
                 }
 
                 $lastError = ($data['status_code'] ?? '') === '404'
-                    ? 'Transaksi belum terbaca di Midtrans, coba lagi beberapa saat'
+                    ? 'Belum ada pembayaran yang terbaca di Midtrans untuk order ini. Bayar dulu via popup Midtrans; jika baru saja membayar, tunggu beberapa saat lalu coba lagi'
                     : ($data['status_message'] ?? 'Respons status Midtrans tidak valid');
             } else {
                 $lastError = 'Midtrans menolak permintaan status (HTTP '.$response->status().')';
