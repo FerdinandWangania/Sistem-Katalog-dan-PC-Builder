@@ -7,6 +7,7 @@ import { MobileBottomNav } from './MobileBottomNav.jsx';
 import { useCartCount } from '../lib/cart.js';
 import { getAuth } from '../lib/session.js';
 import { isAdmin, logout } from '../lib/auth.js';
+import { DEFAULT_STORE_SETTINGS } from '../lib/settings.js';
 
 export function Navbar() {
   const cartCount = useCartCount();
@@ -89,66 +90,128 @@ export function Navbar() {
   );
 }
 
+const FOOTER_COLUMNS = [
+  {
+    title: 'Perusahaan',
+    links: [
+      { label: 'Tentang BuildWise' },
+      { label: 'Karier' },
+      { label: 'FAQ' },
+      { label: 'Hubungi Kami', to: '/alamat' },
+    ],
+  },
+  {
+    title: 'Produk',
+    links: [
+      { label: 'Katalog', to: '/katalog' },
+      { label: 'PC Builder', to: '/builder' },
+      { label: 'Paket Rakitan', to: '/paket' },
+      { label: 'Promo Spesial', to: '/promo' },
+    ],
+  },
+  {
+    title: 'Sumber Daya',
+    links: [
+      { label: 'Panduan Rakit PC' },
+      { label: 'Cek Garansi' },
+      { label: 'Panduan Pembayaran' },
+      { label: 'Kebijakan Retur' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Syarat & Ketentuan' },
+      { label: 'Kebijakan Privasi' },
+      { label: 'Keamanan Akun' },
+      { label: 'Cookie' },
+    ],
+  },
+  {
+    title: 'Kontak',
+    links: [
+      { label: DEFAULT_STORE_SETTINGS.store_email, href: `mailto:${DEFAULT_STORE_SETTINGS.store_email}` },
+      { label: DEFAULT_STORE_SETTINGS.store_phone, href: `tel:${DEFAULT_STORE_SETTINGS.store_phone.replace(/[^\d+]/g, '')}` },
+      { label: DEFAULT_STORE_SETTINGS.store_address },
+      { label: 'Alamat Saya', to: '/alamat' },
+    ],
+  },
+];
+
+// lucide-react tidak lagi mengekspor ikon brand, jadi media sosial memakai monogram teks.
+const FOOTER_SOCIALS = [
+  { label: 'Instagram', mark: 'IG' },
+  { label: 'Twitter / X', mark: 'X' },
+  { label: 'LinkedIn', mark: 'in' },
+  { label: 'Facebook', mark: 'f' },
+];
+
 export function Footer() {
   return (
-    <footer className="max-w-[1200px] mx-auto mt-12 mb-6 bg-ink text-surface rounded-[28px] px-10 pt-10 pb-5 max-md:hidden">
-      <div className="grid gap-8 grid-cols-[1.4fr_1fr_1fr_1fr] max-lg:grid-cols-2">
-        <div>
-          <div className="font-black tracking-[0.1em] inline-flex items-center gap-[0.4rem] font-bold">
-            ✕ BUILDWISE
+    <footer className="mt-14 border-t border-border bg-bg max-md:mt-10">
+      <div className="mx-auto max-w-[1200px] px-6 max-md:px-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 py-10 sm:grid-cols-3 lg:grid-cols-5 max-md:py-8">
+          {FOOTER_COLUMNS.map((column) => (
+            <div key={column.title}>
+              <h2 className="m-0 text-[0.8rem] font-extrabold tracking-[0.02em] text-ink">{column.title}</h2>
+              <ul className="m-0 mt-3 grid list-none gap-1.5 p-0">
+                {column.links.map((item) => (
+                  <li key={item.label}>
+                    {item.to ? (
+                      <Link
+                        to={item.to}
+                        className="inline-flex min-h-8 items-center py-0.5 text-[0.8rem] text-secondary no-underline transition-colors hover:text-ink"
+                      >
+                        {item.label}
+                      </Link>
+                    ) : item.href ? (
+                      <a
+                        href={item.href}
+                        className="inline-flex min-h-8 items-center py-0.5 text-[0.8rem] text-secondary no-underline transition-colors hover:text-ink"
+                      >
+                        {item.label}
+                      </a>
+                    ) : (
+                      <span className="inline-flex min-h-8 items-center py-0.5 text-[0.8rem] text-secondary">
+                        {item.label}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-start justify-between gap-6 border-t border-border py-6">
+          <div>
+            <p className="m-0 max-w-[460px] text-[0.82rem] leading-relaxed text-secondary">
+              BuildWise HQ, {DEFAULT_STORE_SETTINGS.store_address}. Platform PC Builder & e-Commerce komponen hardware
+              dengan cek kompatibilitas real-time.
+            </p>
+            <p className="m-0 mt-3 text-[0.78rem] text-secondary">
+              © 2026 BuildWise PC Builder. Hak Cipta Dilindungi Undang-Undang.
+            </p>
           </div>
-          <p className="block text-on-dark-muted text-[0.85rem] mt-[0.35rem] py-[0.25rem]">
-            Platform PC Builder & e-Commerce komponen hardware terdepan. Kustomisasi PC impian Anda dengan cek
-            kompatibilitas real-time.
-          </p>
+          <div className="flex items-center gap-2" aria-label="Media sosial BuildWise">
+            {FOOTER_SOCIALS.map(({ label, mark }) => (
+              <span
+                key={label}
+                aria-hidden="true"
+                title={label}
+                className="inline-flex size-9 items-center justify-center rounded-full bg-ink text-[0.72rem] font-extrabold tracking-[-0.02em] text-surface"
+              >
+                {mark}
+              </span>
+            ))}
+          </div>
         </div>
-        <div>
-          <strong className="text-[0.8rem] tracking-[0.08em]">NAVIGASI</strong>
-          <Link to="/" className="block text-on-dark-muted text-[0.85rem] no-underline mt-[0.35rem] py-[0.25rem]">
-            Beranda
-          </Link>
-          <Link to="/builder" className="block text-on-dark-muted text-[0.85rem] no-underline mt-[0.35rem] py-[0.25rem]">
-            PC Builder
-          </Link>
-          <Link to="/katalog" className="block text-on-dark-muted text-[0.85rem] no-underline mt-[0.35rem] py-[0.25rem]">
-            Katalog Produk
-          </Link>
-          <Link to="/promo" className="block text-on-dark-muted text-[0.85rem] no-underline mt-[0.35rem] py-[0.25rem]">
-            Promo Spesial
-          </Link>
+
+        <div className="overflow-hidden max-md:pb-20" aria-hidden="true">
+          <span className="block translate-y-[10%] select-none text-[clamp(4rem,17vw,13rem)] font-black leading-[0.78] tracking-[-0.05em] text-ink/10">
+            BUILDWISE
+          </span>
         </div>
-        <div>
-          <strong className="text-[0.8rem] tracking-[0.08em]">KATEGORI</strong>
-          <Link to="/katalog?category=CPU" className="block text-on-dark-muted text-[0.85rem] no-underline mt-[0.35rem] py-[0.25rem]">
-            Processor (CPU)
-          </Link>
-          <Link to="/katalog?category=Motherboard" className="block text-on-dark-muted text-[0.85rem] no-underline mt-[0.35rem] py-[0.25rem]">
-            Motherboard
-          </Link>
-          <Link to="/katalog?category=GPU" className="block text-on-dark-muted text-[0.85rem] no-underline mt-[0.35rem] py-[0.25rem]">
-            Graphics Card (GPU)
-          </Link>
-          <Link to="/katalog?category=RAM" className="block text-on-dark-muted text-[0.85rem] no-underline mt-[0.35rem] py-[0.25rem]">
-            Memory (RAM)
-          </Link>
-          <Link to="/katalog?category=SSD" className="block text-on-dark-muted text-[0.85rem] no-underline mt-[0.35rem] py-[0.25rem]">
-            Storage (SSD)
-          </Link>
-        </div>
-        <div>
-          <strong className="text-[0.8rem] tracking-[0.08em]">LAYANAN</strong>
-          <span className="block text-on-dark-muted text-[0.85rem] mt-[0.35rem] py-[0.25rem]">Cek Garansi</span>
-          <Link to="/alamat" className="block text-on-dark-muted text-[0.85rem] no-underline mt-[0.35rem] py-[0.25rem]">
-            Alamat Saya
-          </Link>
-          <span className="block text-on-dark-muted text-[0.85rem] mt-[0.35rem] py-[0.25rem]">Panduan Rakit PC</span>
-          <span className="block text-on-dark-muted text-[0.85rem] mt-[0.35rem] py-[0.25rem]">Kebijakan Retur</span>
-          <span className="block text-on-dark-muted text-[0.85rem] mt-[0.35rem] py-[0.25rem]">Hubungi Konsultan</span>
-        </div>
-      </div>
-      <div className="flex justify-between flex-wrap gap-2 border-t border-white/15 mt-6 pt-4 text-[0.75rem] text-on-dark-muted">
-        <span>© 2026 BuildWise PC Builder. Hak Cipta Dilindungi Undang-Undang.</span>
-        <span>Syarat & Ketentuan&nbsp;&nbsp;&nbsp;Kebijakan Privasi</span>
       </div>
     </footer>
   );
