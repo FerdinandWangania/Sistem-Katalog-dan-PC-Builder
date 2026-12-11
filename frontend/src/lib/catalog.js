@@ -23,6 +23,85 @@ export const EXTRA_CATEGORIES = [
   'Monitor',
 ];
 
+// Label tampilan untuk slug kategori dari backend/MongoDB (mis. `converter_adapter`).
+// Sumber: koleksi `categories` (GET /api/categories). Fallback: slug di-Title Case.
+export const CATEGORY_LABELS = {
+  cpu: 'CPU',
+  motherboard: 'Motherboard',
+  ram: 'RAM',
+  ssd: 'SSD',
+  ssd_external: 'SSD External',
+  harddisk: 'Harddisk',
+  gpu: 'Graphics Card',
+  psu: 'Power Supply',
+  case: 'Case',
+  case_fan: 'Case Fan',
+  cooler: 'CPU Cooler',
+  thermal_paste: 'Thermal Paste',
+  monitor: 'Monitor',
+  keyboard: 'Keyboard',
+  mouse: 'Mouse',
+  mousepad: 'Mousepad',
+  audio: 'Audio & Headset',
+  speaker: 'Speaker',
+  microphone: 'Microphone',
+  webcam: 'Webcam',
+  camera_streaming: 'Camera & Streaming',
+  capture_card: 'Capture Card',
+  drawing_tablet: 'Drawing Tablet',
+  network_card: 'Network Card',
+  networking_tools: 'Networking Tools',
+  converter_adapter: 'Converter & Adapter',
+  cable: 'Kabel',
+  flashdisk: 'Flashdisk',
+  memory_card: 'Memory Flash',
+  usb_hub_card_reader: 'USB Hub & Card Reader',
+  enclosure: 'Enclosure',
+  ups: 'UPS & Stabilizer',
+  printer: 'Printer',
+  printer_supply: 'Tinta & Toner',
+  scanner: 'Scanner',
+  projector: 'Projector',
+  paper: 'Kertas & Media Cetak',
+  software: 'Software',
+  operating_system: 'Operating System',
+  sound_card: 'Sound Card',
+  laptop_accessory: 'Aksesoris Laptop',
+  smartphone_accessory: 'Aksesoris Smartphone',
+  gaming_device: 'Gaming Device',
+  furniture: 'Meja & Kursi Gaming',
+  home_living: 'Modern Home Living',
+  cctv_security: 'CCTV & Security',
+  bracket_screen: 'Bracket & Screen',
+};
+
+/** Label ramah untuk slug kategori ("converter_adapter" -> "Converter & Adapter"). */
+export function categoryLabel(slug) {
+  if (!slug) return 'Lainnya';
+  const key = String(slug).trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (CATEGORY_LABELS[key]) return CATEGORY_LABELS[key];
+  return key
+    .split('_')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+// Urutan kategori komponen di sidebar katalog (mengikuti alur rakitan).
+export const COMPONENT_SLUGS = [
+  'cpu',
+  'motherboard',
+  'ram',
+  'gpu',
+  'ssd',
+  'harddisk',
+  'psu',
+  'case',
+  'cooler',
+  'case_fan',
+  'monitor',
+];
+
 export function effectivePrice(p) {
   if (!p) return 0;
   return p.discount_price > 0 ? p.discount_price : p.price;

@@ -13,7 +13,7 @@ export function SearchBar({
   filterClassName = '',
   recent = [],
   onRecentSelect,
-  placeholder = 'Search for products, brands...',
+  placeholder = 'Cari produk, merek, atau kategori…',
   label = 'Cari produk',
   size = 'md',
   className = '',
@@ -44,7 +44,7 @@ export function SearchBar({
             onChange?.('');
             onSubmit?.('');
           }}
-          className="size-9 shrink-0 text-muted"
+          className="size-10 shrink-0 text-muted"
         >
           <X className="w-4 h-4" />
         </Button>
@@ -56,7 +56,7 @@ export function SearchBar({
           size="icon-sm"
           aria-label="Filter"
           onClick={onFilterClick}
-          className={`size-9 shrink-0 text-muted ${filterClassName}`}
+          className={`size-10 shrink-0 text-muted ${filterClassName}`}
         >
           <SlidersHorizontal className={icon} />
         </Button>

@@ -1,80 +1,134 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, X } from 'lucide-react';
+import { ChevronLeft, ChevronDown, Loader2, SlidersHorizontal, X } from 'lucide-react';
 import { get as getData } from '../lib/data.js';
-import { EXTRA_CATEGORIES, MAIN_CATEGORIES, discountPercent, effectivePrice } from '../lib/catalog.js';
+import { addToCart } from '../lib/cart.js';
+import {
+  CATEGORY_LABELS,
+  COMPONENT_SLUGS,
+  categoryLabel,
+} from '../lib/catalog.js';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { DesktopSearchBar } from '../components/DesktopSearchBar.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { Shell } from '../components/Layout.jsx';
+import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
 
+// Urutan server: price_asc | price_desc | discount_desc | (default name asc).
+// "Unggulan" = flagship: tanpa flag featured/rating di data seed, urutan
+// diambil dari harga tertinggi agar katalog tidak terisi SKU aksesori acak.
+// Ganti ke discount_desc begitu seed promo (#77) mengisi discount_price.
 const SORTS = [
   { value: 'unggulan', label: 'Unggulan' },
   { value: 'price_asc', label: 'Harga terendah' },
-  { value: 'price_desc', label: 'Harga tertinggi' },
+  { value: 'name_asc', label: 'Nama A–Z' },
 ];
 
-const BATCH = 15;
-const ALL_CATEGORIES = [...MAIN_CATEGORIES.map((c) => c.slug), ...EXTRA_CATEGORIES];
+const PER_PAGE = 20;
+
+const MAIN_SLUGS = [...new Set([...COMPONENT_SLUGS, 'ram', 'ssd', 'gpu'])];
+const OTHER_SLUGS = Object.keys(CATEGORY_LABELS).filter((slug) => !MAIN_SLUGS.includes(slug));
+
+function FilterChip({ active, children, ...props }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      className={`inline-flex min-h-8 cursor-pointer items-center rounded-full border px-3 py-1 text-[0.72rem] font-bold uppercase tracking-[0.04em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+        active
+          ? 'border-transparent bg-ink text-surface'
+          : 'border-border bg-surface text-secondary hover:border-primary/40 hover:text-ink'
+      }`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
 
 function SidebarFilters({
   category,
   brand,
   brandOptions,
+  categoryCounts,
   onCategory,
   onBrand,
   onReset,
   hasActive,
 }) {
-  const chip = (active) =>
-    `rounded-full border px-3 py-[0.35rem] text-[0.75rem] font-semibold cursor-pointer transition uppercase ${
-      active ? 'bg-ink text-surface border-transparent' : 'bg-surface text-secondary border-border hover:bg-subtle'
-    }`;
+  const [showAllCats, setShowAllCats] = useState(false);
+  const [brandQuery, setBrandQuery] = useState('');
+  const visibleCats = showAllCats ? [...MAIN_SLUGS, ...OTHER_SLUGS] : MAIN_SLUGS;
+  const filteredBrands = brandQuery.trim()
+    ? brandOptions.filter((b) => b.toLowerCase().includes(brandQuery.trim().toLowerCase()))
+    : brandOptions;
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-7">
       <div>
-        <h3 className="text-[0.75rem] font-bold uppercase tracking-[0.08em] text-secondary">Kategori</h3>
-        <div className="flex flex-wrap gap-2 mt-3">
-          <button className={chip(!category)} onClick={() => onCategory('')} aria-pressed={!category}>
+        <h3 className="m-0 text-[0.7rem] font-extrabold uppercase tracking-[0.12em] text-secondary">Kategori</h3>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <FilterChip active={!category} onClick={() => onCategory('')}>
             Semua
-          </button>
-          {ALL_CATEGORIES.map((c) => (
-            <button
+          </FilterChip>
+          {visibleCats.map((c) => (
+            <FilterChip
               key={c}
-              className={chip(category === c)}
+              active={category === c}
               onClick={() => onCategory(category === c ? '' : c)}
-              aria-pressed={category === c}
+              title={categoryCounts[c] ? `${categoryCounts[c]} produk` : undefined}
             >
-              {c}
-            </button>
+              {categoryLabel(c)}
+            </FilterChip>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={() => setShowAllCats((v) => !v)}
+          aria-expanded={showAllCats}
+          className="mt-3 inline-flex min-h-8 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[0.75rem] font-bold text-primary hover:underline"
+        >
+          {showAllCats ? 'Ringkas kategori' : `Lihat semua kategori (${OTHER_SLUGS.length})`}
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllCats ? 'rotate-180' : ''}`} />
+        </button>
       </div>
+
       <div>
-        <h3 className="text-[0.75rem] font-bold uppercase tracking-[0.08em] text-secondary">Produsen</h3>
-        <div className="flex flex-wrap gap-2 mt-3">
-          <button className={chip(!brand)} onClick={() => onBrand('')} aria-pressed={!brand}>
+        <h3 className="m-0 text-[0.7rem] font-extrabold uppercase tracking-[0.12em] text-secondary">Produsen</h3>
+        {brandOptions.length > 8 && (
+          <label className="mt-2 flex items-center gap-2 rounded-full border border-border bg-subtle px-3 py-1.5">
+            <span className="sr-only">Cari produsen</span>
+            <input
+              value={brandQuery}
+              onChange={(e) => setBrandQuery(e.target.value)}
+              placeholder="Cari produsen…"
+              className="w-full border-0 bg-transparent text-[0.78rem] text-ink outline-none placeholder:text-placeholder"
+            />
+          </label>
+        )}
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <FilterChip active={!brand} onClick={() => onBrand('')}>
             Semua
-          </button>
-          {brandOptions.map((b) => (
-            <button
-              key={b}
-              className={chip(brand === b)}
-              onClick={() => onBrand(brand === b ? '' : b)}
-              aria-pressed={brand === b}
-            >
+          </FilterChip>
+          {filteredBrands.map((b) => (
+            <FilterChip key={b} active={brand === b} onClick={() => onBrand(brand === b ? '' : b)}>
               {b}
-            </button>
+            </FilterChip>
           ))}
         </div>
+        {filteredBrands.length === 0 && (
+          <p className="mt-2 text-[0.78rem] text-muted">Tidak ada produsen yang cocok.</p>
+        )}
       </div>
+
       {hasActive && (
         <button
-          className="inline-flex items-center justify-center gap-1 rounded-full border border-border bg-surface text-secondary px-4 py-2 text-[0.8rem] font-semibold cursor-pointer hover:bg-subtle"
+          type="button"
+          className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-full border border-border bg-surface px-4 py-2 text-[0.78rem] font-bold text-secondary transition-colors hover:bg-subtle hover:text-ink"
           onClick={onReset}
         >
-          <X className="w-4 h-4" /> Hapus Semua Filter
+          <X className="h-4 w-4" /> Hapus semua filter
         </button>
       )}
     </div>
@@ -82,32 +136,41 @@ function SidebarFilters({
 }
 
 function KatalogInner() {
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const category = searchParams.get('category') || '';
   const brand = searchParams.get('brand') || '';
   const q = searchParams.get('q') || '';
   const sort = searchParams.get('sort') || 'unggulan';
 
-  const [products, setProducts] = useState(null);
-  const [brandBase, setBrandBase] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [meta, setMeta] = useState(null);
+  const [status, setStatus] = useState('loading');
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
   const [input, setInput] = useState(q);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [limit, setLimit] = useState(BATCH);
+  const [brandOptions, setBrandOptions] = useState([]);
+  const [categoryCounts, setCategoryCounts] = useState({});
   const sentinelRef = useRef(null);
+  const requestSeq = useRef(0);
+  const busyRef = useRef(false);
 
   useEffect(() => {
     setInput(q);
   }, [q]);
 
-  const patchParams = (patch) => {
-    const next = new URLSearchParams(searchParams);
-    for (const [k, v] of Object.entries(patch)) {
-      if (v) next.set(k, v);
-      else next.delete(k);
-    }
-    setSearchParams(next);
-  };
+  const patchParams = useCallback(
+    (patch) => {
+      const next = new URLSearchParams(searchParams);
+      for (const [k, v] of Object.entries(patch)) {
+        if (v) next.set(k, v);
+        else next.delete(k);
+      }
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams],
+  );
 
   // Debounce pencarian -> URL (?q=)
   useEffect(() => {
@@ -116,19 +179,41 @@ function KatalogInner() {
       patchParams({ q: input.trim() });
     }, 400);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [input, q]);
+  }, [input, q, patchParams]);
 
-  // Brand options: unfiltered fetch so the list stays stable across filters.
+  // Opsi filter (produsen + jumlah kategori) — sekali muat, tidak ikut filter.
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const res = await getData('/products');
+        const [brandRes, catRes] = await Promise.allSettled([getData('/brands'), getData('/categories')]);
         if (!alive) return;
-        setBrandBase(res.data || []);
+        if (brandRes.status === 'fulfilled') {
+          const names = (brandRes.value.data || [])
+            .filter((b) => Number(b.product_count) > 0)
+            .sort((a, b) => Number(b.product_count) - Number(a.product_count))
+            .map((b) => b.name)
+            .filter(Boolean);
+          if (names.length) {
+            setBrandOptions(names.slice(0, 18));
+          } else {
+            // Fallback: turunkan produsen dari halaman produk pertama.
+            const fallback = await getData('/products');
+            if (alive) {
+              const derived = [...new Set((fallback.data || []).map((p) => p.brand).filter(Boolean))]
+                .sort()
+                .slice(0, 18);
+              setBrandOptions(derived);
+            }
+          }
+        }
+        if (catRes.status === 'fulfilled') {
+          const counts = {};
+          for (const c of catRes.value.data || []) counts[c.slug] = Number(c.product_count) || 0;
+          setCategoryCounts(counts);
+        }
       } catch {
-        // abaikan: daftar merek fallback ke hasil filter di bawah
+        // abaikan: filter tetap jalan tanpa saran produsen
       }
     })();
     return () => {
@@ -136,68 +221,102 @@ function KatalogInner() {
     };
   }, []);
 
+  const buildQuery = useCallback(
+    (page) => {
+      const query = { per_page: PER_PAGE, page };
+      if (category) query.category = category;
+      if (brand) query.brand = brand;
+      if (q) query.q = q;
+      if (sort === 'unggulan') query.sort = 'price_desc';
+      else if (sort === 'price_asc') query.sort = 'price_asc';
+      return query;
+    },
+    [category, brand, q, sort],
+  );
+
+  // Muat halaman 1 setiap filter/urutan berubah.
   useEffect(() => {
-    let alive = true;
+    const seq = ++requestSeq.current;
+    busyRef.current = false;
+    setStatus('loading');
     setError(null);
+    setProducts([]);
+    setMeta(null);
     (async () => {
       try {
-        const query = {};
-        if (category) query.category = category;
-        if (brand) query.brand = brand;
-        if (q) query.q = q;
-        if (sort === 'price_asc' || sort === 'price_desc') query.sort = sort;
-        const res = await getData('/products', { query });
-        if (!alive) return;
-        const list = [...(res.data || [])];
-        if (sort === 'price_asc') list.sort((a, b) => effectivePrice(a) - effectivePrice(b));
-        else if (sort === 'price_desc') list.sort((a, b) => effectivePrice(b) - effectivePrice(a));
-        else list.sort((a, b) => discountPercent(b) - discountPercent(a));
-        setProducts(list);
+        const res = await getData('/products', { query: buildQuery(1) });
+        if (seq !== requestSeq.current) return;
+        setProducts(res.data || []);
+        setMeta(res.meta || null);
+        setStatus('ready');
       } catch (e) {
-        if (alive) {
-          setError(e);
-          setProducts([]);
-        }
+        if (seq !== requestSeq.current) return;
+        setError(e);
+        setProducts([]);
+        setStatus('error');
       }
     })();
-    return () => {
-      alive = false;
-    };
-  }, [category, brand, q, sort]);
+  }, [buildQuery]);
 
-  // Reset jumlah tampil tiap filter berubah.
-  useEffect(() => {
-    setLimit(BATCH);
-  }, [category, brand, q, sort]);
+  const loadMore = useCallback(async () => {
+    if (busyRef.current) return;
+    const current = meta?.current_page || 1;
+    const last = meta?.last_page || 1;
+    if (current >= last) return;
+    const seq = requestSeq.current;
+    busyRef.current = true;
+    setLoadingMore(true);
+    try {
+      const res = await getData('/products', { query: buildQuery(current + 1) });
+      if (seq !== requestSeq.current) return;
+      setProducts((prev) => {
+        const seen = new Set(prev.map((p) => p._id || p.id));
+        return [...prev, ...(res.data || []).filter((p) => !seen.has(p._id || p.id))];
+      });
+      setMeta(res.meta || null);
+    } catch (e) {
+      if (seq === requestSeq.current) toast.error(e.message || 'Gagal memuat produk berikutnya.');
+    } finally {
+      busyRef.current = false;
+      if (seq === requestSeq.current) setLoadingMore(false);
+    }
+  }, [meta, buildQuery, toast]);
 
-  // Infinite scroll: tambah batch saat sentinel masuk area display.
+  const hasMore = Boolean(meta && (meta.current_page || 1) < (meta.last_page || 1));
+
+  // Infinite scroll: muat halaman berikutnya saat sentinel masuk viewport.
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || products === null) return;
-    if (limit >= products.length) return;
+    if (!el || !hasMore) return;
     const obs = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) setLimit((l) => Math.min(l + BATCH, products.length));
+        if (entry.isIntersecting) loadMore();
       },
       { rootMargin: '600px' },
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [products, limit]);
+  }, [hasMore, loadMore]);
 
-  const brandOptions = useMemo(() => {
-    const names = [...brandBase, ...(products || [])].map((p) => p.brand).filter(Boolean);
-    return [...new Set(names)].sort();
-  }, [brandBase, products]);
+  const addProduct = async (product) => {
+    try {
+      await addToCart({ product_id: product._id || product.id, qty: 1, source_type: 'catalog' });
+      toast.success(`${product.name} masuk keranjang.`);
+    } catch (e) {
+      toast.error(e.message || 'Gagal menambah ke keranjang.');
+    }
+  };
 
-  const loading = products === null;
-  const total = products?.length || 0;
-  const visible = (products || []).slice(0, limit);
+  const total = meta?.total ?? products.length;
+  const loading = status === 'loading';
   const hasActive = Boolean(category || brand || q);
 
-  const categoryLabel = category
-    ? (MAIN_CATEGORIES.find((c) => c.slug === category)?.label || category).toUpperCase()
-    : 'SEMUA KOMPONEN';
+  const visibleBrands = useMemo(() => {
+    const extra = brand && !brandOptions.includes(brand) ? [brand] : [];
+    return [...extra, ...brandOptions];
+  }, [brand, brandOptions]);
+
+  const categoryTitle = category ? categoryLabel(category).toUpperCase() : 'SEMUA KOMPONEN';
 
   const resetAll = () => {
     setSearchParams({});
@@ -206,7 +325,8 @@ function KatalogInner() {
   const sidebarProps = {
     category,
     brand,
-    brandOptions,
+    brandOptions: visibleBrands,
+    categoryCounts,
     onCategory: (v) => patchParams({ category: v }),
     onBrand: (v) => patchParams({ brand: v }),
     onReset: resetAll,
@@ -215,18 +335,20 @@ function KatalogInner() {
 
   return (
     <div>
-      {/* Sub-header: kembali | judul | jumlah | urutkan — lengket di bawah navbar */}
-      <div className="bg-surface border-b border-border sticky top-[59px] max-md:top-[48px] z-40">
-        <div className="flex items-center gap-4 px-6 py-1 max-md:px-4 max-md:flex-wrap max-md:gap-2">
+      {/* Sub-header: kembali | judul | cari | jumlah | urutkan — lengket di bawah navbar */}
+      <div className="sticky top-[57px] z-40 border-b border-border bg-surface max-md:top-[47px]">
+        <div className="flex flex-wrap items-center gap-3 px-6 py-2 max-md:gap-2 max-md:px-4">
           <Link
             to="/builder"
             aria-label="Kembali ke Builder"
             title="Kembali ke Builder"
-            className="inline-flex items-center justify-center bg-subtle text-secondary border border-border rounded-full w-7 h-7 no-underline shrink-0"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-secondary no-underline transition-colors hover:text-ink max-md:size-9"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="h-4 w-4" />
           </Link>
-          <h1 className="text-[0.8rem] font-extrabold tracking-[0.06em] text-ink m-0 leading-none">{categoryLabel}</h1>
+          <h1 className="m-0 whitespace-nowrap text-[0.8rem] font-extrabold uppercase leading-none tracking-[0.1em] text-ink">
+            {categoryTitle}
+          </h1>
           <DesktopSearchBar
             value={input}
             onChange={setInput}
@@ -235,17 +357,20 @@ function KatalogInner() {
             filterClassName="md:hidden"
             className="md:ml-auto"
           />
-          <div className="flex items-center gap-3 max-md:gap-2 max-md:w-full">
-            <span className="bg-subtle text-primary rounded-full px-3 py-[0.2rem] text-[0.8rem] font-bold whitespace-nowrap leading-tight">
-              {loading ? '…' : `${total} produk`}
+          <div className="flex items-center gap-3 max-md:w-full max-md:gap-2 md:ml-auto">
+            <span className="whitespace-nowrap rounded-full bg-subtle px-3 py-1 text-[0.78rem] font-bold leading-tight text-primary">
+              {loading ? '…' : `${total.toLocaleString('id-ID')} produk`}
             </span>
-            <label className="inline-flex items-center gap-2 bg-surface border border-border rounded-full px-3 py-0.5 text-[0.8rem] text-secondary whitespace-nowrap">
-              Urutkan:
+            <label className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface px-3 py-1 text-[0.78rem] text-secondary">
+              <span className="hidden lg:inline">Urutkan:</span>
+              <span className="md:hidden">
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
               <select
                 value={SORTS.some((s) => s.value === sort) ? sort : 'unggulan'}
                 onChange={(e) => patchParams({ sort: e.target.value === 'unggulan' ? '' : e.target.value })}
                 aria-label="Urutkan produk"
-                className="border-0 outline-none bg-transparent font-bold text-ink cursor-pointer"
+                className="cursor-pointer border-0 bg-transparent py-1 font-bold text-ink outline-none"
               >
                 {SORTS.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -259,24 +384,22 @@ function KatalogInner() {
       </div>
 
       <div className="flex items-stretch">
-        {/* Sidebar filter */}
-        <aside className="hidden md:block w-[260px] shrink-0 bg-surface border-r border-border p-6">
+        <aside className="hidden w-[264px] shrink-0 border-r border-border bg-surface p-6 md:block">
           <SidebarFilters {...sidebarProps} />
         </aside>
 
-        {/* Grid produk (card tidak diubah) */}
-        <section className="flex-1 min-w-0 p-6 max-md:p-4 max-md:pb-20" aria-live="polite">
+        <section className="min-w-0 flex-1 p-6 max-md:p-4 max-md:pb-24" aria-live="polite" aria-busy={loading}>
           {mobileOpen && (
-            <div className="md:hidden bg-surface border border-border rounded-[20px] p-5 mb-4">
+            <div className="mb-4 rounded-[20px] border border-border bg-surface p-5 md:hidden">
               <SidebarFilters {...sidebarProps} />
             </div>
           )}
-          {error ? (
-            <ErrorState message={error.message} onRetry={() => window.location.reload()} />
+          {status === 'error' ? (
+            <ErrorState message={error?.message} onRetry={() => window.location.reload()} />
           ) : loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 max-md:gap-3">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 max-md:gap-3">
               {Array.from({ length: 10 }).map((_, i) => (
-                <Skeleton key={i} height="280px" />
+                <Skeleton key={i} height="320px" />
               ))}
             </div>
           ) : total === 0 ? (
@@ -288,18 +411,41 @@ function KatalogInner() {
             </EmptyState>
           ) : (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 max-md:gap-3">
-                {visible.map((p) => {
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-[0.78rem] text-muted">
+                <span>
+                  Menampilkan <strong className="text-ink">{products.length.toLocaleString('id-ID')}</strong> dari{' '}
+                  {total.toLocaleString('id-ID')} produk
+                </span>
+                {q && (
+                  <span className="rounded-full bg-subtle px-3 py-1">
+                    Pencarian: <strong className="text-ink">{q}</strong>
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 max-md:gap-3">
+                {products.map((p) => {
                   const id = p._id || p.id;
-                  // content-visibility: kartu di luar area display tidak dirender browser.
                   return (
-                    <div key={id} className="[content-visibility:auto] [contain-intrinsic-size:320px]">
-                      <ProductCard product={p} />
+                    <div key={id} className="h-full [contain-intrinsic-size:360px] [content-visibility:auto]">
+                      <ProductCard product={p} onAdd={addProduct} />
                     </div>
                   );
                 })}
               </div>
-              {limit < total && <div ref={sentinelRef} aria-hidden="true" className="h-4" />}
+              {hasMore && (
+                <div className="mt-8 flex flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={loadMore}
+                    disabled={loadingMore}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface px-6 text-[0.82rem] font-bold text-ink transition-colors hover:bg-subtle disabled:opacity-60"
+                  >
+                    {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    {loadingMore ? 'Memuat…' : 'Muat lebih banyak'}
+                  </button>
+                  <div ref={sentinelRef} aria-hidden="true" className="h-1 w-full" />
+                </div>
+              )}
             </>
           )}
         </section>
@@ -311,7 +457,9 @@ function KatalogInner() {
 export default function Katalog() {
   return (
     <Shell hideFooter>
-      <KatalogInner />
+      <ToastProvider>
+        <KatalogInner />
+      </ToastProvider>
     </Shell>
   );
 }

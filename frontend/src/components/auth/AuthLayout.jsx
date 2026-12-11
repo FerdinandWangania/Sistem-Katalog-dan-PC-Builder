@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 export function AuthLayout({ title, subtitle, children, footer }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-10 max-md:py-6">
+    <div className="bw-buyer flex min-h-screen items-center justify-center bg-bg px-4 py-10 max-md:py-6">
       <div className="w-full max-w-[540px]">
         <div className="rounded-[28px] border border-border bg-surface px-8 py-8 shadow-[0_24px_70px_-50px_rgba(23,20,39,0.55)] max-md:px-5 max-md:py-6">
           <div className="mb-6 flex flex-col items-center text-center">

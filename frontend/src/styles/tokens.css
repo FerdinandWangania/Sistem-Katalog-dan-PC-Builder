@@ -78,6 +78,10 @@
   /* Monochrome icons (use currentColor in components) */
   --color-icon: #000000;
 
+  /* Muted text di atas permukaan gelap (footer buyer). */
+  /* new: pasangan --color-muted yang tetap terbaca di bg-ink */
+  --color-on-dark-muted: #b9b2cc;
+
   /* --- shadcn/ui aliases (components in src/components/ui) ---
      Setiap alias menunjuk ke token BuildWise di atas; tidak ada warna baru. */
   --color-background: var(--color-bg);
@@ -94,4 +98,30 @@
   --color-input: var(--color-border);
   --color-ring: var(--color-primary);
   --color-accent-foreground: var(--color-ink);
+}
+
+/* --- Buyer-only contrast overrides (WCAG AA on surface/bg) ---
+   Admin tetap memakai token dasar di atas. Wrapper `.bw-buyer` dipasang di
+   Layout (Shell), AuthLayout, dan area akun pembeli. Lihat AGENTS.md. */
+
+.bw-buyer {
+  /* 4.84:1 on surface (sebelumnya 3.31:1) */
+  /* replaces: #9189A8 (muted) di konteks buyer */
+  --color-muted: #756e88;
+
+  /* 5.60:1 on surface (sebelumnya 3.13:1) */
+  /* replaces: #948FA3 (placeholder) di konteks buyer */
+  --color-placeholder: #6b6577;
+
+  /* 4.96:1 on surface, teks putih 4.96:1 (sebelumnya 4.10:1) */
+  /* replaces: #8C60F6 (primary) di konteks buyer */
+  --color-primary: #7c4ff0;
+
+  /* 5.02:1 on surface (sebelumnya 3.19:1) */
+  /* replaces: #D97706 (warning) di konteks buyer */
+  --color-warning: #b45309;
+
+  /* 5.02:1 on surface (sebelumnya 3.30:1) */
+  /* replaces: #16A34A (success) di konteks buyer */
+  --color-success: #15803d;
 }
