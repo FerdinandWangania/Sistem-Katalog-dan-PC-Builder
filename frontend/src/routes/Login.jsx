@@ -66,11 +66,13 @@ export default function Login() {
   return (
     <AuthLayout
       title="Selamat datang di BuildWise"
-      subtitle="Log in BuildWise"
+      subtitle="Masuk ke akun BuildWise untuk melanjutkan."
       footer={
         <>
           Belum punya akun?{' '}
-          <Link to="/daftar" state={{ from: location.state?.from }} className="font-bold text-ink no-underline">Buat akun</Link>
+          <Link to="/daftar" state={{ from: location.state?.from }} className="inline-flex min-h-9 items-center py-1 font-bold text-primary no-underline hover:underline">
+            Buat akun
+          </Link>
         </>
       }
     >
@@ -99,7 +101,7 @@ export default function Login() {
 
         <form onSubmit={submit} className="grid gap-3.5">
           <div className="grid gap-1.5">
-            <Label htmlFor="login-identifier">Email</Label>
+            <Label htmlFor="login-identifier">Email atau username</Label>
             <Input
               id="login-identifier"
               autoComplete="username"
@@ -125,20 +127,20 @@ export default function Login() {
                 type="button"
                 onClick={() => setShowPassword((value) => !value)}
                 aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                className="absolute end-1 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-lg bg-transparent text-secondary hover:bg-surface"
+                className="absolute end-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-lg bg-transparent text-secondary transition-colors hover:bg-surface hover:text-ink"
               >
                 {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
               </button>
             </div>
             <div className="flex justify-end">
-              <Link to="/lupa-password" className="text-[0.78rem] font-medium text-secondary underline underline-offset-2">
+              <Link to="/lupa-password" className="inline-flex min-h-9 items-center py-1 text-[0.78rem] font-semibold text-secondary underline underline-offset-2 hover:text-ink">
                 Lupa kata sandi?
               </Link>
             </div>
           </div>
 
           <Button type="submit" size="lg" isLoading={busy} className="mt-1 w-full rounded-full bg-accent text-ink hover:bg-accent/90">
-            Log In
+            Masuk
           </Button>
         </form>
 

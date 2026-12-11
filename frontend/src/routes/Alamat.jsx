@@ -51,7 +51,7 @@ function AddressCard({ address, onEdit, onDelete, onDefault, busy }) {
             type="button"
             onClick={() => onDefault(address)}
             disabled={busy}
-            className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-transparent px-2.5 py-1 text-[0.75rem] font-bold text-primary hover:bg-primary/10 disabled:opacity-50"
+            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 bg-transparent px-3 text-[0.75rem] font-bold text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
           >
             <Star className="size-3.5" /> Jadikan Utama
           </button>
@@ -60,7 +60,7 @@ function AddressCard({ address, onEdit, onDelete, onDefault, busy }) {
           type="button"
           onClick={() => onEdit(address)}
           disabled={busy}
-          className="inline-flex items-center gap-1 rounded-full border border-border bg-transparent px-2.5 py-1 text-[0.75rem] font-bold text-secondary hover:bg-subtle disabled:opacity-50"
+          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border bg-transparent px-3 text-[0.75rem] font-bold text-secondary transition-colors hover:bg-subtle disabled:opacity-50"
         >
           <Pencil className="size-3.5" /> Edit
         </button>
@@ -68,7 +68,7 @@ function AddressCard({ address, onEdit, onDelete, onDefault, busy }) {
           type="button"
           onClick={() => onDelete(address)}
           disabled={busy}
-          className="inline-flex items-center gap-1 rounded-full border border-danger/40 bg-transparent px-2.5 py-1 text-[0.75rem] font-bold text-danger hover:bg-danger/10 disabled:opacity-50"
+          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-danger/40 bg-transparent px-3 text-[0.75rem] font-bold text-danger transition-colors hover:bg-danger/10 disabled:opacity-50"
         >
           <Trash2 className="size-3.5" /> Hapus
         </button>
@@ -212,14 +212,15 @@ function AlamatInner() {
 
   return (
     <div>
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
         <div>
-          <h1 className="m-0 text-[1.7rem] font-extrabold text-ink max-md:text-[1.3rem]">Alamat Saya</h1>
-          <p className="m-0 mt-1 text-[0.86rem] text-secondary">
+          <p className="m-0 text-[0.66rem] font-extrabold uppercase tracking-[0.16em] text-primary">Akun pembeli</p>
+          <h1 className="m-0 mt-1.5 text-[1.35rem] font-extrabold leading-tight text-ink">Alamat Saya</h1>
+          <p className="m-0 mt-1 max-w-[56ch] text-[0.86rem] text-secondary">
             Simpan alamat pengiriman. Alamat utama dipakai lebih dulu saat checkout.
           </p>
         </div>
-        <button className={btnClasses('primary', 'sm')} onClick={openCreate} disabled={(list || []).length >= 10}>
+        <button className={btnClasses('cta', 'sm', 'min-h-9 rounded-full px-4')} onClick={openCreate} disabled={(list || []).length >= 10}>
           <Plus className="size-4" /> Tambah Alamat
         </button>
       </header>
@@ -251,7 +252,7 @@ function AlamatInner() {
           <EmptyState title="Belum ada alamat">
             <p className="text-[0.88rem]">Tambahkan alamat pertama. Alamat ini otomatis menjadi alamat utama.</p>
             <div className="mt-2 flex justify-center">
-              <button className={btnClasses('primary', 'sm')} onClick={openCreate}>
+              <button className={btnClasses('cta', 'sm', 'min-h-9 rounded-full px-4')} onClick={openCreate}>
                 <Plus className="size-4" /> Tambah Alamat
               </button>
             </div>
@@ -284,8 +285,10 @@ function AlamatInner() {
         onClose={() => { if (!saving) setFormOpen(false); }}
         footer={
           <>
-            <button className={btnClasses('secondary', 'sm')} onClick={() => setFormOpen(false)} disabled={saving}>Batal</button>
-            <button className={btnClasses('primary', 'sm')} onClick={save} disabled={saving}>
+            <button className={btnClasses('secondary', 'sm', 'min-h-9 rounded-full px-4')} onClick={() => setFormOpen(false)} disabled={saving}>
+              Batal
+            </button>
+            <button className={btnClasses('cta', 'sm', 'min-h-9 rounded-full px-4')} onClick={save} disabled={saving}>
               <Check className="size-4" /> {saving ? 'Menyimpan…' : 'Simpan Alamat'}
             </button>
           </>
@@ -382,8 +385,10 @@ function AlamatInner() {
         onClose={() => { if (!deleting) setToDelete(null); }}
         footer={
           <>
-            <button className={btnClasses('secondary', 'sm')} onClick={() => setToDelete(null)} disabled={deleting}>Batal</button>
-            <button className={btnClasses('cta', 'sm')} onClick={confirmDelete} disabled={deleting}>
+            <button className={btnClasses('secondary', 'sm', 'min-h-9 rounded-full px-4')} onClick={() => setToDelete(null)} disabled={deleting}>
+              Batal
+            </button>
+            <button className={btnClasses('danger', 'sm', 'min-h-9 rounded-full px-4')} onClick={confirmDelete} disabled={deleting}>
               {deleting ? 'Menghapus…' : 'Hapus Alamat'}
             </button>
           </>

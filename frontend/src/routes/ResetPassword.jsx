@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, KeyRound } from 'lucide-react';
 import { AuthLayout } from '@/components/auth/AuthLayout.jsx';
@@ -57,7 +57,9 @@ export default function ResetPassword() {
       footer={
         <>
           Sudah reset?{' '}
-          <Link to="/login" className="font-bold text-primary no-underline">Masuk</Link>
+          <Link to="/login" className="inline-flex min-h-9 items-center py-1 font-bold text-primary no-underline hover:underline">
+            Masuk
+          </Link>
         </>
       }
     >
@@ -104,4 +106,3 @@ export default function ResetPassword() {
     </AuthLayout>
   );
 }
-

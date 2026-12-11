@@ -163,7 +163,7 @@ export default function VerifyEmail() {
         title="Email terverifikasi"
         subtitle="Akun kamu sudah aktif. Sekarang bisa checkout dan menyimpan pesanan."
         footer={
-          <Link to={isAdmin(auth) ? '/admin' : '/'} className="font-bold text-primary no-underline">
+          <Link to={isAdmin(auth) ? '/admin' : '/'} className="inline-flex min-h-9 items-center py-1 font-bold text-primary no-underline hover:underline">
             {isAdmin(auth) ? 'Buka Dashboard Admin' : 'Mulai Belanja'}
           </Link>
         }
@@ -191,14 +191,14 @@ export default function VerifyEmail() {
 
   return (
     <AuthLayout
-      title="Masukan Kode OTP"
-      subtitle="Kode OTP dikirimkan melalui Email"
+      title="Masukkan Kode OTP"
+      subtitle={`Kode 6 digit dikirim ke ${email || 'email kamu'}.`}
       footer={
         <button
           type="button"
           onClick={resend}
           disabled={resending || resendIn > 0 || !auth?.token}
-          className="inline-flex items-center gap-1 bg-transparent p-0 text-[0.82rem] font-semibold text-secondary underline underline-offset-2 disabled:cursor-not-allowed disabled:text-muted"
+          className="inline-flex min-h-9 items-center gap-1 bg-transparent px-1 py-1 text-[0.82rem] font-semibold text-secondary underline underline-offset-2 disabled:cursor-not-allowed disabled:text-muted"
         >
           <RefreshCw className={`size-3.5 ${resending ? 'animate-spin' : ''}`} />
           {resendIn > 0 ? `Kirim ulang kode OTP (${resendIn}s)` : 'Kirim ulang kode OTP'}
@@ -271,7 +271,7 @@ export default function VerifyEmail() {
           )}
 
           <Button type="submit" size="lg" isLoading={busy} disabled={locked || expired} className="w-full rounded-full bg-accent text-ink hover:bg-accent/90">
-            Masukan Kode
+            Masukkan Kode
           </Button>
         </form>
 

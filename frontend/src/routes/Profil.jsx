@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { AlertTriangle, Camera } from 'lucide-react';
+import { AlertTriangle, Camera, ShieldCheck } from 'lucide-react';
 import { AccountLayout } from '@/components/account/AccountLayout.jsx';
 import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm.jsx';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -147,14 +147,17 @@ function ProfilInner() {
             </div>
           ) : mode === 'password' ? (
             <>
-              <h1 className="m-0 text-[1.22rem] font-extrabold text-ink">
-                {auth.password_set === false ? 'Tambahkan Password' : 'Reset Password'}
-              </h1>
-              <p className="m-0 mt-1 text-[0.82rem] text-muted">
-                {auth.password_set === false
-                  ? 'Akun ini belum punya password. Buat password untuk masuk tanpa Google.'
-                  : 'Masukkan password saat ini lalu tentukan password baru.'}
-              </p>
+              <div className="border-b border-border pb-4">
+                <p className="m-0 text-[0.66rem] font-extrabold uppercase tracking-[0.16em] text-primary">Keamanan akun</p>
+                <h1 className="m-0 mt-1.5 text-[1.3rem] font-extrabold leading-tight text-ink">
+                  {auth.password_set === false ? 'Tambahkan Password' : 'Reset Password'}
+                </h1>
+                <p className="m-0 mt-1 text-[0.82rem] text-muted">
+                  {auth.password_set === false
+                    ? 'Akun ini belum punya password. Buat password untuk masuk tanpa Google.'
+                    : 'Masukkan password saat ini lalu tentukan password baru.'}
+                </p>
+              </div>
               <div className="mt-5">
                 <ChangePasswordForm
                   submitLabel="Simpan Password"
@@ -168,7 +171,22 @@ function ProfilInner() {
             </>
           ) : (
             <>
-              <h1 className="m-0 text-[1.22rem] font-extrabold text-ink">Pengaturan Profil</h1>
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+                <div>
+                  <p className="m-0 text-[0.66rem] font-extrabold uppercase tracking-[0.16em] text-primary">Akun pembeli</p>
+                  <h1 className="m-0 mt-1.5 text-[1.3rem] font-extrabold leading-tight text-ink">Pengaturan Profil</h1>
+                  <p className="m-0 mt-1 text-[0.82rem] text-muted">Kelola identitas dan keamanan akun BuildWise-mu.</p>
+                </div>
+                {verified ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success-bg px-2.5 py-1 text-[0.7rem] font-extrabold text-success-ink">
+                    <ShieldCheck className="size-3.5" /> Terverifikasi
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-1 text-[0.7rem] font-extrabold text-warning">
+                    Belum verifikasi
+                  </span>
+                )}
+              </div>
 
               <div className="mt-5 grid gap-5 sm:grid-cols-[130px_minmax(0,1fr)]">
                 <div className="flex flex-col items-start">
@@ -183,10 +201,11 @@ function ProfilInner() {
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     disabled={uploading}
-                    className="mt-3 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/5 px-3 py-1 text-[0.75rem] font-bold text-primary disabled:opacity-50"
+                    className="mt-3 inline-flex min-h-9 items-center gap-1 rounded-full border border-primary/40 bg-primary/5 px-3 text-[0.75rem] font-bold text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
                   >
                     <Camera className="size-3.5" /> {uploading ? 'Mengunggah…' : 'Ganti Foto'}
                   </button>
+                  <span className="mt-1 max-w-[130px] text-[0.66rem] leading-snug text-muted">Maks 2 MB</span>
                   <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={pickAvatar} />
                 </div>
 
@@ -230,11 +249,16 @@ function ProfilInner() {
                   )}
 
                   <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <Button type="submit" isLoading={saving}>Simpan Perubahan</Button>
-                    <Button type="button" variant="outline" onClick={cancelProfile} disabled={saving}>Batal</Button>
+                    <Button type="submit" size="lg" className="rounded-full px-6" isLoading={saving}>
+                      Simpan Perubahan
+                    </Button>
+                    <Button type="button" variant="outline" size="lg" className="rounded-full px-5" onClick={cancelProfile} disabled={saving}>
+                      Batal
+                    </Button>
                     <Button
                       type="button"
-                      className="sm:ms-auto"
+                      size="lg"
+                      className="rounded-full px-6 sm:ms-auto"
                       onClick={() => setMode('password')}
                     >
                       {auth.password_set === false ? 'Tambahkan Password' : 'Reset Password'}
