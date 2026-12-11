@@ -1,4 +1,6 @@
 import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Input } from './ui/input';
+import { Button } from './ui/button';
 
 // Reusable pill search bar (dipakai di katalog & home).
 // Controlled: parent memegang `value`. Enter / tombol X / ikon filter
@@ -21,8 +23,8 @@ export function SearchBar({
   return (
     <>
     <div className={`flex items-center gap-2 bg-surface border border-border rounded-full ${pad} text-muted ${className}`}>
-      <Search className={`${icon} shrink-0`} />
-      <input
+      <Search className={`${icon} shrink-0`} aria-hidden="true" />
+      <Input
         value={value}
         onChange={(e) => onChange?.(e.target.value)}
         onKeyDown={(e) => {
@@ -30,43 +32,50 @@ export function SearchBar({
         }}
         placeholder={placeholder}
         aria-label={label}
-        className="flex-1 min-w-0 border-0 outline-none bg-transparent text-[0.9rem] text-ink placeholder:text-placeholder"
+        className="h-auto flex-1 border-0 bg-transparent px-0 py-0 text-[0.9rem] text-ink shadow-none placeholder:text-placeholder focus-visible:ring-0 md:text-[0.9rem]"
       />
       {value && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           aria-label="Bersihkan pencarian"
           onClick={() => {
             onChange?.('');
             onSubmit?.('');
           }}
-          className="inline-flex shrink-0 bg-transparent border-0 p-0 text-muted cursor-pointer"
+          className="size-9 shrink-0 text-muted"
         >
           <X className="w-4 h-4" />
-        </button>
+        </Button>
       )}
       {onFilterClick && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           aria-label="Filter"
           onClick={onFilterClick}
-          className={`inline-flex shrink-0 bg-transparent border-0 p-0 text-muted cursor-pointer ${filterClassName}`}
+          className={`size-9 shrink-0 text-muted ${filterClassName}`}
         >
           <SlidersHorizontal className={icon} />
-        </button>
+        </Button>
       )}
     </div>
       {recent.length > 0 && (
         <div className="flex gap-[0.4rem] flex-wrap mt-[0.6rem]">
           {recent.map((r) => (
-            <button
+            <Button
               key={r}
               type="button"
+              variant="secondary"
+              size="sm"
+              pill
               onClick={() => onRecentSelect?.(r)}
-              className="bg-subtle border-0 rounded-full px-[0.8rem] py-[0.35rem] text-[0.8rem] text-secondary"
+              className="text-secondary"
             >
               {r}
-            </button>
+            </Button>
           ))}
         </div>
       )}

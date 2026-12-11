@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { Shell } from '../components/Layout.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
+import { Tabs, TabsList, TabsTab } from '../components/ui/tabs';
 
 // Blurb generik per kategori (fakta umum, bukan klaim produk).
 const CATEGORY_BLURB = {
@@ -466,38 +467,13 @@ function DetailInner() {
 
           {/* Tab Deskripsi / Ulasan */}
           <div className="bg-surface border border-border rounded-[28px] px-8 py-6 mt-10 max-md:mt-7 max-md:px-5">
-            <div className="flex justify-center gap-10 border-b border-border" role="tablist" aria-label="Info produk">
-              <button
-                role="tab"
-                aria-selected={tab === 'deskripsi'}
-                onClick={() => setTab('deskripsi')}
-                className={`bg-transparent border-0 border-b-[3px] pb-3 px-2 text-[0.85rem] font-extrabold tracking-[0.06em] cursor-pointer -mb-px ${
-                  tab === 'deskripsi' ? 'text-danger border-danger' : 'text-secondary border-transparent'
-                }`}
-              >
-                DESKRIPSI
-              </button>
-              <button
-                role="tab"
-                aria-selected={tab === 'spesifikasi'}
-                onClick={() => setTab('spesifikasi')}
-                className={`bg-transparent border-0 border-b-[3px] pb-3 px-2 text-[0.85rem] font-extrabold tracking-[0.06em] cursor-pointer -mb-px ${
-                  tab === 'spesifikasi' ? 'text-danger border-danger' : 'text-secondary border-transparent'
-                }`}
-              >
-                SPESIFIKASI
-              </button>
-              <button
-                role="tab"
-                aria-selected={tab === 'ulasan'}
-                onClick={() => setTab('ulasan')}
-                className={`bg-transparent border-0 border-b-[3px] pb-3 px-2 text-[0.85rem] font-extrabold tracking-[0.06em] cursor-pointer -mb-px ${
-                  tab === 'ulasan' ? 'text-danger border-danger' : 'text-secondary border-transparent'
-                }`}
-              >
-                ULASAN ({reviewCount})
-              </button>
-            </div>
+            <Tabs value={tab} onValueChange={setTab}>
+              <TabsList className="justify-center gap-10" aria-label="Info produk">
+                <TabsTab value="deskripsi">DESKRIPSI</TabsTab>
+                <TabsTab value="spesifikasi">SPESIFIKASI</TabsTab>
+                <TabsTab value="ulasan">ULASAN ({reviewCount})</TabsTab>
+              </TabsList>
+            </Tabs>
 
             {tab === 'deskripsi' ? (
               <div className="pt-6 flex flex-col gap-4 text-secondary text-[0.92rem] leading-relaxed">
