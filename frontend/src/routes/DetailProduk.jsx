@@ -251,13 +251,13 @@ function DetailInner() {
           <ChevronLeft className="h-4 w-4" /> Kembali ke {isBuilder ? 'Builder' : 'Katalog'}
         </button>
         <nav aria-label="breadcrumb" className="flex flex-wrap items-center gap-2 text-[0.8rem]">
-          <Link to="/" className="py-0.5 text-secondary no-underline hover:text-ink">
+          <Link to="/" className="py-1 text-secondary no-underline hover:text-ink">
             Beranda
           </Link>
           <span className="text-muted" aria-hidden="true">
             /
           </span>
-          <Link to="/katalog" className="py-0.5 text-secondary no-underline hover:text-ink">
+          <Link to="/katalog" className="py-1 text-secondary no-underline hover:text-ink">
             Katalog
           </Link>
           <span className="text-muted" aria-hidden="true">
@@ -267,7 +267,7 @@ function DetailInner() {
             <>
               <Link
                 to={`/katalog?category=${encodeURIComponent(product.category)}`}
-                className="py-0.5 text-secondary no-underline hover:text-ink"
+                className="py-1 text-secondary no-underline hover:text-ink"
               >
                 {label}
               </Link>
