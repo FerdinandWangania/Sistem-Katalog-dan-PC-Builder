@@ -277,55 +277,14 @@ class PaymentController extends Controller
     }
 
     /**
-     * Sinkronisasi dari hasil Snap JS di browser pembeli (onSuccess/onPending).
-     * Solusi deterministik untuk localhost: hasil asli Midtrans dikirim
-     * langsung oleh browser, tanpa menunggu callback maupun Core API.
-     * POST /api/payments/{orderId}/sync
-     */
-    public function syncFromResult(Request $request, string $orderId): JsonResponse
-    {
-        $order = Order::find($orderId);
-
-        if (! $order) {
-            return $this->notFound('Pesanan tidak ditemukan');
-        }
-
-        if (! $this->canAccessOrder($request, $order)) {
-            return $this->forbidden('Anda tidak berhak membayar pesanan ini');
-        }
-
-        $validated = $request->validate([
-            'transaction_status' => ['required', 'string', 'max:50'],
-            'fraud_status' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'payment_type' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'transaction_id' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'gross_amount' => ['sometimes', 'nullable', 'numeric'],
-            'va_numbers' => ['sometimes', 'nullable', 'array'],
-            'permata_va_number' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'bca_va_number' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'bni_va_number' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'bri_va_number' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'qr_string' => ['sometimes', 'nullable', 'string'],
-        ]);
-
-        $gateway = array_merge($validated, [
-            'gross_amount' => (string) ($validated['gross_amount'] ?? $order->total_amount),
-            'via' => 'snap-result',
-        ]);
-
-        return $this->syncFromGateway($order, $gateway, 'Sinkronisasi Snap', false);
-    }
-
-    /**
      * Terapkan hasil gateway (callback maupun cek manual) ke order lokal.
      * $gateway memakai kunci payload Midtrans (transaction_status, ...).
      *
-     * $trusted=false untuk sumber tak terverifikasi (hasil Snap dari browser):
-     * status final (paid/refunded/expired/failed) TIDAK PERNAH diterapkan —
-     * hanya metadata (VA, QR, transaction id) yang dicatat. Lunas hanya dari
-     * callback bertanda tangan atau Core API dengan server key.
+     * Hanya sumber terverifikasi yang boleh masuk sini: callback bertanda
+     * tangan dan Core API dengan server key. Hasil dari browser TIDAK
+     * PERNAH dipercaya untuk status pembayaran (jalur itu sudah dihapus).
      */
-    private function syncFromGateway(Order $order, array $gateway, string $source = 'Callback', bool $trusted = true): JsonResponse
+    private function syncFromGateway(Order $order, array $gateway, string $source = 'Callback'): JsonResponse
     {
         $payload = $gateway;
         $transactionStatus = (string) ($payload['transaction_status'] ?? '');
@@ -336,10 +295,6 @@ class PaymentController extends Controller
         $amount = (float) $grossAmount;
         $reconciledStatus = $this->reconcileStatus($transactionStatus, $fraudStatus);
         $amountMatches = abs($amount - (float) $order->total_amount) <= 0.01;
-
-        if (! $trusted && $reconciledStatus === 'paid') {
-            $reconciledStatus = 'pending';
-        }
 
         $payment = Payment::where('order_id', $order->_id)->orderBy('created_at', 'desc')->first();
 
@@ -402,7 +357,7 @@ class PaymentController extends Controller
             $paymentUpdates['qr_string'] = (string) $payload['qr_string'];
         }
 
-        if ($reconciledStatus === 'paid' && $trusted) {
+        if ($reconciledStatus === 'paid') {
             $paymentUpdates['paid_at'] = $payment->paid_at ?? now();
         }
 
@@ -415,10 +370,7 @@ class PaymentController extends Controller
 
         $payment->update($paymentUpdates);
 
-        if (! $trusted) {
-            // Sumber tak terverifikasi: tidak ada transisi status order,
-            // tidak ada perubahan stok. Audit trail cukup di payment_logs.
-        } elseif ($reconciledStatus === 'paid') {
+        if ($reconciledStatus === 'paid') {
             if ($order->status === 'pending') {
                 $order->update(['status' => 'processing']);
             }

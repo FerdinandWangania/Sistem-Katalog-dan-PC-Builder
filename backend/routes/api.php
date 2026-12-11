@@ -163,5 +163,4 @@ Route::post('/payments/{orderId}/pay', [PaymentController::class, 'pay']);
 Route::post('/payments/{orderId}/snap-token', [PaymentController::class, 'snapToken']);
 Route::get('/payments/{orderId}/instructions', [PaymentController::class, 'instructions']);
 Route::get('/payments/{orderId}/status', [PaymentController::class, 'checkStatus']);
-Route::post('/payments/{orderId}/sync', [PaymentController::class, 'syncFromResult']);
 Route::post('/payments/callback', [PaymentController::class, 'callback']);
