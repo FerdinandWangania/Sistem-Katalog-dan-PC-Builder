@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
 import { Modal } from '../components/Modal.jsx';
+import { Input } from '../components/ui/input';
 
 const EXPIRY_MS = 24 * 3600e3;
 
@@ -120,13 +121,13 @@ function PesananInner() {
         </h1>
 
         <label className="flex items-center gap-2 bg-subtle border border-border rounded-full px-4 py-2.5 mt-4">
-          <Search className="w-4 h-4 text-secondary shrink-0" />
-          <input
+          <Search className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
+          <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Cari Transaksi"
             aria-label="Cari transaksi"
-            className="flex-1 bg-transparent border-0 outline-none text-[0.88rem] text-ink placeholder:text-placeholder"
+            className="h-auto flex-1 border-0 bg-transparent px-0 py-0 text-[0.88rem] text-ink shadow-none placeholder:text-placeholder focus-visible:ring-0 md:text-[0.88rem]"
           />
         </label>
 

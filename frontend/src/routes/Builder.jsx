@@ -41,6 +41,7 @@ import { Shell } from '../components/Layout.jsx';
 import { Modal } from '../components/Modal.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
+import { Input } from '../components/ui/input';
 
 const STORAGE_KEY = 'bw_builder_v1';
 
@@ -331,14 +332,14 @@ function PickerModal({ slotKey, initialBrand = '', initialSocket = '', onPick, o
     <Modal open title={`Pilih ${cfg.label}`} onClose={onClose}>
       <div className="flex flex-col gap-3">
         <label className="flex items-center gap-2 bg-subtle border border-border rounded-xl px-3 py-2">
-          <Search className="w-4 h-4 text-secondary shrink-0" />
-          <input
+          <Search className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
+          <Input
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={`Pilih ${cfg.label}`}
             aria-label={`Cari ${cfg.label}`}
-            className="flex-1 bg-transparent border-0 outline-none text-[0.9rem] text-ink placeholder:text-placeholder"
+            className="h-auto flex-1 border-0 bg-transparent px-0 py-0 text-[0.9rem] text-ink shadow-none placeholder:text-placeholder focus-visible:ring-0 md:text-[0.9rem]"
           />
         </label>
         {(brands.length > 0 || sockets.length > 0) && (
@@ -948,7 +949,7 @@ function BuilderInner() {
           </div>
           <label className="flex items-center gap-2 text-[0.8rem] font-bold text-secondary">
             Nama rakitan
-            <input
+            <Input
               value={buildName}
               maxLength={60}
               onChange={(e) => {
@@ -957,7 +958,7 @@ function BuilderInner() {
               }}
               placeholder={cpuName ? cpuName.slice(0, 60) : 'cth. Rakitan Gaming AMD'}
               aria-label="Nama rakitan (maks 60 karakter)"
-              className="bg-subtle border border-border rounded-full px-3 py-1.5 text-[0.82rem] text-ink w-56 max-md:w-auto max-md:flex-1 max-md:min-w-0 outline-none focus:border-primary"
+              className="h-auto w-56 rounded-full bg-subtle px-3 py-1.5 text-[0.82rem] text-ink max-md:w-auto max-md:min-w-0 max-md:flex-1 md:text-[0.82rem]"
             />
             <span className="text-muted font-semibold">{buildName.length}/60</span>
           </label>

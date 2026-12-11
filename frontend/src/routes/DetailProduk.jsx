@@ -12,6 +12,7 @@ import { Shell } from '../components/Layout.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
 import { Tabs, TabsList, TabsTab } from '../components/ui/tabs';
+import { Textarea } from '../components/ui/textarea';
 
 // Blurb generik per kategori (fakta umum, bukan klaim produk).
 const CATEGORY_BLURB = {
@@ -575,16 +576,20 @@ function DetailInner() {
                         ))}
                         <span className="ms-1 text-[0.8rem] text-muted">{reviewRating}/5</span>
                       </div>
-                      <textarea
+                      <Textarea
+                        id="review-comment"
                         value={reviewComment}
                         onChange={(event) => { setReviewComment(event.target.value); setReviewFormError(null); }}
                         rows={3}
                         maxLength={1000}
                         placeholder="Ceritakan pengalamanmu memakai produk ini..."
-                        className="w-full bg-subtle border border-border rounded-xl px-3 py-2 text-[0.85rem] text-ink outline-none focus:border-primary"
+                        aria-label="Ulasan produk"
+                        aria-invalid={Boolean(reviewFormError)}
+                        aria-describedby={reviewFormError ? 'review-comment-error' : undefined}
+                        className="min-h-[88px] bg-subtle px-3 py-2 text-[0.85rem]"
                       />
                       {reviewFormError && (
-                        <p className="m-0 text-[0.78rem] font-semibold text-danger">{reviewFormError.message}</p>
+                        <p id="review-comment-error" className="m-0 text-[0.78rem] font-semibold text-danger">{reviewFormError.message}</p>
                       )}
                       <button
                         type="submit"

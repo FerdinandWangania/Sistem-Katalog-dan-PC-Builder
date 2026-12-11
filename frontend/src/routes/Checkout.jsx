@@ -30,6 +30,9 @@ import { Shell } from '../components/Layout.jsx';
 import { Modal } from '../components/Modal.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
+import { Input } from '../components/ui/input';
+import { Textarea } from '../components/ui/textarea';
+import { Checkbox } from '../components/ui/checkbox';
 import { btnClasses } from '../components/Button.jsx';
 
 const cartItemId = (item) => item?.id || item?._id;
@@ -481,31 +484,76 @@ function CheckoutInner() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="block text-[0.78rem] font-bold text-secondary">
                       Label <span className="font-normal text-muted">(Rumah/Kantor)</span>
-                      <input value={addrFields.label} onChange={(e) => patchAddrField('label', e.target.value)} placeholder="Rumah" className={`${inputCls(fieldErrors.label)} mt-1`} />
-                      {fieldErrors.label && <span className="text-danger font-semibold">{fieldErrors.label}</span>}
+                      <Input
+                        id="chk-label"
+                        value={addrFields.label}
+                        onChange={(e) => patchAddrField('label', e.target.value)}
+                        placeholder="Rumah"
+                        aria-invalid={Boolean(fieldErrors.label)}
+                        aria-describedby={fieldErrors.label ? 'chk-label-error' : undefined}
+                        className="mt-1 h-auto bg-subtle px-3 py-2 text-[0.85rem]"
+                      />
+                      {fieldErrors.label && <span id="chk-label-error" className="text-danger font-semibold">{fieldErrors.label}</span>}
                     </label>
                     <label className="block text-[0.78rem] font-bold text-secondary">
                       Nama penerima
-                      <input value={addrFields.recipient} onChange={(e) => patchAddrField('recipient', e.target.value)} placeholder="Nama lengkap" className={`${inputCls(fieldErrors.recipient)} mt-1`} />
-                      {fieldErrors.recipient && <span className="text-danger font-semibold">{fieldErrors.recipient}</span>}
+                      <Input
+                        id="chk-recipient"
+                        value={addrFields.recipient}
+                        onChange={(e) => patchAddrField('recipient', e.target.value)}
+                        placeholder="Nama lengkap"
+                        aria-invalid={Boolean(fieldErrors.recipient)}
+                        aria-describedby={fieldErrors.recipient ? 'chk-recipient-error' : undefined}
+                        className="mt-1 h-auto bg-subtle px-3 py-2 text-[0.85rem]"
+                      />
+                      {fieldErrors.recipient && <span id="chk-recipient-error" className="text-danger font-semibold">{fieldErrors.recipient}</span>}
                     </label>
                     <label className="block text-[0.78rem] font-bold text-secondary sm:col-span-2">
                       No. telepon
-                      <input value={addrFields.phone} onChange={(e) => patchAddrField('phone', e.target.value)} placeholder="08xxxxxxxxxx" inputMode="tel" className={`${inputCls(fieldErrors.phone)} mt-1`} />
-                      {fieldErrors.phone && <span className="text-danger font-semibold">{fieldErrors.phone}</span>}
+                      <Input
+                        id="chk-phone"
+                        value={addrFields.phone}
+                        onChange={(e) => patchAddrField('phone', e.target.value)}
+                        placeholder="08xxxxxxxxxx"
+                        inputMode="tel"
+                        aria-invalid={Boolean(fieldErrors.phone)}
+                        aria-describedby={fieldErrors.phone ? 'chk-phone-error' : undefined}
+                        className="mt-1 h-auto bg-subtle px-3 py-2 text-[0.85rem]"
+                      />
+                      {fieldErrors.phone && <span id="chk-phone-error" className="text-danger font-semibold">{fieldErrors.phone}</span>}
                     </label>
                     <label className="block text-[0.78rem] font-bold text-secondary sm:col-span-2">
                       Alamat lengkap
-                      <textarea value={addrFields.address} onChange={(e) => patchAddrField('address', e.target.value)} placeholder="Jalan, nomor rumah, patokan" rows={2} className={`${inputCls(fieldErrors.address)} mt-1`} />
-                      {fieldErrors.address && <span className="text-danger font-semibold">{fieldErrors.address}</span>}
+                      <Textarea
+                        id="chk-address"
+                        value={addrFields.address}
+                        onChange={(e) => patchAddrField('address', e.target.value)}
+                        placeholder="Jalan, nomor rumah, patokan"
+                        rows={2}
+                        aria-invalid={Boolean(fieldErrors.address)}
+                        aria-describedby={fieldErrors.address ? 'chk-address-error' : undefined}
+                        className="mt-1 min-h-[64px] bg-subtle px-3 py-2 text-[0.85rem]"
+                      />
+                      {fieldErrors.address && <span id="chk-address-error" className="text-danger font-semibold">{fieldErrors.address}</span>}
                     </label>
                     <label className="block text-[0.78rem] font-bold text-secondary sm:col-span-2">
                       Kota
-                      <input value={addrFields.city} onChange={(e) => patchAddrField('city', e.target.value)} placeholder="Kota / kabupaten" className={`${inputCls(fieldErrors.city)} mt-1`} />
-                      {fieldErrors.city && <span className="text-danger font-semibold">{fieldErrors.city}</span>}
+                      <Input
+                        id="chk-city"
+                        value={addrFields.city}
+                        onChange={(e) => patchAddrField('city', e.target.value)}
+                        placeholder="Kota / kabupaten"
+                        aria-invalid={Boolean(fieldErrors.city)}
+                        aria-describedby={fieldErrors.city ? 'chk-city-error' : undefined}
+                        className="mt-1 h-auto bg-subtle px-3 py-2 text-[0.85rem]"
+                      />
+                      {fieldErrors.city && <span id="chk-city-error" className="text-danger font-semibold">{fieldErrors.city}</span>}
                     </label>
                     <label className="sm:col-span-2 inline-flex items-center gap-2 text-[0.82rem] font-semibold cursor-pointer">
-                      <input type="checkbox" checked={Boolean(addrFields.is_default)} onChange={(e) => patchAddrField('is_default', e.target.checked)} className="w-4 h-4 accent-primary" />
+                      <Checkbox
+                        checked={Boolean(addrFields.is_default)}
+                        onCheckedChange={(checked) => patchAddrField('is_default', checked === true)}
+                      />
                       Jadikan alamat utama
                     </label>
                   </div>
