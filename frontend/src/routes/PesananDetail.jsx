@@ -397,7 +397,7 @@ function PesananDetailInner() {
                   <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={paySnap}>
                     {busy ? 'Memproses…' : 'Bayar via Midtrans'}
                   </button>
-                  {provider === 'midtrans' && (
+                  {payment?.snap_token && (
                     <button className={btnClasses('secondary', null)} disabled={busy || expired} onClick={checkStatus} title="Tanya status asli ke Midtrans lalu sinkronkan">
                       {busy ? 'Memproses…' : 'Cek Status'}
                     </button>
