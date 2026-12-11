@@ -518,6 +518,73 @@ class OrderController extends Controller
     }
 
     /**
+     * Ganti metode pembayaran sendiri (hanya saat masih pending).
+     * Token Snap lama dibuang agar token baru diterbitkan sesuai metode baru;
+     * fee + total dihitung ulang dari sisi server.
+     * PATCH /api/orders/{id}/payment-method  Body: { payment_method }
+     */
+    public function updatePaymentMethod(Request $request, string $id): JsonResponse
+    {
+        $order = Order::find($id);
+
+        if (! $order) {
+            return $this->notFound();
+        }
+
+        if (! $this->canAccessOrder($request, $order)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Anda tidak berhak mengubah pesanan ini',
+            ], 403);
+        }
+
+        if ($order->status !== 'pending') {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Pesanan {$order->status} tidak bisa ganti metode pembayaran",
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'payment_method' => ['required', 'string', 'in:bank_transfer,qris,credit_card'],
+        ]);
+
+        $method = $validated['payment_method'];
+
+        $provider = match ($method) {
+            'qris' => 'midtrans',
+            'credit_card' => 'xendit',
+            default => 'bca_va',
+        };
+
+        $serviceFee = $method === 'credit_card'
+            ? round(($order->subtotal + $order->shipping_fee) * ((float) config('orders.credit_card_service_fee_percent') / 100), 2)
+            : 0.0;
+
+        $order->update([
+            'payment_method' => $method,
+            'service_fee' => $serviceFee,
+            'total_amount' => round($order->subtotal + $order->shipping_fee + $serviceFee, 2),
+        ]);
+
+        Payment::where('order_id', $order->_id)->where('status', 'pending')->update([
+            'payment_method' => $method,
+            'gateway_provider' => $provider,
+            'amount' => $order->total_amount,
+            'snap_token' => null,
+            'snap_redirect_url' => null,
+        ]);
+
+        $order->load(['items.product', 'payments']);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Metode pembayaran diubah',
+            'data' => $order,
+        ]);
+    }
+
+    /**
      * Pindahkan item cart guest ke cart user saat login/checkout.
      */
     private function mergeGuestCart(string $userId, string $sessionId): void
