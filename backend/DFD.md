@@ -104,7 +104,9 @@ Response `show` memisahkan `catalog_items` dan `builder_builds` (grup `build_id`
 Status: `pending → processing → shipped → delivered`, atau `cancelled`.
 
 ### 6. Pembayaran ↔ D5/D4
-`POST /payments/{orderId}/pay` (pemilik/admin, simulasi) → payment `paid`, order `processing`.
+`POST /payments/{orderId}/snap-token` → popup Snap Midtrans → callback SHA512
+(`POST /payments/callback`) → payment `paid`, order `processing`.
+`GET /payments/{orderId}/status` (pemilik) menanyakan status asli ke Midtrans.
 
 ### 7. Administrasi (Bearer + admin)
 CRUD produk (`POST/PUT/DELETE /products`), CRUD paket (`POST/PUT/DELETE /packages`),

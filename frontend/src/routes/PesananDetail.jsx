@@ -14,7 +14,7 @@ import {
   RotateCcw,
   Wallet,
 } from 'lucide-react';
-import { cancelOrder, checkPaymentStatus, getOrder, getSnapToken, loadSnapScript, payOrder } from '../lib/orders.js';
+import { cancelOrder, checkPaymentStatus, getOrder, getSnapToken, loadSnapScript } from '../lib/orders.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
 import { Shell } from '../components/Layout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
@@ -23,8 +23,7 @@ import { btnClasses } from '../components/Button.jsx';
 import { Modal } from '../components/Modal.jsx';
 
 const EXPIRY_HOURS = 24;
-// Backend tak menyimpan expired_at (job kedaluwarsa P2 belum ada):
-// timer simulasi = created_at + 24 jam.
+// Timer memakai expired_at asli dari backend; fallback created_at + 24 jam bila tak ada.
 const PROVIDERS = {
   midtrans: { label: 'QRIS', Icon: QrCode },
   xendit: { label: 'Kartu Kredit', Icon: CreditCard },
@@ -52,7 +51,7 @@ function guideSteps(provider, identifier, total) {
   if (provider === 'xendit') {
     return [
       { title: 'Siapkan Kartu Kredit', desc: 'Pastikan limit mencukupi nominal tagihan.' },
-      { title: 'Otorisasi Otomatis (Simulasi)', desc: `Klik Bayar Sekarang — tagihan ${formatIDR(total)} termasuk biaya layanan diproses instan.` },
+      { title: 'Bayar di Popup Midtrans', desc: `Klik Bayar via Midtrans — isi kartu di jendela Midtrans sebesar ${formatIDR(total)} termasuk biaya layanan, lalu masukkan OTP.` },
       { title: 'Simpan Bukti', desc: 'Simpan bukti hingga status pesanan terverifikasi sistem.' },
     ];
   }
@@ -154,24 +153,6 @@ function PesananDetailInner() {
   const cd = useCountdown(order?.created_at, order?.expired_at);
   const expired = order?.status === 'pending' && cd.expired;
   const items = order?.items || [];
-
-  const pay = async () => {
-    if (busy) return; // kunci anti double-bayar
-    setBusy(true);
-    setPayFailed(false);
-    try {
-      // Backend mengembalikan `id` (bukan `_id`); pakai keduanya agar URL valid.
-      await payOrder(order.id || order._id);
-      toast.success('Pembayaran berhasil dikonfirmasi!');
-      await refresh();
-    } catch (e) {
-      setPayFailed(true);
-      await refresh(); // mis. order ternyata sudah kedaluwarsa -> tampil state Kedaluwarsa
-      toast.error(e.payload?.message || e.message || 'Pembayaran gagal. Coba Bayar Ulang.');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const paySnap = async () => {
     if (busy) return;
@@ -348,7 +329,7 @@ function PesananDetailInner() {
           <Clock className="w-10 h-10 text-danger mx-auto" />
           <h1 className="text-[1.4rem] font-extrabold mt-3 mb-1">PEMBAYARAN KEDALUWARSA</h1>
           <p className="text-secondary text-[0.9rem]">
-            Batas waktu {fmtDate(cd.deadline)} telah lewat. Pesanan {order.order_number} tidak bisa dibayar lagi (simulasi).
+            Batas waktu {fmtDate(cd.deadline)} telah lewat. Pesanan {order.order_number} tidak bisa dibayar lagi.
           </p>
           <div className="flex gap-2 justify-center mt-4 flex-wrap">
             <Link to="/pesanan" className={btnClasses('secondary', 'sm')}>
@@ -369,7 +350,7 @@ function PesananDetailInner() {
               <span className="flex-1">
                 <strong>Pembayaran gagal.</strong> Order yang sama masih bisa dipakai — coba Bayar Ulang.
               </span>
-              <button className={btnClasses('secondary', 'sm')} disabled={busy} onClick={pay}>
+              <button className={btnClasses('secondary', 'sm')} disabled={busy} onClick={paySnap}>
                 <RotateCcw className="w-3.5 h-3.5" /> Bayar Ulang
               </button>
             </div>
@@ -415,9 +396,6 @@ function PesananDetailInner() {
                 <div className="flex gap-2 mt-4 flex-wrap">
                   <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={paySnap}>
                     {busy ? 'Memproses…' : 'Bayar via Midtrans'}
-                  </button>
-                  <button className={btnClasses('secondary', null)} disabled={busy || expired} onClick={pay} title="Bayar instan tanpa Midtrans (untuk demo)">
-                    {busy ? 'Memproses…' : payFailed ? 'Bayar Ulang (Order Sama)' : 'Simulasi'}
                   </button>
                   {provider === 'midtrans' && (
                     <button className={btnClasses('secondary', null)} disabled={busy || expired} onClick={checkStatus} title="Tanya status asli ke Midtrans lalu sinkronkan">

@@ -242,7 +242,7 @@ function CheckoutInner() {
       if (promo?.code) body.promo_code = promo.code;
       if (addrsAreMock) body.shipping_address = formatAddress(selectedAddress);
       else body.address_id = selectedAddress._id || selectedAddress.id;
-      // Simulasi: backend tak punya field fee khusus, jadi fee CC digabung ke shipping_fee.
+      // Mode mock: fee CC digabung ke shipping_fee (backend menghitung sendiri dari shipping_method/payment_method).
       const res = await checkoutOrder(body);
       const orderId = res.data?.order?.id || res.data?.order?._id;
       toast.success('Checkout berhasil! Lanjut ke pembayaran.');

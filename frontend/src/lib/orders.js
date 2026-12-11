@@ -215,26 +215,6 @@ export async function checkPaymentStatus(orderId) {
   }
 }
 
-/** POST /payments/{orderId}/pay — simulasi bayar (order yang sama untuk Bayar Ulang). */
-export async function payOrder(orderId) {
-  try {
-    return await api.post(`/payments/${orderId}/pay`, { query: orderQuery() });
-  } catch (e) {
-    if (!shouldMock(e)) throw e;
-    const list = readOrders();
-    const order = list.find((o) => o._id === orderId);
-    if (!order) throw Object.assign(new Error('Pesanan tidak ditemukan'), { status: 404 });
-    const payment = order.payments?.[order.payments.length - 1];
-    if (payment && payment.status !== 'paid') {
-      payment.status = 'paid';
-      payment.paid_at = new Date().toISOString();
-      order.status = 'processing';
-      writeOrders(list);
-    }
-    return { status: 'success', message: 'Pembayaran berhasil dikonfirmasi!', data: { order, payment } };
-  }
-}
-
 /** POST /orders/{id}/cancel — batalkan pesanan pending (stok kembali). */
 export async function cancelOrder(orderId) {
   try {

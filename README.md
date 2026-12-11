@@ -100,7 +100,7 @@ Skenario manual minimal (sudah lolos dengan data seeder):
 | Gambar `/storage/*` 404 | Belum `php artisan storage:link`. |
 | Frontend 404 ke API | Backend belum jalan di `:8000`, atau `VITE_API_BASE_URL` salah. Dev default `/api` memakai proxy `vite.config.js`. |
 | `APP_DEBUG=true` membocorkan token verifikasi/reset di respons | Set `false` di production + sambungkan SMTP asli. |
-| Midtrans 500 / snap-token gagal | Isi `MIDTRANS_SERVER_KEY` + `MIDTRANS_CLIENT_KEY` sandbox di `.env`. Tanpa itu hanya simulasi lokal. |
+| Midtrans 500 / snap-token gagal | Isi `MIDTRANS_SERVER_KEY` + `MIDTRANS_CLIENT_KEY` sandbox di `.env`. |
 | `GET /api/...` 401/403/422/429 | Auth: `Authorization: Bearer <token>` + `user_id` milik sendiri; guest kirim `session_id` (UUID). Lihat `frontend/src/lib/session.js`. |
 
 ## Alur kerja AI agent di repo ini
