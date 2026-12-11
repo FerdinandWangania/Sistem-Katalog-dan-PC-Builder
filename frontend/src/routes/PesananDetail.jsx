@@ -194,7 +194,7 @@ function PesananDetailInner() {
         window.snap.pay(token, {
           onSuccess: async (result) => {
             await syncResult(result);
-            toast.success('Pembayaran Midtrans berhasil! Status tersinkron.');
+            toast.success('Hasil pembayaran diteruskan. Menunggu verifikasi Midtrans.');
             resolve();
           },
           onPending: async (result) => {

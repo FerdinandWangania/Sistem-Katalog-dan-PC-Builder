@@ -295,6 +295,50 @@ class MidtransPaymentTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_sync_from_browser_never_marks_paid_without_gateway_proof(): void
+    {
+        [$order] = $this->makeOrder();
+
+        // Serangan: pembeli mengirim "settlement" sendiri tanpa membayar.
+        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/payments/'.$order->_id.'/sync', [
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+                'payment_type' => 'qris',
+                'transaction_id' => 'FAKE-ATTACKER-001',
+                'gross_amount' => (string) $order->total_amount,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.payment.status', 'pending')
+            ->assertJsonPath('data.order.status', 'pending');
+
+        $payment = Payment::where('order_id', $order->_id)->first();
+        $this->assertSame('pending', $payment->status);
+        $this->assertNull($payment->paid_at);
+        $this->assertSame('pending', $order->fresh()->status);
+        // Metadata klaim tetap tercatat untuk audit (bukan sebagai bukti bayar).
+        $this->assertSame('FAKE-ATTACKER-001', $payment->gateway_transaction_id);
+        $this->assertSame(1, PaymentLog::where('order_id', $order->_id)->count());
+    }
+
+    public function test_sync_from_browser_never_cancels_nor_restores_stock(): void
+    {
+        [$order, , $product] = $this->makeOrder(['stock' => 8]);
+        $stockBefore = $product->stock;
+
+        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/payments/'.$order->_id.'/sync', [
+                'transaction_status' => 'expire',
+                'payment_type' => 'bank_transfer',
+                'transaction_id' => 'FAKE-ATTACKER-002',
+                'gross_amount' => (string) $order->total_amount,
+            ])
+            ->assertOk();
+
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertSame($stockBefore, $product->fresh()->stock);
+    }
+
     /**
      * @param  array<string, mixed>  $options
      * @return array{0: Order, 1: Payment, 2: Product}
