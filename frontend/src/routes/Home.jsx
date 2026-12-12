@@ -40,10 +40,10 @@ function Hero({ promos, totalLabel = '3.800+' }) {
     const inner = promo.banner_image ? (
       <img src={promo.banner_image} alt={promo.title || 'Promo'} className="block aspect-[3/1] w-full rounded-[28px] object-cover max-md:aspect-[16/10]" />
     ) : (
-      <div className="rounded-[28px] bg-ink px-8 py-12 text-surface">
-        <p className="m-0 text-[0.72rem] font-extrabold uppercase tracking-[0.24em] text-accent">Promo</p>
+      <div className="rounded-[28px] bg-gradient-to-br from-primary-deep via-primary to-primary px-8 py-12 text-surface">
+        <p className="m-0 text-[0.72rem] font-extrabold uppercase tracking-[0.24em] text-surface">Promo</p>
         <h1 className="mb-2 mt-3 text-[2.4rem] leading-[1.05] tracking-[-0.02em] text-surface">{promo.title || 'Promo Spesial'}</h1>
-        <p className="m-0 text-[0.95rem] text-on-dark-muted">
+        <p className="m-0 text-[0.95rem] text-surface">
           {promo.discount_percentage ? `Diskon hingga ${promo.discount_percentage}%` : 'Penawaran terbatas.'}
         </p>
       </div>
@@ -60,10 +60,10 @@ function Hero({ promos, totalLabel = '3.800+' }) {
   }
 
   return (
-    <section className="relative overflow-hidden rounded-[28px] bg-ink text-surface max-md:rounded-[22px]">
+    <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-primary-deep via-primary to-primary text-surface max-md:rounded-[22px]">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.16]"
+        className="pointer-events-none absolute inset-0 opacity-[0.12]"
         style={{
           backgroundImage:
             'linear-gradient(to right, var(--color-surface) 1px, transparent 1px), linear-gradient(to bottom, var(--color-surface) 1px, transparent 1px)',
@@ -72,28 +72,31 @@ function Hero({ promos, totalLabel = '3.800+' }) {
       />
       <div className="relative grid gap-10 px-10 py-11 md:grid-cols-[1.35fr_0.85fr] md:items-end max-md:gap-7 max-md:px-5 max-md:py-8">
         <div>
-          <p className="m-0 inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-[0.68rem] font-extrabold uppercase tracking-[0.22em] text-accent">
+          <p className="m-0 inline-flex items-center gap-2 rounded-full border border-white/30 px-3 py-1 text-[0.68rem] font-extrabold uppercase tracking-[0.22em] text-surface">
             <Sparkles className="h-3.5 w-3.5" /> BuildWise PC Builder
           </p>
           <h1 className="mb-3 mt-5 max-w-[15ch] text-[2.8rem] font-extrabold leading-[0.98] tracking-[-0.03em] text-surface max-md:text-[2rem]">
             Rakit PC impianmu, tanpa salah komponen.
           </h1>
-          <p className="m-0 max-w-[46ch] text-[0.98rem] leading-relaxed text-on-dark-muted">
+          <p className="m-0 max-w-[46ch] text-[0.98rem] leading-relaxed text-surface">
             Katalog hardware lengkap dengan cek kompatibilitas otomatis — dari socket, daya, sampai ukuran casing.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3 max-md:flex-col max-md:items-stretch">
-            <Link to="/builder" className={btnClasses('primary', null, 'gap-2 px-6 py-3 text-[0.82rem] tracking-[0.08em]')}>
+            <Link
+              to="/builder"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-surface px-6 py-3 text-[0.82rem] font-bold uppercase tracking-[0.08em] text-primary no-underline transition-colors hover:bg-surface/90"
+            >
               Mulai merakit <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/katalog"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 text-[0.82rem] font-bold uppercase tracking-[0.08em] text-surface no-underline transition-colors hover:bg-white/10 max-md:text-center"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 px-6 py-3 text-[0.82rem] font-bold uppercase tracking-[0.08em] text-surface no-underline transition-colors hover:bg-white/10 max-md:text-center"
             >
               Lihat katalog
             </Link>
           </div>
         </div>
-        <ul className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-4 border-t border-white/15 pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0 max-md:pt-5">
+        <ul className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-4 border-t border-white/20 pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0 max-md:pt-5">
           {[
             { value: totalLabel, label: 'Komponen siap rakit' },
             { value: '45', label: 'Kategori produk' },
@@ -101,8 +104,8 @@ function Hero({ promos, totalLabel = '3.800+' }) {
             { value: '1 hari', label: 'Rakitan selesai' },
           ].map((item) => (
             <li key={item.label}>
-              <span className="block text-[1.35rem] font-extrabold leading-none tracking-[-0.02em] text-accent">{item.value}</span>
-              <span className="mt-1 block text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-on-dark-muted">
+              <span className="block text-[1.35rem] font-extrabold leading-none tracking-[-0.02em] text-surface">{item.value}</span>
+              <span className="mt-1 block text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-surface">
                 {item.label}
               </span>
             </li>

@@ -324,7 +324,7 @@ function PesananDetailInner() {
           <section className="bg-surface border border-border rounded-3xl px-6 py-6 max-md:px-4">
             <h1 className="m-0 text-[1.4rem] font-extrabold inline-flex items-center gap-2 max-md:text-[1.1rem]">
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-accent shrink-0">
-                <Check className="w-5 h-5 text-ink" />
+                <Check className="w-5 h-5 text-surface" />
               </span>
               PEMBAYARAN DITERIMA!
             </h1>

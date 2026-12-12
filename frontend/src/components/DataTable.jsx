@@ -1,7 +1,7 @@
 import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from 'lucide-react';
 
 // columns: [{ key, label, render?: (row) => node }]
-// pagination: { page (1-based), pageSize, total, onPage } â€” omit for no pagination
+// pagination: { page (1-based), pageSize, total, onPage } — omit for no pagination
 // builderCards: mobile turns the table into per-slot cards (PRD NFR-005)
 export function DataTable({ columns = [], rows = [], pagination, builderCards = false }) {
   return (
@@ -61,7 +61,7 @@ export function Pagination({ page = 1, pageSize = 10, total = 0, onPage }) {
   const list = [...new Set(nums)].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
   const items = [];
   list.forEach((n, i) => {
-    if (i > 0 && n - list[i - 1] > 1) items.push('â€¦');
+    if (i > 0 && n - list[i - 1] > 1) items.push('…');
     items.push(n);
   });
   const btn = (Icon, target, disabled, aria) => (
@@ -80,9 +80,9 @@ export function Pagination({ page = 1, pageSize = 10, total = 0, onPage }) {
       {btn(ChevronsLeft, 1, page <= 1, 'Halaman pertama')}
       {btn(ChevronLeft, page - 1, page <= 1, 'Sebelumnya')}
       {items.map((n, i) =>
-        n === 'â€¦' ? (
+        n === '…' ? (
           <span key={`gap${i}`} className="text-muted px-1">
-            â€¦
+            …
           </span>
         ) : (
           <button

@@ -121,11 +121,11 @@ export default function PromoDetail() {
                     className="aspect-[3/1] w-full bg-subtle object-cover max-md:aspect-[16/10]"
                   />
                 ) : (
-                  <div className="flex aspect-[3/1] w-full items-end bg-ink p-6 text-surface max-md:aspect-[16/10] max-md:p-4">
-                    <Tag className="size-10 text-accent" strokeWidth={1.5} />
+                  <div className="flex aspect-[3/1] w-full items-end bg-gradient-to-br from-primary-deep to-primary p-6 text-surface max-md:aspect-[16/10] max-md:p-4">
+                    <Tag className="size-10 text-surface/80" strokeWidth={1.5} />
                   </div>
                 )}
-                <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-[0.78rem] font-extrabold text-ink">
+                <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-[0.78rem] font-extrabold text-surface">
                   <TicketPercent className="h-4 w-4" /> Diskon {Number(promo?.discount_percentage || 0)}%
                 </span>
               </div>

@@ -47,7 +47,7 @@ function ProductThumb({ product, className = 'size-16 max-md:size-14' }) {
 function PromoBadge({ brand, promoBrands }) {
   if (!brand || !promoBrands.has(brand)) return null;
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[0.68rem] font-extrabold text-ink">
+    <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[0.68rem] font-extrabold text-surface">
       <Tag className="h-3 w-3" /> Promo {brand}
     </span>
   );

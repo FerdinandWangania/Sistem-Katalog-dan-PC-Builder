@@ -199,7 +199,7 @@ export function Footer() {
                 key={label}
                 aria-hidden="true"
                 title={label}
-                className="inline-flex size-9 items-center justify-center rounded-full bg-ink text-[0.72rem] font-extrabold tracking-[-0.02em] text-surface"
+                className="inline-flex size-9 items-center justify-center rounded-full bg-primary text-[0.72rem] font-extrabold tracking-[-0.02em] text-surface"
               >
                 {mark}
               </span>
@@ -219,7 +219,7 @@ export function Footer() {
 
 export function Shell({ children, hideFooter = false, hideBottomNav = false }) {
   return (
-    <div className="bw-buyer">
+    <div className="bw-buyer min-h-screen bg-bg">
       <Navbar />
       {children}
       {!hideBottomNav && <MobileBottomNav />}

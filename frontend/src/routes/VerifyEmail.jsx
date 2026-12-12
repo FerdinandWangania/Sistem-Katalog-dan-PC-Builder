@@ -270,7 +270,7 @@ export default function VerifyEmail() {
             </p>
           )}
 
-          <Button type="submit" size="lg" isLoading={busy} disabled={locked || expired} className="w-full rounded-full bg-accent text-ink hover:bg-accent/90">
+          <Button type="submit" size="lg" isLoading={busy} disabled={locked || expired} className="w-full rounded-full bg-accent text-surface hover:bg-accent/90">
             Masukkan Kode
           </Button>
         </form>

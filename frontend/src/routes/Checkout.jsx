@@ -55,9 +55,9 @@ function CheckoutSteps({ current = 1 }) {
             <span
               className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[0.68rem] font-extrabold ${
                 done
-                  ? 'bg-ink text-surface'
+                  ? 'bg-primary/15 text-primary'
                   : now
-                    ? 'bg-accent text-ink'
+                    ? 'bg-primary text-surface'
                     : 'border border-border bg-surface text-muted'
               }`}
               aria-hidden="true"

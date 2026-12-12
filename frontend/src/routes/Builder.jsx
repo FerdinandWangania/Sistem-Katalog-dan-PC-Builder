@@ -140,9 +140,9 @@ function loadPersisted() {
 
 function QtyStepper({ value, max, onChange }) {
   const btn =
-    'inline-flex size-9 items-center justify-center rounded-full border-0 bg-transparent text-ink transition-colors hover:bg-ink/10 cursor-pointer disabled:opacity-40 disabled:cursor-default';
+    'inline-flex size-9 items-center justify-center rounded-full border-0 bg-transparent text-surface transition-colors hover:bg-surface/20 cursor-pointer disabled:opacity-40 disabled:cursor-default';
   return (
-    <span className="inline-flex items-center gap-0.5 rounded-full bg-accent px-1 py-0.5 text-ink" title={`Jumlah (maks ${max} untuk slot ini)`}>
+    <span className="inline-flex items-center gap-0.5 rounded-full bg-accent px-1 py-0.5 text-surface" title={`Jumlah (maks ${max} untuk slot ini)`}>
       <button aria-label="Tambah jumlah" disabled={value >= max} onClick={() => onChange(value + 1)} className={btn}>
         <Plus className="w-4 h-4" />
       </button>
@@ -159,7 +159,7 @@ function QtyStepper({ value, max, onChange }) {
 function QtyEmpty() {
   return (
     <span
-      className="inline-flex items-center gap-0.5 rounded-full bg-accent px-1 py-0.5 text-ink opacity-60"
+      className="inline-flex items-center gap-0.5 rounded-full bg-accent px-1 py-0.5 text-surface opacity-60"
       title="Jumlah terkunci sampai komponen dipilih"
     >
       <Plus className="w-4 h-4 opacity-40" />
@@ -359,7 +359,7 @@ function PickerModal({ slotKey, initialBrand = '', initialSocket = '', onPick, o
                 }}
                 aria-pressed={brand === b}
                 className={`rounded-full border px-3 py-1 text-[0.75rem] font-bold cursor-pointer ${
-                  brand === b ? 'bg-ink text-surface border-transparent' : 'bg-surface text-secondary border-border'
+                  brand === b ? 'bg-primary text-surface border-transparent' : 'bg-surface text-secondary border-border'
                 }`}
               >
                 {b}
@@ -999,7 +999,7 @@ function BuilderInner() {
       {/* Panel kompatibilitas: filter Brand CPU + Socket, menyaring picker CPU/Motherboard */}
       <h2 className="text-[1rem] font-extrabold tracking-[0.04em] mt-6 mb-2">PENGECEKAN KOMPATIBILITAS</h2>
       <section className="bg-surface border border-border rounded-2xl overflow-hidden">
-        <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_40px] items-center gap-2 bg-ink text-surface px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
+        <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_40px] items-center gap-2 bg-subtle text-secondary px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
           <span>KOMPONEN</span>
           <span>NAMA</span>
           <span />
@@ -1076,7 +1076,7 @@ function BuilderInner() {
       <section className="bg-surface border border-border rounded-2xl overflow-hidden max-md:bg-transparent max-md:border-0 max-md:overflow-visible">
         <div className="overflow-x-auto max-md:overflow-visible">
           <div className="min-w-[760px] max-md:min-w-0">
-            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-ink text-surface px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
+            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-subtle text-secondary px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
               <span>KOMPONEN</span>
               <span>SPESIFIKASI</span>
               <span>HARGA</span>
@@ -1107,7 +1107,7 @@ function BuilderInner() {
       <section className="bg-surface border border-border rounded-2xl overflow-hidden max-md:bg-transparent max-md:border-0 max-md:overflow-visible">
         <div className="overflow-x-auto max-md:overflow-visible">
           <div className="min-w-[760px] max-md:min-w-0">
-            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-ink text-surface px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
+            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-subtle text-secondary px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
               <span>KOMPONEN</span>
               <span>SPESIFIKASI</span>
               <span>HARGA</span>
@@ -1137,7 +1137,7 @@ function BuilderInner() {
       <section className="bg-surface border border-border rounded-2xl overflow-hidden max-md:bg-transparent max-md:border-0 max-md:overflow-visible">
         <div className="overflow-x-auto max-md:overflow-visible">
           <div className="min-w-[760px] max-md:min-w-0">
-            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-ink text-surface px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
+            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-subtle text-secondary px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
               <span>KOMPONEN</span>
               <span>SPESIFIKASI</span>
               <span>HARGA</span>
@@ -1211,30 +1211,30 @@ function BuilderInner() {
       {/* Ringkasan rakitan: total tunggal + status + CTA */}
       <section
         aria-label="Ringkasan rakitan"
-        className="sticky bottom-[76px] z-30 mt-6 rounded-2xl bg-ink px-4 py-3 text-surface shadow-[0_-10px_28px_rgba(23,20,39,0.18)] md:bottom-4 md:px-5 md:py-4"
+        className="sticky bottom-[76px] z-30 mt-6 rounded-2xl border border-border bg-surface px-4 py-3 text-ink shadow-[0_-10px_28px_rgba(23,20,39,0.10)] md:bottom-4 md:px-5 md:py-4"
       >
         <div className="flex items-center gap-3 md:gap-5">
           <div className="min-w-0 flex-1">
-            <p className="m-0 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-on-dark-muted">
+            <p className="m-0 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-muted">
               Total rakitan
             </p>
-            <p className="m-0 truncate text-[1.25rem] font-extrabold leading-tight text-accent md:text-[1.5rem]">
+            <p className="m-0 truncate text-[1.25rem] font-extrabold leading-tight text-primary md:text-[1.5rem]">
               {formatIDR(total)}
             </p>
           </div>
           <div className="hidden md:block">
-            <p className="m-0 mb-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-on-dark-muted">Status</p>
+            <p className="m-0 mb-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-muted">Status</p>
             {statusPill}
           </div>
           <div className="hidden md:block">
-            <p className="m-0 mb-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-on-dark-muted">Daya</p>
+            <p className="m-0 mb-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-muted">Daya</p>
             <p className="m-0 inline-flex items-center gap-1 font-extrabold">
-              <Zap className="w-3.5 h-3.5 text-accent" /> {watt === undefined || watt === null ? '–' : `${watt}W`}
+              <Zap className="w-3.5 h-3.5 text-primary" /> {watt === undefined || watt === null ? '–' : `${watt}W`}
             </p>
           </div>
           <button
             type="button"
-            className="hidden min-h-10 items-center gap-1.5 rounded-full border border-surface/25 bg-transparent px-3 text-[0.78rem] font-bold text-surface transition-colors hover:bg-surface/10 md:inline-flex"
+            className="hidden min-h-10 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[0.78rem] font-bold text-secondary transition-colors hover:bg-subtle hover:text-ink md:inline-flex"
             onClick={clearAll}
           >
             <RotateCcw className="w-3.5 h-3.5" /> Bersihkan
@@ -1261,15 +1261,15 @@ function BuilderInner() {
         </div>
         <div className="mt-2 flex items-center gap-2 md:hidden">
           {statusPill}
-          <span className="inline-flex items-center gap-1 text-[0.7rem] font-bold text-on-dark-muted">
-            <Zap className="h-3 w-3 text-accent" /> {watt === undefined || watt === null ? '–' : `${watt}W`}
+          <span className="inline-flex items-center gap-1 text-[0.7rem] font-bold text-muted">
+            <Zap className="h-3 w-3 text-primary" /> {watt === undefined || watt === null ? '–' : `${watt}W`}
           </span>
           <button
             type="button"
             onClick={clearAll}
             aria-label="Bersihkan rakitan"
             title="Bersihkan rakitan"
-            className="ml-auto inline-flex size-9 items-center justify-center rounded-full border border-surface/25 text-surface transition-colors hover:bg-surface/10"
+            className="ml-auto inline-flex size-9 items-center justify-center rounded-full border border-border bg-surface text-secondary transition-colors hover:bg-subtle hover:text-ink"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>

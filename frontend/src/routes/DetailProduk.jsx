@@ -313,11 +313,11 @@ function DetailInner() {
             {/* Galeri */}
             <div className="h-fit rounded-[24px] border border-border bg-surface p-8 max-md:p-5">
               <div className="relative">
-                <span className="absolute left-0 top-0 z-[2] rounded-full bg-ink px-3 py-1 text-[0.66rem] font-extrabold uppercase tracking-[0.12em] text-surface">
+                <span className="absolute left-0 top-0 z-[2] rounded-full bg-primary px-3 py-1 text-[0.66rem] font-extrabold uppercase tracking-[0.12em] text-surface">
                   {product.brand || 'BuildWise'}
                 </span>
                 {pct > 0 && (
-                  <span className="absolute right-0 top-0 z-[2] rounded-full bg-accent px-3 py-1 text-[0.66rem] font-extrabold uppercase tracking-[0.12em] text-ink">
+                  <span className="absolute right-0 top-0 z-[2] rounded-full bg-accent px-3 py-1 text-[0.66rem] font-extrabold uppercase tracking-[0.12em] text-surface">
                     Hemat {pct}%
                   </span>
                 )}
@@ -363,7 +363,7 @@ function DetailInner() {
                     type="button"
                     aria-label="Geser thumbnail ke kanan"
                     onClick={() => stripRef.current?.scrollBy({ left: 160, behavior: 'smooth' })}
-                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border-0 bg-ink text-surface"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border-0 bg-primary text-surface"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -412,7 +412,7 @@ function DetailInner() {
                 {pct > 0 && (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[0.95rem] text-muted line-through">{formatIDR(product.price)}</span>
-                    <span className="rounded-full bg-accent px-2 py-[0.15rem] text-[0.72rem] font-extrabold text-ink">
+                    <span className="rounded-full bg-accent px-2 py-[0.15rem] text-[0.72rem] font-extrabold text-surface">
                       -{pct}%
                     </span>
                   </div>

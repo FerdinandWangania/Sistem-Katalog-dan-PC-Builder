@@ -79,7 +79,7 @@ export default function ForgotPassword() {
               placeholder="nama@contoh.id"
             />
           </div>
-          <Button type="submit" size="lg" isLoading={busy} className="w-full rounded-full bg-accent text-ink hover:bg-accent/90">
+          <Button type="submit" size="lg" isLoading={busy} className="w-full rounded-full bg-accent text-surface hover:bg-accent/90">
             <Send className="size-4" /> Kirim Tautan Reset
           </Button>
         </form>

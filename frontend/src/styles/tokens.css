@@ -50,6 +50,10 @@
   /* replaces: #4338CA */
   --color-primary: #8c60f6;
 
+  /* Versi gelap primary untuk gradien hero buyer. */
+  /* new: turunan primary untuk ujung gradien yang tetap kontras dengan teks putih */
+  --color-primary-deep: #5b21b6;
+
   /* Secondary (non-primary) button background */
   --color-btn-secondary: #f3f0f7;
 
@@ -105,6 +109,18 @@
    Layout (Shell), AuthLayout, dan area akun pembeli. Lihat AGENTS.md. */
 
 .bw-buyer {
+  /* Halaman dominan putih dengan semburat lilac sangat tipis. */
+  /* replaces: #ECE9F3 (bg) di konteks buyer */
+  --color-bg: #f7f6fb;
+
+  /* Kartu dan panel mendekati putih, dipisah border halus. */
+  /* replaces: #F7F5FC (subtle) di konteks buyer */
+  --color-subtle: #faf9fe;
+
+  /* Border lebih netral agar tampilan bersih. */
+  /* replaces: #DBD5E8 (border) di konteks buyer */
+  --color-border: #e9e5f3;
+
   /* 4.84:1 on surface (sebelumnya 3.31:1) */
   /* replaces: #9189A8 (muted) di konteks buyer */
   --color-muted: #756e88;
@@ -117,11 +133,21 @@
   /* replaces: #8C60F6 (primary) di konteks buyer */
   --color-primary: #7c4ff0;
 
+  /* Aksen buyer kini ungu, bukan lime. */
+  /* replaces: #C6F135 (accent) di konteks buyer */
+  --color-accent: #7c4ff0;
+
   /* 5.02:1 on surface (sebelumnya 3.19:1) */
   /* replaces: #D97706 (warning) di konteks buyer */
   --color-warning: #b45309;
 
-  /* 5.02:1 on surface (sebelumnya 3.30:1) */
-  /* replaces: #16A34A (success) di konteks buyer */
-  --color-success: #15803d;
+  /* Status positif memakai violet agar tidak ada hijau di buyer. */
+  /* replaces: #15803D (success) di konteks buyer */
+  --color-success: #6d28d9;
+
+  /* replaces: #D1FAE5 (success-bg) di konteks buyer */
+  --color-success-bg: #ede9fe;
+
+  /* replaces: #065F46 (success-ink) di konteks buyer */
+  --color-success-ink: #4c1d95;
 }

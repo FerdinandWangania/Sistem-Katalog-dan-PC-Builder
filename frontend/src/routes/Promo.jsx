@@ -25,11 +25,11 @@ function PromoCard({ promo }) {
           {promo.banner_image ? (
             <img src={promo.banner_image} alt={promo.title} loading="lazy" className="aspect-[21/9] w-full bg-subtle object-cover" />
           ) : (
-            <div className="flex aspect-[21/9] w-full items-end bg-ink p-4 text-surface">
-              <Tag className="size-9 text-accent" strokeWidth={1.5} />
+            <div className="flex aspect-[21/9] w-full items-end bg-gradient-to-br from-primary-deep to-primary p-4 text-surface">
+              <Tag className="size-9 text-surface/80" strokeWidth={1.5} />
             </div>
           )}
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[0.72rem] font-extrabold text-ink">
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[0.72rem] font-extrabold text-surface">
             <TicketPercent className="h-3.5 w-3.5" /> s.d. {Number(promo.discount_percentage || 0)}%
           </span>
         </div>

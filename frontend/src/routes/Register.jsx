@@ -121,7 +121,7 @@ export default function Register() {
             {errors.confirm && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.confirm}</p>}
           </div>
 
-          <Button type="submit" size="lg" isLoading={busy} className="mt-1 w-full rounded-full bg-accent text-ink hover:bg-accent/90">
+          <Button type="submit" size="lg" isLoading={busy} className="mt-1 w-full rounded-full bg-accent text-surface hover:bg-accent/90">
             Buat Akun
           </Button>
         </form>

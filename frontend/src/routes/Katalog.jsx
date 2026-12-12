@@ -37,7 +37,7 @@ function FilterChip({ active, children, ...props }) {
       aria-pressed={active}
       className={`inline-flex min-h-8 cursor-pointer items-center rounded-full border px-3 py-1 text-[0.72rem] font-bold uppercase tracking-[0.04em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
         active
-          ? 'border-transparent bg-ink text-surface'
+          ? 'border-transparent bg-primary text-surface'
           : 'border-border bg-surface text-secondary hover:border-primary/40 hover:text-ink'
       }`}
       {...props}

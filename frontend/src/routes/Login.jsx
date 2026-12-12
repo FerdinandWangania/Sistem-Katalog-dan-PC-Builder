@@ -139,7 +139,7 @@ export default function Login() {
             </div>
           </div>
 
-          <Button type="submit" size="lg" isLoading={busy} className="mt-1 w-full rounded-full bg-accent text-ink hover:bg-accent/90">
+          <Button type="submit" size="lg" isLoading={busy} className="mt-1 w-full rounded-full bg-accent text-surface hover:bg-accent/90">
             Masuk
           </Button>
         </form>

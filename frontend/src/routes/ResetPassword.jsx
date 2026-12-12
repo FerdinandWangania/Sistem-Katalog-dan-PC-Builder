@@ -98,7 +98,7 @@ export default function ResetPassword() {
               {errors.confirm && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.confirm}</p>}
             </div>
           </div>
-          <Button type="submit" size="lg" isLoading={busy} className="w-full rounded-full bg-accent text-ink hover:bg-accent/90">
+          <Button type="submit" size="lg" isLoading={busy} className="w-full rounded-full bg-accent text-surface hover:bg-accent/90">
             <KeyRound className="size-4" /> Simpan Password Baru
           </Button>
         </form>

@@ -138,7 +138,7 @@ export function ProductCard({ product, onAdd, wishlisted, onWish, minimal = fals
       >
         <div className="relative">
           {pct > 0 && (
-            <span className="absolute left-0 top-0 z-[1] rounded-br-xl bg-accent px-2.5 py-1 text-[0.72rem] font-extrabold uppercase tracking-[0.04em] text-ink">
+            <span className="absolute left-0 top-0 z-[1] rounded-br-xl bg-accent px-2.5 py-1 text-[0.72rem] font-extrabold uppercase tracking-[0.04em] text-surface">
               -{pct}%
             </span>
           )}
@@ -225,7 +225,7 @@ export function ProductCard({ product, onAdd, wishlisted, onWish, minimal = fals
             type="button"
             onClick={() => onAdd(product)}
             disabled={stock !== undefined && stock !== null && stock <= 0}
-            className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-2 text-[0.72rem] font-extrabold uppercase tracking-[0.04em] text-ink transition hover:brightness-95 active:translate-y-px disabled:pointer-events-none disabled:opacity-50"
+            className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-2 text-[0.72rem] font-extrabold uppercase tracking-[0.04em] text-surface transition hover:brightness-95 active:translate-y-px disabled:pointer-events-none disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
             Tambah ke Keranjang

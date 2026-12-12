@@ -163,7 +163,7 @@ function PesananInner() {
                 onClick={() => setChip(c.key)}
                 className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[0.74rem] font-bold transition-colors ${
                   active
-                    ? 'border-transparent bg-ink text-surface'
+                    ? 'border-transparent bg-primary text-surface'
                     : 'border-border bg-surface text-secondary hover:border-primary/40 hover:text-ink'
                 }`}
               >
