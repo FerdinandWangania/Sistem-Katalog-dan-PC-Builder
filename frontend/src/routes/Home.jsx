@@ -488,27 +488,21 @@ function HomeInner() {
           aria-label="Layanan BuildWise"
           className="rounded-[24px] border border-border bg-surface px-4 py-4 md:px-6 md:py-5"
         >
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
-            <div className="shrink-0 md:max-w-[160px]">
-              <p className="m-0 text-[0.66rem] font-extrabold uppercase tracking-[0.16em] text-primary">Layanan BuildWise</p>
-              <p className="m-0 mt-1 text-[0.84rem] font-bold leading-snug text-ink">Tenang dari checkout sampai tiba.</p>
-            </div>
-            <div className="grid flex-1 grid-cols-2 gap-3 md:grid-cols-4 md:gap-0 md:divide-x md:divide-border">
-              {TRUST_ITEMS.map(({ icon: Icon, label, note }) => (
-                <div
-                  key={label}
-                  className="flex items-start gap-2.5 rounded-2xl bg-subtle p-3 md:rounded-none md:bg-transparent md:px-4 md:py-0"
-                >
-                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-surface">
-                    <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="m-0 text-[0.84rem] font-extrabold leading-tight text-ink">{label}</p>
-                    <p className="m-0 mt-0.5 text-[0.72rem] leading-snug text-secondary">{note}</p>
-                  </div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-0 md:divide-x md:divide-border">
+            {TRUST_ITEMS.map(({ icon: Icon, label, note }) => (
+              <div
+                key={label}
+                className="flex items-start gap-2.5 rounded-2xl bg-subtle p-3 md:rounded-none md:bg-transparent md:px-4 md:py-0 md:first:pl-0 md:last:pr-0"
+              >
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-surface">
+                  <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="m-0 text-[0.84rem] font-extrabold leading-tight text-ink">{label}</p>
+                  <p className="m-0 mt-0.5 text-[0.72rem] leading-snug text-secondary">{note}</p>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </section>
 
