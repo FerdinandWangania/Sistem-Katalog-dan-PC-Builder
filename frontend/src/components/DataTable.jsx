@@ -67,7 +67,7 @@ export function Pagination({ page = 1, pageSize = 10, total = 0, onPage }) {
   const btn = (Icon, target, disabled, aria) => (
     <button
       key={aria}
-      className="min-w-[2.2rem] h-[2.2rem] px-2 border border-border rounded-lg bg-surface text-ink font-semibold cursor-pointer inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-subtle"
+      className="min-w-[2.2rem] h-[2.2rem] px-2 border border-border rounded-full bg-surface text-ink font-semibold cursor-pointer inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-subtle"
       disabled={disabled}
       onClick={() => onPage(target)}
       aria-label={aria}
@@ -87,7 +87,7 @@ export function Pagination({ page = 1, pageSize = 10, total = 0, onPage }) {
         ) : (
           <button
             key={n}
-            className={`min-w-[2.2rem] h-[2.2rem] px-2 border rounded-lg font-semibold cursor-pointer inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`min-w-[2.2rem] h-[2.2rem] px-2 border rounded-full font-semibold cursor-pointer inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${
               n === page ? 'bg-ink text-surface border-ink' : 'border-border bg-surface text-ink hover:bg-subtle'
             }`}
             onClick={() => onPage(n)}

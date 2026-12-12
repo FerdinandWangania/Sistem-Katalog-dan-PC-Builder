@@ -13,7 +13,7 @@ export const buttonVariants = tv({
   ],
   defaultVariants: {
     clickEffect: true,
-    pill: false,
+    pill: true,
     size: "md",
     variant: "default",
   },
@@ -60,7 +60,7 @@ export const Button = (props) => {
     variant = "default",
     size = "md",
     clickEffect = true,
-    pill = false,
+    pill,
     isLoading = false,
     type = "button",
     disabled = false,
