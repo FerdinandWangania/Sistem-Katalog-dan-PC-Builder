@@ -115,17 +115,17 @@ function StatusBadge({ status }) {
   return <Badge variant={config.variant}>{config.label}</Badge>;
 }
 
-function StatCard({ icon: Icon, label, value, note, children, tone = 'default' }) {
+function StatCard({ icon: Icon, label, value, note, children, tone = 'default', valueClassName = '' }) {
   const toneClass = tone === 'bad' ? 'text-danger' : tone === 'good' ? 'text-success' : 'text-ink';
   return (
-    <div className="flex min-h-[150px] flex-col rounded-2xl border border-border bg-surface p-4">
+    <div className="flex min-h-[140px] flex-col rounded-2xl border border-border bg-surface p-4">
       <div className="flex items-start justify-between gap-2">
         <p className="m-0 text-[0.76rem] font-semibold text-secondary">{label}</p>
         <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-subtle text-primary">
           <Icon className="size-4" />
         </span>
       </div>
-      <p className={`m-0 mt-2 text-[1.25rem] font-extrabold leading-tight tabular-nums ${toneClass}`}>{value}</p>
+      <p className={`m-0 mt-2 text-[1.25rem] font-extrabold leading-tight tabular-nums ${toneClass} ${valueClassName}`}>{value}</p>
       {note && <p className="m-0 mt-1 text-[0.72rem] text-muted">{note}</p>}
       {children && <div className="mt-auto pt-2">{children}</div>}
     </div>
@@ -319,7 +319,11 @@ export default function AdminDashboard() {
               value={formatIDR(stats?.revenue)}
               note={`${paidOrders} order diproses/dikirim/selesai`}
               tone="good"
-            />
+            >
+              <Link to="/admin/pembayaran" className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-primary no-underline">
+                Lihat transaksi <ArrowRight className="size-3.5" />
+              </Link>
+            </StatCard>
             <StatCard
               icon={ShoppingBag}
               label="Pesanan"
@@ -327,11 +331,14 @@ export default function AdminDashboard() {
               note="Total sepanjang waktu"
             >
               <div className="flex flex-wrap gap-1">
-                {STATUS_ITEMS.map((item) => (
+                {STATUS_ITEMS.filter((item) => Number(ordersByStatus[item.key] || 0) > 0).map((item) => (
                   <Badge key={item.key} variant={item.variant}>
                     {item.label} {Number(ordersByStatus[item.key] || 0)}
                   </Badge>
                 ))}
+                {STATUS_ITEMS.every((item) => Number(ordersByStatus[item.key] || 0) === 0) && (
+                  <span className="text-[0.76rem] text-muted">Belum ada pesanan</span>
+                )}
               </div>
             </StatCard>
             <StatCard
@@ -351,12 +358,18 @@ export default function AdminDashboard() {
               value={stats?.users?.total ?? 0}
               note={`${stats?.users?.customer ?? 0} customer · ${stats?.users?.admin ?? 0} admin`}
             >
-              <p className="m-0 text-[0.72rem] text-muted">Keuangan: {stats?.users?.keuangan ?? 0} akun</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="m-0 text-[0.72rem] text-muted">Keuangan: {stats?.users?.keuangan ?? 0} akun</p>
+                <Link to="/admin/pelanggan" className="inline-flex items-center gap-1 text-[0.76rem] font-semibold text-primary no-underline">
+                  Pelanggan <ArrowRight className="size-3.5" />
+                </Link>
+              </div>
             </StatCard>
             <StatCard
               icon={Trophy}
               label="Produk terlaris"
               value={top ? top.name : 'Belum ada'}
+              valueClassName="line-clamp-2 text-[0.98rem]"
               note={top ? `${top.quantity} terjual · ${formatIDR(top.revenue)}` : 'Belum ada order terbayar bulan ini'}
             >
               <Link to="/admin/pembayaran" className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-primary no-underline">
