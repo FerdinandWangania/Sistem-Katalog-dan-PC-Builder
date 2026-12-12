@@ -151,7 +151,6 @@ Route::get('/orders', [OrderController::class, 'index']);
 Route::get('/orders/{id}', [OrderController::class, 'show']);
 Route::post('/orders/checkout', [OrderController::class, 'checkout'])->middleware('owner');
 Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel']);
-Route::patch('/orders/{id}/payment-method', [OrderController::class, 'updatePaymentMethod']);
 Route::patch('/orders/{id}/status', [OrderController::class, 'updateStatus'])->middleware(['auth.token', 'admin']);
 
 // PC Builder Engine (auto-matching, kompatibilitas & wattage)
