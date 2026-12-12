@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight,
-  ArrowUpRight,
   Box,
   Check,
   CircuitBoard,
@@ -30,14 +28,14 @@ import { Shell } from '../components/Layout.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 
 const HOME_CATEGORIES = [
-  { slug: 'cpu', label: 'Processor', navLabel: 'CPU', icon: Cpu },
-  { slug: 'motherboard', label: 'Motherboard', navLabel: 'Motherboard', icon: CircuitBoard },
-  { slug: 'gpu', label: 'Graphics Card', navLabel: 'GPU', icon: Gpu },
-  { slug: 'ram', label: 'Memory', navLabel: 'RAM', icon: MemoryStick },
-  { slug: 'ssd', label: 'Storage', navLabel: 'SSD', icon: HardDrive },
-  { slug: 'psu', label: 'Power Supply', navLabel: 'PSU', icon: Plug },
-  { slug: 'case', label: 'Case', navLabel: 'Case', icon: Box },
-  { slug: 'cooler', label: 'Cooler', navLabel: 'Cooler', icon: Fan },
+  { slug: 'cpu', label: 'Processor', icon: Cpu },
+  { slug: 'motherboard', label: 'Motherboard', icon: CircuitBoard },
+  { slug: 'gpu', label: 'Graphics Card', icon: Gpu },
+  { slug: 'ram', label: 'Memory', icon: MemoryStick },
+  { slug: 'ssd', label: 'Storage', icon: HardDrive },
+  { slug: 'psu', label: 'Power Supply', icon: Plug },
+  { slug: 'case', label: 'Case', icon: Box },
+  { slug: 'cooler', label: 'Cooler', icon: Fan },
 ];
 
 const PRODUCT_TABS = [
@@ -76,7 +74,7 @@ function SideCard({ kicker, title, note, to, linkLabel, external = false, chips 
         </span>
       )}
       <span className="mt-auto inline-flex items-center gap-1 pt-2 text-[0.74rem] font-extrabold uppercase tracking-[0.06em] text-primary">
-        {linkLabel} <ArrowRight className="h-3.5 w-3.5" />
+        {linkLabel}
       </span>
     </>
   );
@@ -126,7 +124,7 @@ function Hero({ promo, totalLabel }) {
               to="/builder"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-surface px-6 py-3 text-[0.8rem] font-bold uppercase tracking-[0.08em] text-primary no-underline transition-colors hover:bg-surface/90"
             >
-              Mulai merakit <ArrowRight className="h-4 w-4" />
+              Mulai merakit
             </Link>
             <Link
               to="/katalog"
@@ -135,7 +133,7 @@ function Hero({ promo, totalLabel }) {
               Lihat katalog
             </Link>
           </div>
-          <ul className="m-0 mt-7 hidden list-none grid-cols-2 gap-x-6 gap-y-4 border-t border-white/20 p-0 pt-5 sm:grid xl:grid-cols-4">
+          <ul className="m-0 mt-7 hidden list-none grid-cols-2 gap-x-6 gap-y-4 border-t border-white/20 p-0 pt-5 sm:grid lg:grid-cols-4">
             {[
               { value: totalLabel, label: 'Komponen siap rakit' },
               { value: '45', label: 'Kategori produk' },
@@ -390,45 +388,9 @@ function HomeInner() {
 
   return (
     <>
-      <div className="sticky top-[65px] z-40 hidden border-b border-border bg-surface md:block">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-1 px-6 py-2 lg:flex-row lg:items-center lg:gap-4 lg:py-2.5">
-          <SearchBar
-            value={searchInput}
-            onChange={setSearchInput}
-            onSubmit={submitSearch}
-            placeholder="Cari komponen, merek, atau kategori…"
-            className="w-full shrink-0 lg:w-[300px] xl:w-[340px]"
-            recent={[]}
-          />
-          <nav
-            aria-label="Kategori produk"
-            className="flex w-full min-w-0 items-center gap-4 overflow-x-auto whitespace-nowrap text-[0.8rem] font-semibold text-secondary [scrollbar-width:none] lg:w-auto lg:flex-1 [&::-webkit-scrollbar]:hidden"
-          >
-            {HOME_CATEGORIES.map(({ slug, navLabel }) => (
-              <Link
-                key={slug}
-                to={`/katalog?category=${slug}`}
-                className="inline-flex min-h-8 shrink-0 items-center no-underline transition-colors hover:text-primary"
-              >
-                {navLabel}
-              </Link>
-            ))}
-            <Link to="/promo" className="inline-flex min-h-8 shrink-0 items-center font-bold no-underline transition-colors hover:text-primary">
-              Promo
-            </Link>
-            <Link to="/paket" className="inline-flex min-h-8 shrink-0 items-center font-bold no-underline transition-colors hover:text-primary">
-              Paket
-            </Link>
-            <Link to="/katalog" className="ml-auto inline-flex min-h-8 shrink-0 items-center font-bold text-primary no-underline hover:underline">
-              Semua kategori →
-            </Link>
-          </nav>
-        </div>
-      </div>
-
       <div className="mx-auto max-w-[1200px] p-6 max-md:p-4 max-md:pb-24">
-        {/* Mobile-first blocks (hidden on desktop) */}
-        <div className="mb-5 md:hidden">
+        {/* Search di navbar untuk desktop; di bawah navbar untuk layar < lg. */}
+        <div className="mb-5 lg:hidden">
           <SearchBar
             value={searchInput}
             onChange={setSearchInput}
@@ -455,7 +417,7 @@ function HomeInner() {
                 to="/paket"
                 className="inline-flex min-h-8 items-center gap-1 text-[0.78rem] font-bold uppercase tracking-[0.06em] text-primary no-underline hover:underline max-md:hidden"
               >
-                Semua paket <ArrowUpRight className="h-3.5 w-3.5" />
+                Semua paket
               </Link>
             }
           >
@@ -512,7 +474,7 @@ function HomeInner() {
                         to={`/paket/${pkg._id || pkg.id}`}
                         className="mt-auto hidden items-center gap-1 pt-2 text-[0.74rem] font-extrabold uppercase tracking-[0.08em] text-ink no-underline hover:text-primary md:inline-flex"
                       >
-                        Lihat detail <ArrowRight className="h-3.5 w-3.5" />
+                        Lihat detail
                       </Link>
                     </div>
                   </div>
@@ -520,6 +482,17 @@ function HomeInner() {
               })}
             </div>
           )}
+        </section>
+
+        <section aria-label="Layanan BuildWise" className="grid grid-cols-2 gap-4 border-y border-border py-6 md:grid-cols-4">
+          {TRUST_ITEMS.map(({ icon: Icon, label }) => (
+            <div key={label} className="flex items-center gap-3">
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-subtle text-primary">
+                <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+              </span>
+              <span className="text-[0.82rem] font-bold text-ink">{label}</span>
+            </div>
+          ))}
         </section>
 
         <section className="my-12 max-md:my-8">
@@ -567,20 +540,6 @@ function HomeInner() {
               </div>
             </>
           )}
-        </section>
-
-        <section
-          aria-label="Layanan BuildWise"
-          className="mt-12 grid grid-cols-2 gap-4 border-y border-border py-6 md:grid-cols-4 max-md:mt-8"
-        >
-          {TRUST_ITEMS.map(({ icon: Icon, label }) => (
-            <div key={label} className="flex items-center gap-3">
-              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-subtle text-primary">
-                <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-              </span>
-              <span className="text-[0.82rem] font-bold text-ink">{label}</span>
-            </div>
-          ))}
         </section>
       </div>
     </>

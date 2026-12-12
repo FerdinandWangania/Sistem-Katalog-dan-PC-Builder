@@ -1,7 +1,8 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { LogOut, ShoppingCart, UserRound } from 'lucide-react';
 import { btnClasses } from './Button.jsx';
+import { SearchBar } from './SearchBar.jsx';
 import { LogoutConfirmModal } from './auth/LogoutConfirmModal.jsx';
 import { MobileBottomNav } from './MobileBottomNav.jsx';
 import { useCartCount } from '../lib/cart.js';
@@ -12,9 +13,17 @@ import { DEFAULT_STORE_SETTINGS } from '../lib/settings.js';
 export function Navbar() {
   const cartCount = useCartCount();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const auth = getAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [homeQuery, setHomeQuery] = useState('');
+  const onHome = pathname === '/';
+  const submitHomeSearch = (value) => {
+    const q = (value ?? homeQuery).trim();
+    if (!q) return;
+    navigate(`/katalog?q=${encodeURIComponent(q)}`);
+  };
 
   const signOut = async () => {
     setLoggingOut(true);
@@ -41,6 +50,18 @@ export function Navbar() {
           Katalog
         </Link>
       </div>
+      {onHome && (
+        <div className="hidden min-w-0 flex-1 justify-center lg:flex">
+          <SearchBar
+            value={homeQuery}
+            onChange={setHomeQuery}
+            onSubmit={submitHomeSearch}
+            placeholder="Cari komponen, merek, atau kategori…"
+            className="w-full max-w-[420px]"
+            recent={[]}
+          />
+        </div>
+      )}
       <div className="flex gap-[0.6rem] items-center">
         <Link
           to="/keranjang"
