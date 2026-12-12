@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -133,8 +133,24 @@ function StatCard({ icon: Icon, label, value, note, children, tone = 'default' }
 }
 
 function TrendChart({ data }) {
-  const width = 680;
-  const height = 230;
+  const containerRef = useRef(null);
+  const [size, setSize] = useState({ width: 680, height: 230 });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const width = Math.max(300, Math.round(el.clientWidth));
+      const height = Math.max(200, Math.round(el.clientHeight));
+      setSize((current) => (current.width === width && current.height === height ? current : { width, height }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const { width, height } = size;
   const paddingX = 34;
   const paddingTop = 18;
   const paddingBottom = 34;
@@ -155,12 +171,12 @@ function TrendChart({ data }) {
   const hasRevenue = data.some((item) => item.revenue > 0);
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div ref={containerRef} className="h-full min-h-[230px] w-full">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label="Grafik tren pendapatan dari order terbayar"
-        className="min-w-[520px] w-full"
+        className="h-full w-full"
       >
         <defs>
           <linearGradient id="bw-trend-fill" x1="0" y1="0" x2="0" y2="1">
@@ -350,8 +366,8 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        <div className="grid items-start gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <div className="rounded-2xl border border-border bg-surface p-4">
+        <div className="grid gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="flex flex-col rounded-2xl border border-border bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="m-0 flex items-center gap-2 text-[0.95rem] font-extrabold text-ink">
@@ -374,7 +390,7 @@ export default function AdminDashboard() {
                 </Select>
               </div>
             </div>
-            <div className="mt-3">
+            <div className="mt-3 flex-1">
               {loading && orders.length === 0 ? <Skeleton className="h-[230px] w-full" /> : <TrendChart data={trend} />}
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3">
