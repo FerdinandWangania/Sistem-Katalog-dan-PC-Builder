@@ -11,8 +11,8 @@
   /* Default font (Figma: Plus Jakarta Sans on all sampled text nodes) */
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
 
-  /* Page background (PRD §11: #ECE9F3) */
-  --color-bg: #ece9f3;
+  /* Page background: putih dengan semburat lilac tipis */
+  --color-bg: #f7f6fb;
 
   /* Cards, buttons, inputs */
   --color-surface: #ffffff;
@@ -20,7 +20,7 @@
   /* Near-white lavender surfaces: search bars, card footers, QRIS option,
      zebra rows, mobile cards, table headers, image containers */
   /* replaces: #F8FAFC, #FAFAFA, #F8F7FC, #F0EDF9 */
-  --color-subtle: #f7f5fc;
+  --color-subtle: #faf9fe;
 
   /* Primary dark purple: main text, headers, dark buttons (PRD "ungu tua") */
   /* replaces: #0E0D1B, #111827, #1E293B, #334155 */
@@ -32,23 +32,23 @@
 
   /* Muted/hint text: counts, shipping estimates, footer links */
   /* replaces: #64748B, #94A3B8 */
-  --color-muted: #9189a8;
+  --color-muted: #756e88;
 
   /* Placeholder text: empty-slot labels, search placeholders */
   /* replaces: #9CA3AF, #A89DC0 */
-  --color-placeholder: #948fa3;
+  --color-placeholder: #6b6577;
 
   /* Borders, dividers, sidebar rectangles */
   /* replaces: #CBD5E1 */
-  --color-border: #dbd5e8;
+  --color-border: #e9e5f3;
 
-  /* Primary lime CTA (PRD §11: #C6F135, dark text on top) */
+  /* Primary CTA ungu (teks putih di atasnya) */
   /* replaces: #CBF328 */
-  --color-accent: #c6f135;
+  --color-accent: #7c4ff0;
 
   /* Purple CTA, links, active menu, table overlays */
   /* replaces: #4338CA */
-  --color-primary: #8c60f6;
+  --color-primary: #7c4ff0;
 
   /* Versi gelap primary untuk gradien hero buyer. */
   /* new: turunan primary untuk ujung gradien yang tetap kontras dengan teks putih */
@@ -57,23 +57,23 @@
   /* Secondary (non-primary) button background */
   --color-btn-secondary: #f3f0f7;
 
-  /* Success: paid tabs, general success states */
+  /* Success: paid tabs, general success states (violet, tanpa hijau) */
   /* replaces: #22C55E, #166534 */
-  --color-success: #16a34a;
+  --color-success: #6d28d9;
 
   /* Success badge background (e.g. PILIHAN UTAMA) */
   /* replaces: #F0FDF4 */
-  --color-success-bg: #d1fae5;
+  --color-success-bg: #ede9fe;
 
   /* Success badge text on success-bg */
-  --color-success-ink: #065f46;
+  --color-success-ink: #4c1d95;
 
   /* Danger: logout, expired tabs, error text/tabs */
   /* replaces: #EF4444 */
   --color-danger: #dc2626;
 
   /* Warning: amber states (e.g. Kadaluarsa tab pair with danger) */
-  --color-warning: #d97706;
+  --color-warning: #b45309;
 
   /* Info blue per PRD §11 (badge informasi). */
   /* new: no Figma equivalent sampled; standard accessible blue */
@@ -102,6 +102,41 @@
   --color-input: var(--color-border);
   --color-ring: var(--color-primary);
   --color-accent-foreground: var(--color-ink);
+}
+
+/* --- Admin theme: palet putih-ungu, terpisah dari buyer ---
+   Wrapper `.admin-shell` dipasang di AdminShell dan LoginAdmin. */
+
+.admin-shell {
+  /* replaces: #ECE9F3 (bg) di konteks admin */
+  --color-bg: #f7f6fb;
+
+  /* replaces: #F7F5FC (subtle) di konteks admin */
+  --color-subtle: #faf9fe;
+
+  /* replaces: #DBD5E8 (border) di konteks admin */
+  --color-border: #e9e5f3;
+
+  /* replaces: #9189A8 (muted) di konteks admin */
+  --color-muted: #756e88;
+
+  /* replaces: #948FA3 (placeholder) di konteks admin */
+  --color-placeholder: #6b6577;
+
+  /* replaces: #8C60F6 (primary) di konteks admin */
+  --color-primary: #7c4ff0;
+
+  /* replaces: #C6F135 (accent) di konteks admin */
+  --color-accent: #7c4ff0;
+
+  /* replaces: #16A34A (success) di konteks admin */
+  --color-success: #6d28d9;
+
+  /* replaces: #D1FAE5 (success-bg) di konteks admin */
+  --color-success-bg: #ede9fe;
+
+  /* replaces: #065F46 (success-ink) di konteks admin */
+  --color-success-ink: #4c1d95;
 }
 
 /* --- Buyer-only contrast overrides (WCAG AA on surface/bg) ---

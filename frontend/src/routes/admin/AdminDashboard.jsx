@@ -280,7 +280,7 @@ export default function AdminDashboard() {
         </Button>
       }
     >
-      <div className="grid gap-4">
+      <div className="grid gap-4 [&>*]:min-w-0">
         {error && (
           <Alert variant="destructive">
             <AlertTriangle />
@@ -350,7 +350,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="rounded-2xl border border-border bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>

@@ -72,7 +72,7 @@ export default function LoginAdmin() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10">
+    <div className="admin-shell min-h-screen bg-bg flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-[420px]">
         <Link to="/" className="inline-flex items-center gap-1.5 text-[0.82rem] text-secondary no-underline font-semibold mb-4">
           <ArrowLeft className="w-4 h-4" /> Kembali ke toko

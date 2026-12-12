@@ -76,12 +76,12 @@ export function AdminShell({ title, description, actions, children }) {
   };
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="admin-shell min-h-screen bg-bg">
       <div className="mx-auto flex w-full max-w-[1500px] gap-6 px-4 py-5 max-lg:flex-col max-lg:px-3">
         <aside className="w-[240px] shrink-0 max-lg:w-full">
           <div className="rounded-3xl border border-border bg-surface p-4 max-lg:p-3">
             <Link to="/" className="flex items-center gap-2 no-underline text-ink font-extrabold text-[1.05rem]">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-ink">
+              <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-surface">
                 <Store className="size-4" />
               </span>
               BuildWise

@@ -247,7 +247,7 @@ export default function AdminPengaturan() {
           <div className="grid gap-4">
             <section className="rounded-3xl border border-border bg-surface p-5">
               <header className="flex items-center gap-2">
-                <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-ink">
+                <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-surface">
                   <UserRound className="size-4" />
                 </span>
                 <div>
@@ -285,7 +285,7 @@ export default function AdminPengaturan() {
                     disabled={uploading}
                     className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-[0.72rem] font-bold text-primary disabled:opacity-50"
                   >
-                    <Camera className="size-3.5" /> {uploading ? 'Mengunggah…' : 'Ganti Foto'}
+                    <Camera className="size-3.5" /> {uploading ? 'Mengunggahâ€¦' : 'Ganti Foto'}
                   </button>
                   <input
                     ref={fileRef}
@@ -437,7 +437,7 @@ export default function AdminPengaturan() {
 
           <section className="rounded-3xl border border-border bg-surface p-5">
             <header className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-ink">
+              <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-surface">
                 <Store className="size-4" />
               </span>
               <div>
