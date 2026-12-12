@@ -350,7 +350,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        <div className="grid gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="rounded-2xl border border-border bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -377,6 +377,18 @@ export default function AdminDashboard() {
             <div className="mt-3">
               {loading && orders.length === 0 ? <Skeleton className="h-[230px] w-full" /> : <TrendChart data={trend} />}
             </div>
+            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3">
+              {[
+                ['Total periode', formatIDR(trend.reduce((sum, point) => sum + (Number(point.revenue) || 0), 0))],
+                ['Rata-rata', formatIDR(trend.length ? Math.round(trend.reduce((sum, point) => sum + (Number(point.revenue) || 0), 0) / trend.length) : 0)],
+                ['Puncak', formatIDR(trend.reduce((max, point) => Math.max(max, Number(point.revenue) || 0), 0))],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <p className="m-0 text-[0.68rem] font-semibold text-muted">{label}</p>
+                  <p className="m-0 mt-0.5 text-[0.82rem] font-extrabold tabular-nums text-ink">{value}</p>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="rounded-2xl border border-border bg-surface p-4">
@@ -402,7 +414,7 @@ export default function AdminDashboard() {
                 </div>
               )}
               {pendingOrders.length > 0 && (
-                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                <ul className="m-0 flex list-none flex-col gap-2 p-0 xl:max-h-[360px] xl:overflow-y-auto xl:pe-1 xl:[scrollbar-color:var(--color-border)_transparent] xl:[scrollbar-width:thin]">
                   {pendingOrders.map((order) => (
                     <li key={entityId(order)} className="rounded-xl border border-border px-3 py-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
