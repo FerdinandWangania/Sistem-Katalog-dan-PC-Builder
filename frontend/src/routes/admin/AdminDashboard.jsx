@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowRight,
   Boxes,
   CreditCard,
   PackageCheck,
@@ -321,7 +320,7 @@ export default function AdminDashboard() {
               tone="good"
             >
               <Link to="/admin/pembayaran" className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-primary no-underline">
-                Lihat transaksi <ArrowRight className="size-3.5" />
+                Lihat transaksi
               </Link>
             </StatCard>
             <StatCard
@@ -349,7 +348,7 @@ export default function AdminDashboard() {
               tone={lowStock.length > 0 ? 'bad' : 'default'}
             >
               <Link to="/admin/produk" className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-primary no-underline">
-                Kelola stok <ArrowRight className="size-3.5" />
+                Kelola stok
               </Link>
             </StatCard>
             <StatCard
@@ -361,7 +360,7 @@ export default function AdminDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="m-0 text-[0.72rem] text-muted">Keuangan: {stats?.users?.keuangan ?? 0} akun</p>
                 <Link to="/admin/pelanggan" className="inline-flex items-center gap-1 text-[0.76rem] font-semibold text-primary no-underline">
-                  Pelanggan <ArrowRight className="size-3.5" />
+                  Pelanggan
                 </Link>
               </div>
             </StatCard>
@@ -373,7 +372,7 @@ export default function AdminDashboard() {
               note={top ? `${top.quantity} terjual · ${formatIDR(top.revenue)}` : 'Belum ada order terbayar bulan ini'}
             >
               <Link to="/admin/pembayaran" className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-primary no-underline">
-                Lihat laporan <ArrowRight className="size-3.5" />
+                Lihat laporan
               </Link>
             </StatCard>
           </div>
@@ -461,7 +460,7 @@ export default function AdminDashboard() {
                         onClick={() => navigate(`/admin/pesanan?order=${entityId(order)}`)}
                         className="mt-1.5 inline-flex items-center gap-1 bg-transparent p-0 text-[0.76rem] font-semibold text-primary"
                       >
-                        Buka detail <ArrowRight className="size-3.5" />
+                        Buka detail
                       </button>
                     </li>
                   ))}
