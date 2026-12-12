@@ -1,7 +1,7 @@
 import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from 'lucide-react';
 
 // columns: [{ key, label, render?: (row) => node }]
-// pagination: { page (1-based), pageSize, total, onPage } — omit for no pagination
+// pagination: { page (1-based), pageSize, total, onPage } â€” omit for no pagination
 // builderCards: mobile turns the table into per-slot cards (PRD NFR-005)
 export function DataTable({ columns = [], rows = [], pagination, builderCards = false }) {
   return (
@@ -61,13 +61,13 @@ export function Pagination({ page = 1, pageSize = 10, total = 0, onPage }) {
   const list = [...new Set(nums)].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
   const items = [];
   list.forEach((n, i) => {
-    if (i > 0 && n - list[i - 1] > 1) items.push('…');
+    if (i > 0 && n - list[i - 1] > 1) items.push('â€¦');
     items.push(n);
   });
   const btn = (Icon, target, disabled, aria) => (
     <button
       key={aria}
-      className="min-w-[2.2rem] h-[2.2rem] px-2 border border-border rounded-full bg-surface text-ink font-semibold cursor-pointer inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-subtle"
+      className="min-w-[2.2rem] h-[2.2rem] px-3 border border-border rounded-full bg-surface text-ink font-semibold cursor-pointer inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed hover:bg-subtle"
       disabled={disabled}
       onClick={() => onPage(target)}
       aria-label={aria}
@@ -80,14 +80,14 @@ export function Pagination({ page = 1, pageSize = 10, total = 0, onPage }) {
       {btn(ChevronsLeft, 1, page <= 1, 'Halaman pertama')}
       {btn(ChevronLeft, page - 1, page <= 1, 'Sebelumnya')}
       {items.map((n, i) =>
-        n === '…' ? (
+        n === 'â€¦' ? (
           <span key={`gap${i}`} className="text-muted px-1">
-            …
+            â€¦
           </span>
         ) : (
           <button
             key={n}
-            className={`min-w-[2.2rem] h-[2.2rem] px-2 border rounded-full font-semibold cursor-pointer inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`min-w-[2.2rem] h-[2.2rem] px-3 border rounded-full font-semibold cursor-pointer inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${
               n === page ? 'bg-ink text-surface border-ink' : 'border-border bg-surface text-ink hover:bg-subtle'
             }`}
             onClick={() => onPage(n)}

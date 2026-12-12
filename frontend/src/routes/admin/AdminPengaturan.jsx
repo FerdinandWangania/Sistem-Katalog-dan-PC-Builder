@@ -283,7 +283,7 @@ export default function AdminPengaturan() {
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     disabled={uploading}
-                    className="mt-2 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/5 px-2.5 py-1 text-[0.72rem] font-bold text-primary disabled:opacity-50"
+                    className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 bg-primary/5 px-3 py-1.5 text-[0.72rem] font-bold text-primary disabled:opacity-50"
                   >
                     <Camera className="size-3.5" /> {uploading ? 'Mengunggah…' : 'Ganti Foto'}
                   </button>
