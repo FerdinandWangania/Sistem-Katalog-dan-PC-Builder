@@ -336,7 +336,7 @@ function KatalogInner() {
   return (
     <div>
       {/* Sub-header: kembali | judul | cari | jumlah | urutkan — lengket di bawah navbar */}
-      <div className="sticky top-[57px] z-40 border-b border-border bg-surface max-md:top-[47px]">
+      <div className="sticky top-[65px] z-40 border-b border-border bg-surface">
         <div className="flex flex-wrap items-center gap-3 px-6 py-2 max-md:gap-2 max-md:px-4">
           <Link
             to="/builder"

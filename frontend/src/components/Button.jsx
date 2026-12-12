@@ -25,6 +25,7 @@ export function btnClasses(variant = 'primary', size, extra = '') {
       size: mapSize(size),
       pill: true,
     }),
+    'min-h-11',
     extra,
   );
 }
@@ -35,7 +36,7 @@ export function Button({ variant = 'primary', size, className, children, ...prop
       variant={mapVariant(variant)}
       size={mapSize(size)}
       pill
-      className={className}
+      className={cn('min-h-11', className)}
       {...props}
     >
       {children}

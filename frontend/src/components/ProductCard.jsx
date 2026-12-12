@@ -159,7 +159,7 @@ export function ProductCard({ product, onAdd, wishlisted, onWish, minimal = fals
         </div>
 
         <div className="flex flex-1 flex-col gap-1.5 px-4 pb-3 pt-3 max-md:px-3 max-md:pb-2.5 max-md:pt-2.5">
-          <div className="flex min-w-0 items-center gap-x-1.5 text-[0.68rem] font-extrabold uppercase leading-none tracking-[0.08em] text-primary">
+          <div className="flex min-w-0 items-center gap-x-1.5 text-[0.68rem] font-extrabold uppercase leading-none tracking-[0.06em] text-secondary">
             <span className="shrink-0">{label}</span>
             {product.brand && (
               <>
@@ -208,7 +208,7 @@ export function ProductCard({ product, onAdd, wishlisted, onWish, minimal = fals
       {onWish && !minimal && (
         <button
           type="button"
-          className={`absolute right-2 top-2 z-10 inline-flex size-10 items-center justify-center rounded-full border bg-surface/95 backdrop-blur transition-colors ${
+          className={`absolute right-2 top-2 z-10 inline-flex size-11 items-center justify-center rounded-full border bg-surface/95 backdrop-blur transition-colors ${
             wishlisted ? 'border-danger text-danger [&>svg]:fill-current' : 'border-border text-muted hover:text-ink'
           }`}
           onClick={() => onWish(product._id || product.id)}
@@ -225,7 +225,7 @@ export function ProductCard({ product, onAdd, wishlisted, onWish, minimal = fals
             type="button"
             onClick={() => onAdd(product)}
             disabled={stock !== undefined && stock !== null && stock <= 0}
-            className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-2 text-[0.72rem] font-extrabold uppercase tracking-[0.04em] text-surface transition hover:brightness-95 active:translate-y-px disabled:pointer-events-none disabled:opacity-50"
+            className="inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-2 text-[0.72rem] font-extrabold uppercase tracking-[0.03em] text-surface transition hover:brightness-95 active:translate-y-px disabled:pointer-events-none disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
             Tambah ke Keranjang

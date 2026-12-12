@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
@@ -13,38 +14,43 @@ export function SearchBar({
   filterClassName = '',
   recent = [],
   onRecentSelect,
-  placeholder = 'Cari produk, merek, atau kategori…',
+  placeholder = 'produk, merek, atau kategori…',
   label = 'Cari produk',
   size = 'md',
   className = '',
 }) {
-  const pad = size === 'sm' ? 'px-3 py-0.5' : 'px-4 py-2';
+  const id = useId();
+  const pad = size === 'sm' ? 'px-3' : 'px-4';
   const icon = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
   return (
     <>
-    <div className={`flex items-center gap-2 bg-surface border border-border rounded-full ${pad} text-muted ${className}`}>
-      <Search className={`${icon} shrink-0`} aria-hidden="true" />
-      <Input
-        value={value}
-        onChange={(e) => onChange?.(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') onSubmit?.(value);
-        }}
-        placeholder={placeholder}
-        aria-label={label}
-        className="h-auto flex-1 border-0 bg-transparent px-0 py-0 text-[0.9rem] text-ink shadow-none placeholder:text-placeholder focus-visible:ring-0 md:text-[0.9rem]"
-      />
+    <div className={`flex min-h-11 items-center gap-1.5 bg-surface border border-border rounded-full ${pad} text-muted transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary ${className}`}>
+      <label htmlFor={id} className="flex min-h-11 min-w-0 flex-1 cursor-text items-center gap-2">
+        <Search className={`${icon} shrink-0`} aria-hidden="true" />
+        <span className="shrink-0 text-[0.78rem] font-bold text-secondary">Cari</span>
+        <Input
+          id={id}
+          value={value}
+          onChange={(e) => onChange?.(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') onSubmit?.(value);
+          }}
+          placeholder={placeholder}
+          aria-label={label}
+          className="h-11 min-w-0 flex-1 border-0 bg-transparent px-0 py-0 text-[0.9rem] text-ink shadow-none placeholder:text-placeholder focus-visible:ring-0 md:text-[0.9rem]"
+        />
+      </label>
       {value && (
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           aria-label="Bersihkan pencarian"
           onClick={() => {
             onChange?.('');
             onSubmit?.('');
           }}
-          className="size-10 shrink-0 text-muted"
+          className="size-11 shrink-0 text-muted"
         >
           <X className="w-4 h-4" />
         </Button>
@@ -53,10 +59,10 @@ export function SearchBar({
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           aria-label="Filter"
           onClick={onFilterClick}
-          className={`size-10 shrink-0 text-muted ${filterClassName}`}
+          className={`size-11 shrink-0 text-muted ${filterClassName}`}
         >
           <SlidersHorizontal className={icon} />
         </Button>

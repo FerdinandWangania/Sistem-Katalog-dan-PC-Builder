@@ -4,7 +4,6 @@ import {
   Box,
   Check,
   CircuitBoard,
-  CreditCard,
   Cpu,
   Fan,
   Gpu,
@@ -14,8 +13,6 @@ import {
   Package,
   Plug,
   ShieldCheck,
-  Sparkles,
-  Truck,
   Wrench,
 } from 'lucide-react';
 import { addToCart } from '../lib/cart.js';
@@ -26,6 +23,7 @@ import { SearchBar } from '../components/SearchBar.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { Shell } from '../components/Layout.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
+import { DEFAULT_STORE_SETTINGS } from '../lib/settings.js';
 
 const HOME_CATEGORIES = [
   { slug: 'cpu', label: 'Processor', icon: Cpu },
@@ -49,19 +47,12 @@ const TAB_QUERY = {
   termurah: { sort: 'price_asc', per_page: 8 },
 };
 
-const TRUST_ITEMS = [
-  { icon: ShieldCheck, label: 'Garansi resmi', note: 'Produk original bergaransi' },
-  { icon: Truck, label: 'Kirim aman', note: 'Packing rapi sampai tujuan' },
-  { icon: CreditCard, label: 'Bayar fleksibel', note: 'Transfer, VA, dan cicilan' },
-  { icon: Headset, label: 'CS rakitan', note: 'Bantu cek kompatibilitas' },
-];
-
 function SideCard({ kicker, title, note, to, linkLabel, external = false, chips = [] }) {
   const className =
     'group flex h-full flex-col gap-2 rounded-[22px] border border-border bg-surface p-5 no-underline transition-colors hover:border-primary md:p-6';
   const inner = (
     <>
-      <span className="text-[0.66rem] font-extrabold uppercase tracking-[0.16em] text-primary">{kicker}</span>
+      <span className="text-[0.66rem] font-extrabold uppercase tracking-[0.08em] text-secondary">{kicker}</span>
       <span className="text-[1.02rem] font-extrabold leading-tight tracking-[-0.01em] text-ink md:text-[1.12rem]">{title}</span>
       <span className="text-[0.82rem] leading-relaxed text-secondary">{note}</span>
       {chips.length > 0 && (
@@ -73,7 +64,7 @@ function SideCard({ kicker, title, note, to, linkLabel, external = false, chips 
           ))}
         </span>
       )}
-      <span className="mt-auto inline-flex items-center gap-1 pt-2 text-[0.74rem] font-extrabold uppercase tracking-[0.06em] text-primary">
+      <span className="mt-auto inline-flex items-center gap-1 pt-2 text-[0.74rem] font-extrabold uppercase tracking-[0.04em] text-ink underline decoration-primary/30 underline-offset-4 transition-colors group-hover:text-primary group-hover:decoration-primary">
         {linkLabel}
       </span>
     </>
@@ -94,55 +85,42 @@ function SideCard({ kicker, title, note, to, linkLabel, external = false, chips 
   );
 }
 
-function Hero({ promo, totalLabel }) {
+function Hero({ promo, totalLabel, totalCategories }) {
   const promoHref = promo ? promoLink(promo) : null;
 
   return (
     <section className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
       <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-primary-deep via-primary to-primary text-surface max-md:rounded-[22px]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.12]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, var(--color-surface) 1px, transparent 1px), linear-gradient(to bottom, var(--color-surface) 1px, transparent 1px)',
-            backgroundSize: '56px 56px',
-          }}
-        />
         <div className="relative px-8 py-9 max-md:px-5 max-md:py-7 md:px-10 md:py-10">
-          <p className="m-0 inline-flex items-center gap-2 rounded-full border border-white/30 px-3 py-1 text-[0.66rem] font-extrabold uppercase tracking-[0.22em] text-surface">
-            <Sparkles className="h-3.5 w-3.5" /> BuildWise PC Builder
-          </p>
-          <h1 className="mb-3 mt-5 max-w-[16ch] text-[2.45rem] font-extrabold leading-[1.0] tracking-[-0.03em] text-surface max-md:text-[1.95rem]">
+          <h1 className="m-0 mb-3 max-w-[16ch] text-[2.45rem] font-extrabold leading-[1.0] tracking-[-0.03em] text-surface max-md:text-[1.95rem]">
             Rakit PC impianmu, tanpa salah komponen.
           </h1>
           <p className="m-0 max-w-[46ch] text-[0.95rem] leading-relaxed text-surface">
-            Katalog hardware lengkap dengan cek kompatibilitas otomatis — dari socket, daya, sampai ukuran casing.
+            Katalog hardware lengkap dengan cek kompatibilitas otomatis, dari socket, daya, sampai ukuran casing.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3 max-md:flex-col max-md:items-stretch">
             <Link
               to="/builder"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-surface px-6 py-3 text-[0.8rem] font-bold uppercase tracking-[0.08em] text-primary no-underline transition-colors hover:bg-surface/90"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-surface px-6 py-3 text-[0.8rem] font-bold uppercase tracking-[0.04em] text-primary no-underline transition-colors hover:bg-surface/90"
             >
               Mulai merakit
             </Link>
             <Link
               to="/katalog"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 px-6 py-3 text-[0.8rem] font-bold uppercase tracking-[0.08em] text-surface no-underline transition-colors hover:bg-white/10 max-md:text-center"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/30 px-6 py-3 text-[0.8rem] font-bold uppercase tracking-[0.04em] text-surface no-underline transition-colors hover:bg-white/10 max-md:text-center"
             >
               Lihat katalog
             </Link>
           </div>
-          <ul className="m-0 mt-7 hidden list-none grid-cols-2 gap-x-6 gap-y-4 border-t border-white/20 p-0 pt-5 sm:grid lg:grid-cols-4">
+          <ul className="m-0 mt-7 hidden list-none grid-cols-2 gap-x-6 gap-y-4 border-t border-white/20 p-0 pt-5 sm:grid sm:grid-cols-3">
             {[
               { value: totalLabel, label: 'Komponen siap rakit' },
-              { value: '45', label: 'Kategori produk' },
+              { value: String(totalCategories), label: 'Kategori produk' },
               { value: 'Aktif', label: 'Cek kompatibilitas' },
-              { value: '1 hari', label: 'Rakitan selesai' },
             ].map((item) => (
               <li key={item.label}>
                 <span className="block text-[1.2rem] font-extrabold leading-none tracking-[-0.02em] text-surface">{item.value}</span>
-                <span className="mt-1 block text-[0.66rem] font-semibold uppercase tracking-[0.1em] text-surface">
+                <span className="mt-1 block text-[0.66rem] font-semibold uppercase tracking-[0.06em] text-surface">
                   {item.label}
                 </span>
               </li>
@@ -205,9 +183,9 @@ function QuickCategories() {
           <li key={slug}>
             <Link
               to={`/katalog?category=${slug}`}
-              className="flex min-h-[84px] flex-col justify-between gap-3 rounded-2xl border border-border bg-surface px-3 py-3 no-underline transition-colors hover:border-primary"
+              className="group flex min-h-[84px] flex-col justify-between gap-3 rounded-2xl border border-border bg-surface px-3 py-3 no-underline transition-colors hover:border-primary"
             >
-              <Icon className="h-5 w-5 text-primary" strokeWidth={1.75} />
+              <Icon className="h-5 w-5 text-secondary transition-colors group-hover:text-primary" strokeWidth={1.75} />
               <span className="text-[0.75rem] font-bold leading-tight text-ink max-md:text-[0.72rem]">{label}</span>
             </Link>
           </li>
@@ -249,7 +227,7 @@ function loadList(key) {
 function SectionHeading({ children, action }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
-      <h2 className="relative m-0 text-[1.1rem] font-extrabold uppercase leading-none tracking-[0.12em] text-ink after:absolute after:-bottom-[13px] after:left-0 after:h-[3px] after:w-12 after:rounded-sm after:bg-primary max-md:text-[0.95rem]">
+      <h2 className="relative m-0 text-[1.1rem] font-extrabold uppercase leading-none tracking-[0.04em] text-ink after:absolute after:-bottom-[13px] after:left-0 after:h-[3px] after:w-12 after:rounded-sm after:bg-primary max-md:text-[0.95rem]">
         {children}
       </h2>
       {action}
@@ -287,6 +265,7 @@ function HomeInner() {
   const [packages, setPackages] = useState(null);
   const [error, setError] = useState(null);
   const [totalProducts, setTotalProducts] = useState(0);
+  const [totalCategories, setTotalCategories] = useState(0);
   const [wishlist, setWishlist] = useState(loadList(WISH_KEY));
   const [productTab, setProductTab] = useState('unggulan');
   const [tabCache, setTabCache] = useState({});
@@ -310,10 +289,11 @@ function HomeInner() {
     let alive = true;
     (async () => {
       try {
-        const [promoRes, packRes, prodRes, gpuRes, cpuRes] = await Promise.all([
+        const [promoRes, packRes, prodRes, catRes, gpuRes, cpuRes] = await Promise.all([
           getData('/promotions'),
           getData('/packages'),
           getData('/products'),
+          getData('/categories'),
           getData('/products', { query: { category: 'gpu', per_page: 4, sort: 'price_desc' } }),
           getData('/products', { query: { category: 'cpu', per_page: 4, sort: 'price_desc' } }),
         ]);
@@ -331,6 +311,7 @@ function HomeInner() {
         setPackages(packRes.data || []);
         setProducts(mix.length > 0 ? mix.slice(0, 8) : base);
         setTotalProducts(Number(prodRes.meta?.total) || base.length);
+        setTotalCategories((catRes.data || []).length);
       } catch (e) {
         if (alive) setError(e);
       }
@@ -385,6 +366,12 @@ function HomeInner() {
     ? `${(Math.floor(totalProducts / 100) * 100).toLocaleString('id-ID')}+`
     : '3.800+';
   const promo = promos?.length ? promos[0] : null;
+  const trustItems = [
+    { icon: Cpu, label: 'Cek kompatibilitas', note: 'Socket, daya, casing', to: '/builder' },
+    { icon: Package, label: 'Paket rakitan', note: 'Siap pilih dan beli', to: '/paket' },
+    { icon: ShieldCheck, label: 'Katalog lengkap', note: `${totalLabel} komponen`, to: '/katalog' },
+    { icon: Headset, label: 'Bantuan', note: DEFAULT_STORE_SETTINGS.store_email, href: `mailto:${DEFAULT_STORE_SETTINGS.store_email}` },
+  ];
 
   return (
     <>
@@ -403,9 +390,9 @@ function HomeInner() {
         {error ? (
           <ErrorState message={error.message} onRetry={() => window.location.reload()} />
         ) : loading ? (
-          <Skeleton height="320px" />
+          <Skeleton height="320px" label="Memuat beranda" />
         ) : (
-          <Hero promo={promo} totalLabel={totalLabel} />
+          <Hero promo={promo} totalLabel={totalLabel} totalCategories={totalCategories} />
         )}
 
         <QuickCategories />
@@ -415,7 +402,7 @@ function HomeInner() {
             action={
               <Link
                 to="/paket"
-                className="inline-flex min-h-8 items-center gap-1 text-[0.78rem] font-bold uppercase tracking-[0.06em] text-primary no-underline hover:underline max-md:hidden"
+                className="inline-flex min-h-11 items-center gap-1 text-[0.78rem] font-bold uppercase tracking-[0.03em] text-ink no-underline hover:text-primary hover:underline max-md:hidden"
               >
                 Semua paket
               </Link>
@@ -424,9 +411,16 @@ function HomeInner() {
             Rekomendasi PC Rakitan
           </SectionHeading>
           {packages === null ? (
-            <Skeleton height="160px" />
+            <Skeleton height="160px" label="Memuat paket rakitan" />
           ) : packages.length === 0 ? (
-            <EmptyState title="Belum ada paket rakitan" />
+            <EmptyState
+              title="Belum ada paket rakitan"
+              description="Paket sedang disiapkan. Sementara itu, pilih komponen satu per satu di katalog."
+            >
+              <Link to="/katalog" className="inline-flex min-h-11 items-center font-bold text-ink underline decoration-primary/40 underline-offset-4 hover:text-primary">
+                Lihat katalog
+              </Link>
+            </EmptyState>
           ) : (
             <div className="grid max-w-[1080px] grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
               {packages.slice(0, 3).map((pkg) => {
@@ -443,19 +437,19 @@ function HomeInner() {
                       ) : (
                         <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted" aria-hidden="true">
                           <Package className="h-8 w-8 max-md:h-6 max-md:w-6" strokeWidth={1.4} />
-                          <span className="text-[0.64rem] font-extrabold uppercase tracking-[0.16em] max-md:text-[0.56rem]">
+                          <span className="text-[0.64rem] font-extrabold uppercase tracking-[0.08em] max-md:text-[0.56rem]">
                             {pkg.tag ? categoryLabel(pkg.tag) : 'Paket rakitan'}
                           </span>
                         </div>
                       )}
                     </div>
                     <div className="flex flex-1 flex-col gap-2 px-3 pb-3 pt-2.5 md:px-4 md:pb-4 md:pt-3">
-                      <div className="flex items-center gap-1.5 text-[0.62rem] font-extrabold uppercase tracking-[0.1em] text-primary md:text-[0.66rem]">
+                      <div className="flex items-center gap-1.5 text-[0.62rem] font-extrabold uppercase tracking-[0.05em] text-secondary md:text-[0.66rem]">
                         <Wrench className="h-3.5 w-3.5" /> Paket rakitan
                       </div>
                       <Link
                         to={`/paket/${pkg._id || pkg.id}`}
-                        className="line-clamp-2 py-1 text-[0.86rem] font-bold leading-snug text-ink no-underline hover:text-primary md:text-[0.98rem]"
+                        className="line-clamp-2 min-h-11 py-2 text-[0.86rem] font-bold leading-snug text-ink no-underline hover:text-primary md:text-[0.98rem]"
                       >
                         {pkg.name}
                       </Link>
@@ -472,7 +466,7 @@ function HomeInner() {
                       </ul>
                       <Link
                         to={`/paket/${pkg._id || pkg.id}`}
-                        className="mt-auto hidden items-center gap-1 pt-2 text-[0.74rem] font-extrabold uppercase tracking-[0.08em] text-ink no-underline hover:text-primary md:inline-flex"
+                        className="mt-auto hidden min-h-11 items-center gap-1 pt-2 text-[0.74rem] font-extrabold uppercase tracking-[0.04em] text-ink no-underline hover:text-primary md:inline-flex"
                       >
                         Lihat detail
                       </Link>
@@ -489,20 +483,30 @@ function HomeInner() {
           className="rounded-[24px] border border-border bg-surface px-4 py-4 md:px-6 md:py-5"
         >
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-0 md:divide-x md:divide-border">
-            {TRUST_ITEMS.map(({ icon: Icon, label, note }) => (
-              <div
-                key={label}
-                className="flex items-start gap-2.5 rounded-2xl bg-subtle p-3 md:rounded-none md:bg-transparent md:px-4 md:py-0 md:first:pl-0 md:last:pr-0"
-              >
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-surface">
-                  <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <p className="m-0 text-[0.84rem] font-extrabold leading-tight text-ink">{label}</p>
-                  <p className="m-0 mt-0.5 text-[0.72rem] leading-snug text-secondary">{note}</p>
-                </div>
-              </div>
-            ))}
+            {trustItems.map(({ icon: Icon, label, note, to, href }) => {
+              const className =
+                'group flex min-h-11 items-start gap-2.5 rounded-2xl bg-subtle p-3 no-underline transition-colors hover:bg-border/40 md:rounded-none md:bg-transparent md:px-4 md:py-1 md:first:pl-0 md:last:pr-0';
+              const content = (
+                <>
+                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-ink transition-colors group-hover:text-primary">
+                    <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[0.84rem] font-extrabold leading-tight text-ink">{label}</span>
+                    <span className="mt-0.5 block line-clamp-2 text-[0.72rem] leading-snug text-secondary">{note}</span>
+                  </span>
+                </>
+              );
+              return to ? (
+                <Link key={label} to={to} className={className}>
+                  {content}
+                </Link>
+              ) : (
+                <a key={label} href={href} className={className}>
+                  {content}
+                </a>
+              );
+            })}
           </div>
         </section>
 
@@ -518,7 +522,7 @@ function HomeInner() {
                       type="button"
                       onClick={() => setProductTab(tab.key)}
                       aria-pressed={active}
-                      className={`inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-[0.7rem] font-extrabold uppercase tracking-[0.05em] transition-colors ${
+                      className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 text-[0.7rem] font-extrabold uppercase tracking-[0.03em] transition-colors ${
                         active
                           ? 'border-ink bg-ink text-surface'
                           : 'border-border bg-surface text-secondary hover:border-primary hover:text-ink'
@@ -531,12 +535,22 @@ function HomeInner() {
               </div>
             }
           >
-            Produk pilihan
+            Komponen pilihan
           </SectionHeading>
+          <p className="m-0 mb-4 max-w-[62ch] text-[0.82rem] leading-relaxed text-secondary">
+            Pilih komponen, lalu cek socket, daya, dan ukuran casing di PC Builder sebelum checkout.
+          </p>
           {productsLoading ? (
-            <Skeleton height="240px" />
+            <Skeleton height="240px" label="Memuat komponen pilihan" />
           ) : displayProducts.length === 0 ? (
-            <EmptyState title="Belum ada produk pada pilihan ini" />
+            <EmptyState
+              title="Belum ada produk pada pilihan ini"
+              description="Coba tab Unggulan, atau lihat semua komponen di katalog."
+            >
+              <Link to="/katalog" className="inline-flex min-h-11 items-center font-bold text-ink underline decoration-primary/40 underline-offset-4 hover:text-primary">
+                Lihat semua komponen
+              </Link>
+            </EmptyState>
           ) : (
             <>
               <MobileFeatured products={displayProducts} wishlist={wishlist} onWish={toggleWish} />
