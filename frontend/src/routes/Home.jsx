@@ -87,10 +87,22 @@ function SideCard({ kicker, title, note, to, linkLabel, external = false, chips 
 
 function Hero({ promo, totalLabel, totalCategories }) {
   const promoHref = promo ? promoLink(promo) : null;
+  const glassBackground = {
+    backgroundColor: 'var(--color-primary-deep)',
+    backgroundImage: [
+      'repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-primary-deep) 30%, transparent) 0px, color-mix(in srgb, var(--color-primary-deep) 10%, transparent) 5px, transparent 9px, color-mix(in srgb, var(--color-surface) 18%, transparent) 12px, transparent 15px, color-mix(in srgb, var(--color-primary-deep) 25%, transparent) 21px, transparent 26px)',
+      'repeating-linear-gradient(90deg, transparent 0px, color-mix(in srgb, var(--color-surface) 9%, transparent) 10px, transparent 20px, transparent 26px)',
+      'radial-gradient(62% 96% at 84% 8%, color-mix(in srgb, var(--color-surface) 62%, transparent) 0%, color-mix(in srgb, var(--color-surface) 22%, transparent) 40%, transparent 72%)',
+      'radial-gradient(48% 82% at 58% 104%, color-mix(in srgb, var(--color-primary) 52%, transparent) 0%, transparent 66%)',
+      'linear-gradient(106deg, var(--color-primary-deep) 0%, var(--color-primary) 58%, color-mix(in srgb, var(--color-primary) 72%, var(--color-surface)) 100%)',
+    ].join(', '),
+  };
 
   return (
     <section className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
-      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-primary-deep via-primary to-primary text-surface max-md:rounded-[22px]">
+      <div className="relative overflow-hidden rounded-[28px] bg-primary-deep text-surface ring-1 ring-inset ring-white/10 max-md:rounded-[22px]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 scale-105 blur-[1px]" style={glassBackground} />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-primary-deep/60 via-primary-deep/15 to-transparent" />
         <div className="relative px-8 py-9 max-md:px-5 max-md:py-7 md:px-10 md:py-10">
           <h1 className="m-0 mb-3 max-w-[16ch] text-[2.45rem] font-extrabold leading-[1.0] tracking-[-0.03em] text-surface max-md:text-[1.95rem]">
             Rakit PC impianmu, tanpa salah komponen.
