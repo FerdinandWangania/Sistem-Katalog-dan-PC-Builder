@@ -1,8 +1,7 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { LogOut, ShoppingCart, UserRound } from 'lucide-react';
 import { btnClasses } from './Button.jsx';
-import { SearchBar } from './SearchBar.jsx';
 import { LogoutConfirmModal } from './auth/LogoutConfirmModal.jsx';
 import { MobileBottomNav } from './MobileBottomNav.jsx';
 import { useCartCount } from '../lib/cart.js';
@@ -13,17 +12,9 @@ import { DEFAULT_STORE_SETTINGS } from '../lib/settings.js';
 export function Navbar() {
   const cartCount = useCartCount();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const auth = getAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [homeQuery, setHomeQuery] = useState('');
-  const onHome = pathname === '/';
-  const submitHomeSearch = (value) => {
-    const q = (value ?? homeQuery).trim();
-    if (!q) return;
-    navigate(`/katalog?q=${encodeURIComponent(q)}`);
-  };
 
   const signOut = async () => {
     setLoggingOut(true);
@@ -42,27 +33,15 @@ export function Navbar() {
       <Link to="/" className="inline-flex min-h-11 items-center gap-[0.4rem] font-black tracking-[0.1em] no-underline">
         <span className="bg-ink text-surface rounded-md px-[0.3rem] text-[0.9em]">✕</span> BUILDWISE
       </Link>
-      <div className="hidden md:flex gap-5">
-        <Link to="/" className="inline-flex min-h-11 items-center no-underline font-semibold text-ink">
-          Beranda
-        </Link>
-        <Link to="/katalog" className="inline-flex min-h-11 items-center no-underline font-semibold text-ink">
-          Katalog
-        </Link>
-      </div>
-      {onHome && (
-        <div className="hidden min-w-0 flex-1 justify-center lg:flex">
-          <SearchBar
-            value={homeQuery}
-            onChange={setHomeQuery}
-            onSubmit={submitHomeSearch}
-            placeholder="komponen, merek, atau kategori…"
-            className="w-full max-w-[420px]"
-            recent={[]}
-          />
+      <div className="flex items-center gap-[0.6rem]">
+        <div className="hidden items-center gap-5 md:flex">
+          <Link to="/" className="inline-flex min-h-11 items-center no-underline font-semibold text-ink">
+            Beranda
+          </Link>
+          <Link to="/katalog" className="inline-flex min-h-11 items-center no-underline font-semibold text-ink">
+            Katalog
+          </Link>
         </div>
-      )}
-      <div className="flex gap-[0.6rem] items-center">
         <Link
           to="/keranjang"
           className="relative inline-flex size-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-subtle"

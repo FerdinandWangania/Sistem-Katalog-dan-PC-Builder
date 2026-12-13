@@ -177,7 +177,7 @@ function Hero({ promo, totalLabel, totalCategories }) {
 
 function QuickCategories() {
   return (
-    <nav aria-label="Kategori populer" className="mt-6">
+    <nav aria-label="Kategori populer">
       <ul className="m-0 grid list-none grid-cols-4 gap-2 p-0 lg:grid-cols-8">
         {HOME_CATEGORIES.map(({ slug, label, icon: Icon }) => (
           <li key={slug}>
@@ -376,7 +376,7 @@ function HomeInner() {
   return (
     <>
       <div className="mx-auto max-w-[1200px] p-6 max-md:p-4 max-md:pb-24">
-        {/* Search di navbar untuk desktop; di bawah navbar untuk layar < lg. */}
+        {/* Search di bawah navbar untuk mobile dan tablet. */}
         <div className="mb-5 lg:hidden">
           <SearchBar
             value={searchInput}
@@ -395,7 +395,19 @@ function HomeInner() {
           <Hero promo={promo} totalLabel={totalLabel} totalCategories={totalCategories} />
         )}
 
-        <QuickCategories />
+        <div className="mt-6">
+          <div className="mb-3 hidden lg:block">
+            <SearchBar
+              value={searchInput}
+              onChange={setSearchInput}
+              onSubmit={submitSearch}
+              placeholder="komponen, merek, atau kategori…"
+              className="w-full max-w-[560px]"
+              recent={[]}
+            />
+          </div>
+          <QuickCategories />
+        </div>
 
         <section className="my-12 max-md:my-8">
           <SectionHeading
