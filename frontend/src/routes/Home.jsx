@@ -402,7 +402,7 @@ function HomeInner() {
               onChange={setSearchInput}
               onSubmit={submitSearch}
               placeholder="komponen, merek, atau kategori…"
-              className="w-full max-w-[560px]"
+              className="w-full"
               recent={[]}
             />
           </div>
