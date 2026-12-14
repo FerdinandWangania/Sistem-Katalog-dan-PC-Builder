@@ -30,7 +30,7 @@ export function Navbar() {
 
   return (
     <>
-    <nav className="flex items-center justify-between gap-4 px-6 py-2.5 bg-surface text-ink border-b border-border sticky top-0 z-50">
+    <nav className="flex items-center justify-between gap-4 px-6 py-2.5 bg-surface text-ink border-b border-border sticky top-0 z-50 md:px-8 lg:px-10">
       <Link to="/" className="inline-flex min-h-11 items-center no-underline" aria-label="BuildWise, beranda">
         <BrandLockup markClassName="h-8 w-auto text-primary" />
       </Link>
