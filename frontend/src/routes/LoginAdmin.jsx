@@ -182,9 +182,6 @@ export default function LoginAdmin() {
           </div>
         </div>
 
-        <p className="mt-4 text-center text-[0.75rem] text-muted">
-          Login admin terpisah dari akun pembeli (FR-011).
-        </p>
       </div>
     </div>
   );
