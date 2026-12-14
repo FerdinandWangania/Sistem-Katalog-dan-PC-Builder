@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react';
+import { Check, Circle } from 'lucide-react';
 import { passwordChecks } from '@/lib/validation.js';
 
 const ITEMS = [
@@ -13,13 +13,13 @@ export function PasswordRequirements({ value }) {
   const checks = passwordChecks(value);
 
   return (
-    <ul className="m-0 grid list-none grid-cols-2 gap-1 p-0 text-[0.72rem]">
+    <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-1 p-0 text-[0.74rem]" aria-label="Syarat password">
       {ITEMS.map((item) => {
         const ok = checks[item.key];
         return (
-          <li key={item.key} className={`flex items-center gap-1 ${ok ? 'text-success' : 'text-muted'}`}>
-            {ok ? <Check className="size-3" /> : <X className="size-3" />}
-            {item.label}
+          <li key={item.key} className={`flex items-center gap-1.5 ${ok ? 'font-semibold text-success' : 'text-secondary'}`}>
+            {ok ? <Check className="size-3.5 shrink-0" /> : <Circle className="size-2.5 shrink-0 text-border" strokeWidth={2.5} />}
+            <span>{item.label}</span>
           </li>
         );
       })}

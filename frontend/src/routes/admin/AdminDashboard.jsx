@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowRight,
   Boxes,
   CreditCard,
   PackageCheck,
@@ -115,17 +114,17 @@ function StatusBadge({ status }) {
   return <Badge variant={config.variant}>{config.label}</Badge>;
 }
 
-function StatCard({ icon: Icon, label, value, note, children, tone = 'default' }) {
+function StatCard({ icon: Icon, label, value, note, children, tone = 'default', valueClassName = '' }) {
   const toneClass = tone === 'bad' ? 'text-danger' : tone === 'good' ? 'text-success' : 'text-ink';
   return (
-    <div className="flex min-h-[150px] flex-col rounded-2xl border border-border bg-surface p-4">
+    <div className="flex min-h-[140px] flex-col rounded-2xl border border-border bg-surface p-4">
       <div className="flex items-start justify-between gap-2">
         <p className="m-0 text-[0.76rem] font-semibold text-secondary">{label}</p>
         <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-subtle text-primary">
           <Icon className="size-4" />
         </span>
       </div>
-      <p className={`m-0 mt-2 text-[1.25rem] font-extrabold leading-tight tabular-nums ${toneClass}`}>{value}</p>
+      <p className={`m-0 mt-2 text-[1.25rem] font-extrabold leading-tight tabular-nums ${toneClass} ${valueClassName}`}>{value}</p>
       {note && <p className="m-0 mt-1 text-[0.72rem] text-muted">{note}</p>}
       {children && <div className="mt-auto pt-2">{children}</div>}
     </div>
@@ -133,8 +132,24 @@ function StatCard({ icon: Icon, label, value, note, children, tone = 'default' }
 }
 
 function TrendChart({ data }) {
-  const width = 680;
-  const height = 230;
+  const containerRef = useRef(null);
+  const [size, setSize] = useState({ width: 680, height: 230 });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const width = Math.max(300, Math.round(el.clientWidth));
+      const height = Math.max(200, Math.round(el.clientHeight));
+      setSize((current) => (current.width === width && current.height === height ? current : { width, height }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const { width, height } = size;
   const paddingX = 34;
   const paddingTop = 18;
   const paddingBottom = 34;
@@ -155,12 +170,12 @@ function TrendChart({ data }) {
   const hasRevenue = data.some((item) => item.revenue > 0);
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div ref={containerRef} className="h-full min-h-[230px] w-full">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label="Grafik tren pendapatan dari order terbayar"
-        className="min-w-[520px] w-full"
+        className="h-full w-full"
       >
         <defs>
           <linearGradient id="bw-trend-fill" x1="0" y1="0" x2="0" y2="1">
@@ -280,7 +295,7 @@ export default function AdminDashboard() {
         </Button>
       }
     >
-      <div className="grid gap-4">
+      <div className="grid gap-4 [&>*]:min-w-0">
         {error && (
           <Alert variant="destructive">
             <AlertTriangle />
@@ -303,7 +318,11 @@ export default function AdminDashboard() {
               value={formatIDR(stats?.revenue)}
               note={`${paidOrders} order diproses/dikirim/selesai`}
               tone="good"
-            />
+            >
+              <Link to="/admin/pembayaran" className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-primary no-underline">
+                Lihat transaksi
+              </Link>
+            </StatCard>
             <StatCard
               icon={ShoppingBag}
               label="Pesanan"
@@ -311,11 +330,14 @@ export default function AdminDashboard() {
               note="Total sepanjang waktu"
             >
               <div className="flex flex-wrap gap-1">
-                {STATUS_ITEMS.map((item) => (
+                {STATUS_ITEMS.filter((item) => Number(ordersByStatus[item.key] || 0) > 0).map((item) => (
                   <Badge key={item.key} variant={item.variant}>
                     {item.label} {Number(ordersByStatus[item.key] || 0)}
                   </Badge>
                 ))}
+                {STATUS_ITEMS.every((item) => Number(ordersByStatus[item.key] || 0) === 0) && (
+                  <span className="text-[0.76rem] text-muted">Belum ada pesanan</span>
+                )}
               </div>
             </StatCard>
             <StatCard
@@ -326,7 +348,7 @@ export default function AdminDashboard() {
               tone={lowStock.length > 0 ? 'bad' : 'default'}
             >
               <Link to="/admin/produk" className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-primary no-underline">
-                Kelola stok <ArrowRight className="size-3.5" />
+                Kelola stok
               </Link>
             </StatCard>
             <StatCard
@@ -335,23 +357,29 @@ export default function AdminDashboard() {
               value={stats?.users?.total ?? 0}
               note={`${stats?.users?.customer ?? 0} customer · ${stats?.users?.admin ?? 0} admin`}
             >
-              <p className="m-0 text-[0.72rem] text-muted">Keuangan: {stats?.users?.keuangan ?? 0} akun</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="m-0 text-[0.72rem] text-muted">Keuangan: {stats?.users?.keuangan ?? 0} akun</p>
+                <Link to="/admin/pelanggan" className="inline-flex items-center gap-1 text-[0.76rem] font-semibold text-primary no-underline">
+                  Pelanggan
+                </Link>
+              </div>
             </StatCard>
             <StatCard
               icon={Trophy}
               label="Produk terlaris"
               value={top ? top.name : 'Belum ada'}
+              valueClassName="line-clamp-2 text-[0.98rem]"
               note={top ? `${top.quantity} terjual · ${formatIDR(top.revenue)}` : 'Belum ada order terbayar bulan ini'}
             >
               <Link to="/admin/pembayaran" className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-primary no-underline">
-                Lihat laporan <ArrowRight className="size-3.5" />
+                Lihat laporan
               </Link>
             </StatCard>
           </div>
         )}
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <div className="rounded-2xl border border-border bg-surface p-4">
+        <div className="grid gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="flex flex-col rounded-2xl border border-border bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="m-0 flex items-center gap-2 text-[0.95rem] font-extrabold text-ink">
@@ -374,8 +402,20 @@ export default function AdminDashboard() {
                 </Select>
               </div>
             </div>
-            <div className="mt-3">
+            <div className="mt-3 flex-1">
               {loading && orders.length === 0 ? <Skeleton className="h-[230px] w-full" /> : <TrendChart data={trend} />}
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3">
+              {[
+                ['Total periode', formatIDR(trend.reduce((sum, point) => sum + (Number(point.revenue) || 0), 0))],
+                ['Rata-rata', formatIDR(trend.length ? Math.round(trend.reduce((sum, point) => sum + (Number(point.revenue) || 0), 0) / trend.length) : 0)],
+                ['Puncak', formatIDR(trend.reduce((max, point) => Math.max(max, Number(point.revenue) || 0), 0))],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <p className="m-0 text-[0.68rem] font-semibold text-muted">{label}</p>
+                  <p className="m-0 mt-0.5 text-[0.82rem] font-extrabold tabular-nums text-ink">{value}</p>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -402,7 +442,7 @@ export default function AdminDashboard() {
                 </div>
               )}
               {pendingOrders.length > 0 && (
-                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                <ul className="m-0 flex list-none flex-col gap-2 p-0 xl:max-h-[360px] xl:overflow-y-auto xl:pe-1 xl:[scrollbar-color:var(--color-border)_transparent] xl:[scrollbar-width:thin]">
                   {pendingOrders.map((order) => (
                     <li key={entityId(order)} className="rounded-xl border border-border px-3 py-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -420,7 +460,7 @@ export default function AdminDashboard() {
                         onClick={() => navigate(`/admin/pesanan?order=${entityId(order)}`)}
                         className="mt-1.5 inline-flex items-center gap-1 bg-transparent p-0 text-[0.76rem] font-semibold text-primary"
                       >
-                        Buka detail <ArrowRight className="size-3.5" />
+                        Buka detail
                       </button>
                     </li>
                   ))}

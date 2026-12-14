@@ -41,8 +41,13 @@ import { Shell } from '../components/Layout.jsx';
 import { Modal } from '../components/Modal.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
+import { Input } from '../components/ui/input';
+import { Checkbox } from '../components/ui/checkbox';
 
 const STORAGE_KEY = 'bw_builder_v1';
+
+// Tombol aksi baris builder: hitam editorial (sesuai referensi), bukan CTA ungu.
+const darkBtnSm = (extra = '') => btnClasses('secondary', 'sm', `bg-ink text-surface hover:bg-ink/90 ${extra}`);
 
 // 7 slot utama (qty terkunci 1, wajib lengkap) + ekstra via extra_product_ids[].
 // Urutan & pengelompokan mengikuti mockup: 2 baris kompatibilitas,
@@ -135,17 +140,17 @@ function loadPersisted() {
 
 function QtyStepper({ value, max, onChange }) {
   const btn =
-    'inline-flex items-center justify-center w-5 h-5 rounded-full border-0 bg-transparent text-ink cursor-pointer disabled:opacity-40 disabled:cursor-default';
+    'inline-flex size-9 items-center justify-center rounded-full border-0 bg-transparent text-surface transition-colors hover:bg-surface/20 cursor-pointer disabled:opacity-40 disabled:cursor-default';
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-accent px-1.5 py-1 text-ink" title={`Jumlah (maks ${max} untuk slot ini)`}>
+    <span className="inline-flex items-center gap-0.5 rounded-full bg-accent px-1 py-0.5 text-surface" title={`Jumlah (maks ${max} untuk slot ini)`}>
       <button aria-label="Tambah jumlah" disabled={value >= max} onClick={() => onChange(value + 1)} className={btn}>
-        <Plus className="w-3.5 h-3.5" />
+        <Plus className="w-4 h-4" />
       </button>
-      <span aria-live="polite" className="min-w-5 text-center text-[0.8rem] font-extrabold">
+      <span aria-live="polite" className="min-w-6 text-center text-[0.8rem] font-extrabold">
         {value}
       </span>
       <button aria-label="Kurangi jumlah" disabled={value <= 1} onClick={() => onChange(value - 1)} className={btn}>
-        <Minus className="w-3.5 h-3.5" />
+        <Minus className="w-4 h-4" />
       </button>
     </span>
   );
@@ -154,12 +159,12 @@ function QtyStepper({ value, max, onChange }) {
 function QtyEmpty() {
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full bg-accent px-1.5 py-1 text-ink opacity-60"
+      className="inline-flex items-center gap-0.5 rounded-full bg-accent px-1 py-0.5 text-surface opacity-60"
       title="Jumlah terkunci sampai komponen dipilih"
     >
-      <Plus className="w-3.5 h-3.5 opacity-40" />
-      <span className="min-w-5 text-center text-[0.8rem] font-extrabold">–</span>
-      <Minus className="w-3.5 h-3.5 opacity-40" />
+      <Plus className="w-4 h-4 opacity-40" />
+      <span className="min-w-6 text-center text-[0.8rem] font-extrabold">–</span>
+      <Minus className="w-4 h-4 opacity-40" />
     </span>
   );
 }
@@ -172,7 +177,7 @@ function SlotRow({ row, product, qty, maxQty, onQty, onAdd, onClear, detailHref,
       disabled={!product}
       aria-label={product ? `Hapus ${row.label}` : `${row.label} kosong`}
       title={product ? `Hapus ${row.label}` : `${row.label} kosong`}
-      className={`inline-flex items-center justify-center w-7 h-7 rounded-lg border-0 cursor-pointer shrink-0 ${
+      className={`inline-flex items-center justify-center size-9 rounded-lg border-0 cursor-pointer shrink-0 ${
         product ? 'bg-danger/10 text-danger hover:bg-danger/20' : 'bg-subtle text-muted/40 cursor-default'
       } disabled:cursor-default`}
     >
@@ -180,13 +185,13 @@ function SlotRow({ row, product, qty, maxQty, onQty, onAdd, onClear, detailHref,
     </button>
   );
   const control = product ? (
-    <Link to={detailHref} className="text-[0.85rem] font-bold text-ink no-underline hover:text-primary break-words" title="Lihat detail produk">
+    <Link to={detailHref} className="py-0.5 text-[0.85rem] font-bold text-ink no-underline hover:text-primary break-words" title="Lihat detail produk">
       {product.name}
     </Link>
   ) : (
     <>
       <button
-        className={btnClasses('cta', 'sm')}
+        className={darkBtnSm()}
         onClick={onAdd}
         disabled={disabled}
         title={disabled ? disabledHint : `Pilih ${row.label}`}
@@ -231,7 +236,7 @@ function SlotRow({ row, product, qty, maxQty, onQty, onAdd, onClear, detailHref,
           ) : (
             <div className="flex flex-col gap-1.5">
               <button
-                className={btnClasses('cta', 'sm', 'w-full justify-center')}
+                className={darkBtnSm('w-full justify-center')}
                 onClick={onAdd}
                 disabled={disabled}
                 title={disabled ? disabledHint : `Pilih ${row.label}`}
@@ -331,14 +336,14 @@ function PickerModal({ slotKey, initialBrand = '', initialSocket = '', onPick, o
     <Modal open title={`Pilih ${cfg.label}`} onClose={onClose}>
       <div className="flex flex-col gap-3">
         <label className="flex items-center gap-2 bg-subtle border border-border rounded-xl px-3 py-2">
-          <Search className="w-4 h-4 text-secondary shrink-0" />
-          <input
+          <Search className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
+          <Input
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={`Pilih ${cfg.label}`}
             aria-label={`Cari ${cfg.label}`}
-            className="flex-1 bg-transparent border-0 outline-none text-[0.9rem] text-ink placeholder:text-placeholder"
+            className="h-auto flex-1 border-0 bg-transparent px-0 py-0 text-[0.9rem] text-ink shadow-none placeholder:text-placeholder focus-visible:ring-0 md:text-[0.9rem]"
           />
         </label>
         {(brands.length > 0 || sockets.length > 0) && (
@@ -354,7 +359,7 @@ function PickerModal({ slotKey, initialBrand = '', initialSocket = '', onPick, o
                 }}
                 aria-pressed={brand === b}
                 className={`rounded-full border px-3 py-1 text-[0.75rem] font-bold cursor-pointer ${
-                  brand === b ? 'bg-ink text-surface border-transparent' : 'bg-surface text-secondary border-border'
+                  brand === b ? 'bg-primary text-surface border-transparent' : 'bg-surface text-secondary border-border'
                 }`}
               >
                 {b}
@@ -403,8 +408,8 @@ function PickerModal({ slotKey, initialBrand = '', initialSocket = '', onPick, o
                     </Link>
                     <p className="m-0 text-[0.78rem] text-secondary">
                       Merek: {p.brand || '-'}
-                      {power ? ` · Daya: ${power}` : ''}
-                      {Number(p.stock) <= 0 ? ' · Stok habis' : ''}
+                      {power ? ` Â· Daya: ${power}` : ''}
+                      {Number(p.stock) <= 0 ? ' Â· Stok habis' : ''}
                     </p>
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
                       {specRows(p).map((s) => (
@@ -775,6 +780,23 @@ function BuilderInner() {
   const canContinue = analysis?.is_compatible === true;
   const errors = analysis?.errors || [];
   const warnings = analysis?.warnings || [];
+  const statusPill = (
+    <span
+      className={`m-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.68rem] font-extrabold ${
+        canContinue ? 'bg-success/20 text-success' : 'bg-danger/20 text-danger'
+      }`}
+    >
+      {canContinue ? (
+        <>
+          <CircleCheck className="w-3.5 h-3.5" /> KOMPATIBEL
+        </>
+      ) : (
+        <>
+          <CircleAlert className="w-3.5 h-3.5" /> {complete ? 'TIDAK KOMPATIBEL' : 'BELUM LENGKAP'}
+        </>
+      )}
+    </span>
+  );
 
   // Panel merah hanya untuk masalah kompatibilitas asli. Error "belum dipilih"
   // (RULE-05 slot kosong) disembunyikan karena kotak info biru sudah
@@ -920,12 +942,12 @@ function BuilderInner() {
   return (
     <div className="max-w-[1100px] mx-auto px-5 py-6 max-md:px-4 max-md:pb-28">
       <div className="flex items-center gap-2 text-[0.82rem] mb-3">
-        <Link to="/" className="inline-flex items-center gap-1 text-secondary no-underline font-semibold">
+        <Link to="/" className="inline-flex min-h-9 items-center gap-1 py-1 text-secondary no-underline font-semibold">
           <ChevronLeft className="w-4 h-4" /> Beranda
         </Link>
         <span className="text-muted">/</span>
         <span className="text-ink font-bold">PC Builder</span>
-        {validating && <span className="text-muted text-[0.78rem]">· memvalidasi…</span>}
+        {validating && <span className="text-muted text-[0.78rem]">Â· memvalidasi…</span>}
       </div>
 
       {/* Nama rakitan: prefill CPU, maks 60 karakter, ikut dikirim ke validate */}
@@ -948,7 +970,7 @@ function BuilderInner() {
           </div>
           <label className="flex items-center gap-2 text-[0.8rem] font-bold text-secondary">
             Nama rakitan
-            <input
+            <Input
               value={buildName}
               maxLength={60}
               onChange={(e) => {
@@ -957,7 +979,7 @@ function BuilderInner() {
               }}
               placeholder={cpuName ? cpuName.slice(0, 60) : 'cth. Rakitan Gaming AMD'}
               aria-label="Nama rakitan (maks 60 karakter)"
-              className="bg-subtle border border-border rounded-full px-3 py-1.5 text-[0.82rem] text-ink w-56 max-md:w-auto max-md:flex-1 max-md:min-w-0 outline-none focus:border-primary"
+              className="h-auto w-56 rounded-full bg-subtle px-3 py-1.5 text-[0.82rem] text-ink max-md:w-auto max-md:min-w-0 max-md:flex-1 md:text-[0.82rem]"
             />
             <span className="text-muted font-semibold">{buildName.length}/60</span>
           </label>
@@ -977,7 +999,7 @@ function BuilderInner() {
       {/* Panel kompatibilitas: filter Brand CPU + Socket, menyaring picker CPU/Motherboard */}
       <h2 className="text-[1rem] font-extrabold tracking-[0.04em] mt-6 mb-2">PENGECEKAN KOMPATIBILITAS</h2>
       <section className="bg-surface border border-border rounded-2xl overflow-hidden">
-        <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_40px] items-center gap-2 bg-ink text-surface px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
+        <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_40px] items-center gap-2 bg-subtle text-secondary px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
           <span>KOMPONEN</span>
           <span>NAMA</span>
           <span />
@@ -987,7 +1009,7 @@ function BuilderInner() {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
             {!brandFilter ? (
               <>
-                <button className={btnClasses('cta', 'sm')} onClick={() => setCompatModal('brand')}>
+                <button className={darkBtnSm()} onClick={() => setCompatModal('brand')}>
                   <Plus className="w-4 h-4" /> Pilih Brand
                 </button>
                 <span className="text-[0.78rem] text-placeholder italic">Belum ada Brand CPU dipilih</span>
@@ -1016,7 +1038,7 @@ function BuilderInner() {
             {!socketFilter ? (
               <>
                 <button
-                  className={btnClasses('cta', 'sm')}
+                  className={darkBtnSm()}
                   onClick={() => setCompatModal('socket')}
                   disabled={!brandFilter}
                   title={!brandFilter ? 'Pilih Brand CPU dulu' : 'Pilih Socket'}
@@ -1054,7 +1076,7 @@ function BuilderInner() {
       <section className="bg-surface border border-border rounded-2xl overflow-hidden max-md:bg-transparent max-md:border-0 max-md:overflow-visible">
         <div className="overflow-x-auto max-md:overflow-visible">
           <div className="min-w-[760px] max-md:min-w-0">
-            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-ink text-surface px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
+            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-subtle text-secondary px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
               <span>KOMPONEN</span>
               <span>SPESIFIKASI</span>
               <span>HARGA</span>
@@ -1085,7 +1107,7 @@ function BuilderInner() {
       <section className="bg-surface border border-border rounded-2xl overflow-hidden max-md:bg-transparent max-md:border-0 max-md:overflow-visible">
         <div className="overflow-x-auto max-md:overflow-visible">
           <div className="min-w-[760px] max-md:min-w-0">
-            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-ink text-surface px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
+            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-subtle text-secondary px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
               <span>KOMPONEN</span>
               <span>SPESIFIKASI</span>
               <span>HARGA</span>
@@ -1115,7 +1137,7 @@ function BuilderInner() {
       <section className="bg-surface border border-border rounded-2xl overflow-hidden max-md:bg-transparent max-md:border-0 max-md:overflow-visible">
         <div className="overflow-x-auto max-md:overflow-visible">
           <div className="min-w-[760px] max-md:min-w-0">
-            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-ink text-surface px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
+            <div className="hidden md:grid grid-cols-[150px_minmax(0,1fr)_130px_110px_40px] gap-2 bg-subtle text-secondary px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.06em]">
               <span>KOMPONEN</span>
               <span>SPESIFIKASI</span>
               <span>HARGA</span>
@@ -1178,7 +1200,7 @@ function BuilderInner() {
 
       {psuIssue && recommendedWatt > 0 && (
         <label className="flex items-start gap-2 bg-subtle border border-border rounded-2xl px-4 py-3 mt-5 text-[0.83rem] cursor-pointer">
-          <input type="checkbox" checked={ignorePsu} onChange={(e) => setIgnorePsu(e.target.checked)} className="mt-1" />
+          <Checkbox checked={ignorePsu} onCheckedChange={(v) => setIgnorePsu(v === true)} className="mt-0.5" />
           <span>
             <strong>Paksa lanjut dengan PSU ini</strong> (RULE-03: kirim <code>ignore_psu_warning=true</code>).
             Disarankan minimal {recommendedWatt}W. Bila dicentang, error PSU menjadi peringatan.
@@ -1186,61 +1208,71 @@ function BuilderInner() {
         </label>
       )}
 
-      {/* Grand total bar */}
-      <section className="sticky bottom-4 z-30 bg-ink text-surface rounded-2xl px-5 py-4 mt-6 flex items-center gap-4 flex-wrap max-md:bottom-[72px]">
-        <div>
-          <p className="m-0 text-[0.72rem] font-bold tracking-[0.08em] text-muted">GRAND TOTAL</p>
-          <p className="m-0 text-[0.72rem] text-muted">TOTAL</p>
-          <p className="m-0 font-extrabold">{formatIDR(total)}</p>
-        </div>
-        <div>
-          <p className="m-0 text-[0.72rem] text-muted">STATUS</p>
-          <p
-            className={`m-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.72rem] font-extrabold ${
-              canContinue ? 'bg-success/20 text-success' : 'bg-danger/20 text-danger'
-            }`}
+      {/* Ringkasan rakitan: total tunggal + status + CTA */}
+      <section
+        aria-label="Ringkasan rakitan"
+        className="sticky bottom-[76px] z-30 mt-6 rounded-2xl border border-border bg-surface px-4 py-3 text-ink shadow-[0_-10px_28px_rgba(23,20,39,0.10)] md:bottom-4 md:px-5 md:py-4"
+      >
+        <div className="flex items-center gap-3 md:gap-5">
+          <div className="min-w-0 flex-1">
+            <p className="m-0 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-muted">
+              Total rakitan
+            </p>
+            <p className="m-0 truncate text-[1.25rem] font-extrabold leading-tight text-primary md:text-[1.5rem]">
+              {formatIDR(total)}
+            </p>
+          </div>
+          <div className="hidden md:block">
+            <p className="m-0 mb-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-muted">Status</p>
+            {statusPill}
+          </div>
+          <div className="hidden md:block">
+            <p className="m-0 mb-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-muted">Daya</p>
+            <p className="m-0 inline-flex items-center gap-1 font-extrabold">
+              <Zap className="w-3.5 h-3.5 text-primary" /> {watt === undefined || watt === null ? '–' : `${watt}W`}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="hidden min-h-10 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[0.78rem] font-bold text-secondary transition-colors hover:bg-subtle hover:text-ink md:inline-flex"
+            onClick={clearAll}
           >
-            {canContinue ? (
-              <>
-                <CircleCheck className="w-3.5 h-3.5" /> KOMPATIBEL
-              </>
-            ) : (
-              <>
-                <CircleAlert className="w-3.5 h-3.5" /> {complete ? 'TIDAK KOMPATIBEL' : 'BELUM LENGKAP'}
-              </>
-            )}
-          </p>
-        </div>
-        <div>
-          <p className="m-0 text-[0.72rem] text-muted">DAYA</p>
-          <p className="m-0 font-extrabold inline-flex items-center gap-1">
-            <Zap className="w-3.5 h-3.5 text-accent" /> {watt === undefined || watt === null ? '–' : `${watt}W`}
-          </p>
-        </div>
-        <button className="inline-flex items-center gap-1.5 rounded-full border border-surface/25 bg-transparent text-surface px-3 py-1.5 text-[0.78rem] font-bold cursor-pointer hover:bg-surface/10" onClick={clearAll}>
-          <RotateCcw className="w-3.5 h-3.5" /> Bersihkan Build
-        </button>
-        <div className="ml-auto flex items-center gap-3 max-md:ml-0 max-md:basis-full max-md:justify-between">
-          <strong className="text-accent text-[1.2rem] whitespace-nowrap">{formatIDR(total)}</strong>
+            <RotateCcw className="w-3.5 h-3.5" /> Bersihkan
+          </button>
           {editBuildId ? (
             <button
-              className={btnClasses('primary', null, 'tracking-[0.06em] max-md:flex-1 max-md:justify-center')}
+              className={btnClasses('primary', null, 'shrink-0 px-4 tracking-[0.04em] max-md:px-3 max-md:text-[0.72rem]')}
               disabled={!canContinue}
               title={canContinue ? 'Simpan perubahan rakitan' : 'Perbaiki error kompatibilitas dulu'}
               onClick={saveEdit}
             >
-              SIMPAN PERUBAHAN
+              Simpan
             </button>
           ) : (
             <button
-              className={btnClasses('primary', null, 'tracking-[0.06em] max-md:flex-1 max-md:justify-center')}
+              className={btnClasses('primary', null, 'shrink-0 px-4 tracking-[0.04em] max-md:px-3 max-md:text-[0.72rem]')}
               disabled={!canContinue || saving}
               title={canContinue ? 'Simpan rakitan ke keranjang' : 'Lengkapi 7 slot utama dan perbaiki error kompatibilitas'}
               onClick={saveToCart}
             >
-              {saving ? 'Menyimpan…' : 'LANJUT PEMBAYARAN'}
+              {saving ? 'Menyimpan…' : 'Lanjut bayar'}
             </button>
           )}
+        </div>
+        <div className="mt-2 flex items-center gap-2 md:hidden">
+          {statusPill}
+          <span className="inline-flex items-center gap-1 text-[0.7rem] font-bold text-muted">
+            <Zap className="h-3 w-3 text-primary" /> {watt === undefined || watt === null ? '–' : `${watt}W`}
+          </span>
+          <button
+            type="button"
+            onClick={clearAll}
+            aria-label="Bersihkan rakitan"
+            title="Bersihkan rakitan"
+            className="ml-auto inline-flex size-9 items-center justify-center rounded-full border border-border bg-surface text-secondary transition-colors hover:bg-subtle hover:text-ink"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
         </div>
       </section>
 

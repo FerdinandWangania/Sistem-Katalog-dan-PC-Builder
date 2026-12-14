@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Plus, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { BrandLockup } from '../components/BrandLogo.jsx';
 import { getAdmin, loginAdmin } from '../lib/admin.js';
 
 const DEMO_ACCOUNTS = [
@@ -72,20 +73,22 @@ export default function LoginAdmin() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10">
+    <div className="admin-shell min-h-screen bg-bg flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-[420px]">
         <Link to="/" className="inline-flex items-center gap-1.5 text-[0.82rem] text-secondary no-underline font-semibold mb-4">
           <ArrowLeft className="w-4 h-4" /> Kembali ke toko
         </Link>
 
         <div className="bg-surface border border-border rounded-3xl px-6 py-7 shadow-[0_20px_60px_-40px_rgba(23,20,39,0.5)]">
-          <div className="flex items-center gap-2 mb-1">
-            <ShieldCheck className="w-5 h-5 text-primary" />
-            <h1 className="m-0 text-[1.35rem] font-extrabold">Masuk Admin</h1>
+          <div className="mb-6 flex flex-col items-center text-center">
+            <Link to="/" className="inline-flex" aria-label="BuildWise, beranda">
+              <BrandLockup markClassName="h-9 w-auto text-primary" textClassName="text-[1.2rem] text-ink" />
+            </Link>
+            <h1 className="m-0 mt-5 text-[1.35rem] font-extrabold leading-tight text-ink">Masuk Admin</h1>
+            <p className="m-0 mt-1.5 max-w-[42ch] text-[0.85rem] leading-relaxed text-secondary">
+              Khusus admin, superadmin, dan keuangan. Pembeli masuk lewat halaman toko.
+            </p>
           </div>
-          <p className="mt-1 mb-5 text-[0.85rem] text-secondary">
-            Khusus admin, superadmin, dan keuangan. Pembeli masuk lewat halaman toko.
-          </p>
 
           {error && (
             <Alert variant="destructive" className="mb-4">
@@ -179,9 +182,6 @@ export default function LoginAdmin() {
           </div>
         </div>
 
-        <p className="mt-4 text-center text-[0.75rem] text-muted">
-          Login admin terpisah dari akun pembeli (FR-011).
-        </p>
       </div>
     </div>
   );

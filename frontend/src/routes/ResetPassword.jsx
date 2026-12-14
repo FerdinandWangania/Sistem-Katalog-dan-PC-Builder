@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, KeyRound } from 'lucide-react';
 import { AuthLayout } from '@/components/auth/AuthLayout.jsx';
@@ -57,7 +57,9 @@ export default function ResetPassword() {
       footer={
         <>
           Sudah reset?{' '}
-          <Link to="/login" className="font-bold text-primary no-underline">Masuk</Link>
+          <Link to="/login" className="inline-flex min-h-9 items-center py-1 font-bold text-primary no-underline hover:underline">
+            Masuk
+          </Link>
         </>
       }
     >
@@ -83,20 +85,18 @@ export default function ResetPassword() {
               {errors.token && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.token}</p>}
             </div>
           )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label htmlFor="reset-password">Password baru</Label>
-              <Input id="reset-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
-              {errors.password && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.password}</p>}
-              <PasswordRequirements value={password} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="reset-confirm">Ulangi password</Label>
-              <Input id="reset-confirm" type="password" value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" />
-              {errors.confirm && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.confirm}</p>}
-            </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="reset-password">Password baru</Label>
+            <Input id="reset-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
+            {errors.password && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.password}</p>}
+            <PasswordRequirements value={password} />
           </div>
-          <Button type="submit" size="lg" isLoading={busy} className="w-full rounded-full bg-accent text-ink hover:bg-accent/90">
+          <div className="grid gap-1.5">
+            <Label htmlFor="reset-confirm">Ulangi password</Label>
+            <Input id="reset-confirm" type="password" value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" />
+            {errors.confirm && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.confirm}</p>}
+          </div>
+          <Button type="submit" size="lg" isLoading={busy} className="w-full rounded-full bg-accent text-surface hover:bg-accent/90">
             <KeyRound className="size-4" /> Simpan Password Baru
           </Button>
         </form>
@@ -104,4 +104,3 @@ export default function ResetPassword() {
     </AuthLayout>
   );
 }
-

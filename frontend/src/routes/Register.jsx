@@ -82,11 +82,13 @@ export default function Register() {
   return (
     <AuthLayout
       title="Selamat datang di BuildWise"
-      subtitle="Buat akun BuildWise"
+      subtitle="Buat akun BuildWise — verifikasi lewat kode email."
       footer={
         <>
           Sudah punya akun?{' '}
-          <Link to="/login" state={{ from }} className="font-bold text-ink no-underline">Log in</Link>
+          <Link to="/login" state={{ from }} className="inline-flex min-h-9 items-center py-1 font-bold text-primary no-underline hover:underline">
+            Masuk
+          </Link>
         </>
       }
     >
@@ -119,7 +121,7 @@ export default function Register() {
             {errors.confirm && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.confirm}</p>}
           </div>
 
-          <Button type="submit" size="lg" isLoading={busy} className="mt-1 w-full rounded-full bg-accent text-ink hover:bg-accent/90">
+          <Button type="submit" size="lg" isLoading={busy} className="mt-1 w-full rounded-full bg-accent text-surface hover:bg-accent/90">
             Buat Akun
           </Button>
         </form>

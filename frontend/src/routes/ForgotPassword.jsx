@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Mail, Send } from 'lucide-react';
 import { AuthLayout } from '@/components/auth/AuthLayout.jsx';
@@ -42,7 +42,9 @@ export default function ForgotPassword() {
       footer={
         <>
           Ingat password?{' '}
-          <Link to="/login" className="font-bold text-primary no-underline">Kembali masuk</Link>
+          <Link to="/login" className="inline-flex min-h-9 items-center py-1 font-bold text-primary no-underline hover:underline">
+            Kembali masuk
+          </Link>
         </>
       }
     >
@@ -77,7 +79,7 @@ export default function ForgotPassword() {
               placeholder="nama@contoh.id"
             />
           </div>
-          <Button type="submit" size="lg" isLoading={busy} className="w-full rounded-full bg-accent text-ink hover:bg-accent/90">
+          <Button type="submit" size="lg" isLoading={busy} className="w-full rounded-full bg-accent text-surface hover:bg-accent/90">
             <Send className="size-4" /> Kirim Tautan Reset
           </Button>
         </form>
@@ -85,4 +87,3 @@ export default function ForgotPassword() {
     </AuthLayout>
   );
 }
-

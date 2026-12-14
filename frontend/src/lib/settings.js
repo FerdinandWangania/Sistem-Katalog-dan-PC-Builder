@@ -11,7 +11,7 @@ export const DEFAULT_STORE_SETTINGS = {
   store_name: 'BuildWise PC Store',
   store_email: 'halo@buildwise.id',
   store_phone: '021-12345678',
-  store_address: 'Jakarta, Indonesia',
+  store_address: 'Bali, Indonesia',
 };
 
 export async function getPublicSettings() {

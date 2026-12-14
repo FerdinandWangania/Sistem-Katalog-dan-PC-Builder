@@ -4,5 +4,5 @@ import { SearchBar } from './SearchBar.jsx';
 // (w-80 di md, w-96 di lg), full-width di mobile.
 // Dipakai di sub-header katalog.
 export function DesktopSearchBar({ size = 'md', className = '', ...rest }) {
-  return <SearchBar size={size} {...rest} className={`w-full md:w-80 lg:w-96 shrink-0 ${className}`} />;
+  return <SearchBar size={size} {...rest} className={`w-full shrink md:w-56 lg:w-96 ${className}`} />;
 }

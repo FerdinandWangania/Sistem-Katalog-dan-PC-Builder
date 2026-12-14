@@ -29,6 +29,8 @@
         "react-router-dom": "^7.18.5",
         "tailwind-merge": "^3.7.1",
         "tailwind-variants": "^4.1.0",
-        "tailwindcss": "^4.3.5"
+        "tailwindcss": "^4.3.5",
+        "three": "^0.134.0",
+        "vanta": "^0.5.24"
     }
 }

@@ -10,25 +10,33 @@ export function MobileBottomNav() {
   const accountTo = auth?.token ? '/profil' : '/login';
   // Semua menu navbar pindah ke bawah, kecuali keranjang (tetap di atas).
   const items = [
-    { to: '/', label: 'Home', icon: House },
+    { to: '/', label: 'Beranda', icon: House },
     { to: '/katalog', label: 'Katalog', icon: LayoutGrid },
     { to: '/builder', label: 'Builder', icon: Cpu },
-    { to: accountTo, label: auth?.token ? 'Profil' : 'Account', icon: User },
+    { to: accountTo, label: auth?.token ? 'Profil' : 'Akun', icon: User },
   ];
+  const isActive = (to) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`));
   return (
-    <nav className="hidden max-md:flex fixed left-0 right-0 bottom-0 z-[60] bg-surface border-t border-border px-4 pt-[0.6rem] pb-[calc(0.6rem+env(safe-area-inset-bottom))]">
-      {items.map((it) => (
-        <Link
-          key={it.to}
-          to={it.to}
-          className={`flex-1 flex flex-col items-center gap-[0.15rem] no-underline text-[0.7rem] font-semibold ${
-            pathname === it.to ? 'text-primary' : 'text-muted'
-          }`}
-        >
-          <it.icon className="w-5 h-5" />
-          {it.label}
-        </Link>
-      ))}
+    <nav
+      aria-label="Navigasi utama"
+      className="fixed bottom-0 left-0 right-0 z-[60] hidden border-t border-border bg-surface px-2 pt-[0.35rem] pb-[calc(0.35rem+env(safe-area-inset-bottom))] max-md:flex"
+    >
+      {items.map((it) => {
+        const active = isActive(it.to);
+        return (
+          <Link
+            key={it.to}
+            to={it.to}
+            aria-current={active ? 'page' : undefined}
+            className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-[0.15rem] rounded-xl no-underline text-[0.7rem] font-semibold transition-colors ${
+              active ? 'text-primary' : 'text-muted'
+            }`}
+          >
+            <it.icon className={active ? 'h-5 w-5' : 'h-5 w-5'} strokeWidth={active ? 2.2 : 1.8} />
+            {it.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

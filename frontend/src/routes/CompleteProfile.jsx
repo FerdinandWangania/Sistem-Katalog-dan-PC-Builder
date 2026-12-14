@@ -81,7 +81,7 @@ export default function CompleteProfile() {
             <Input id="complete-phone" value={phone} onChange={(event) => { setPhone(event.target.value); setErrors((current) => ({ ...current, phone: null })); }} inputMode="tel" autoComplete="tel" placeholder="+62 8xx-xxxx-xxxx" className="bg-subtle" />
             {errors.phone && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.phone}</p>}
           </div>
-          <Button type="submit" size="lg" isLoading={busy} className="mt-1 w-full rounded-full bg-accent text-ink hover:bg-accent/90">
+          <Button type="submit" size="lg" isLoading={busy} className="mt-1 w-full rounded-full bg-accent text-surface hover:bg-accent/90">
             Lanjut
           </Button>
         </form>
