@@ -230,7 +230,7 @@ function loadList(key) {
 
 function SectionHeading({ children, action }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-3 gap-y-4 border-b border-border pb-3 max-md:gap-y-5">
       <h2 className="relative m-0 text-[1.1rem] font-extrabold uppercase leading-none tracking-[0.04em] text-ink after:absolute after:-bottom-[13px] after:left-0 after:h-[3px] after:w-12 after:rounded-sm after:bg-primary max-md:text-[0.95rem]">
         {children}
       </h2>
@@ -529,7 +529,7 @@ function HomeInner() {
         <section className="my-12 max-md:my-8">
           <SectionHeading
             action={
-              <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="Pilih produk unggulan">
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5 max-md:mt-1.5" role="group" aria-label="Pilih produk unggulan">
                 {PRODUCT_TABS.map((tab) => {
                   const active = productTab === tab.key;
                   return (
@@ -553,7 +553,7 @@ function HomeInner() {
           >
             Komponen pilihan
           </SectionHeading>
-          <p className="m-0 mb-4 max-w-[62ch] text-[0.82rem] leading-relaxed text-secondary">
+          <p className="m-0 mb-5 mt-1 max-w-[62ch] text-[0.82rem] leading-relaxed text-secondary">
             Pilih komponen, lalu cek socket, daya, dan ukuran casing di PC Builder sebelum checkout.
           </p>
           {productsLoading ? (
