@@ -12,7 +12,6 @@ import {
   Settings,
   ShieldCheck,
   Star,
-  Store,
   Tag,
   Tags,
   Users,
@@ -22,6 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { LogoutConfirmModal } from '@/components/auth/LogoutConfirmModal.jsx';
+import { BrandLockup } from '@/components/BrandLogo.jsx';
 import { getAdmin, logoutAdmin } from '../../lib/admin.js';
 
 const NAV = [
@@ -80,11 +80,8 @@ export function AdminShell({ title, description, actions, children }) {
       <div className="mx-auto flex w-full max-w-[1500px] gap-6 px-4 py-5 max-lg:flex-col max-lg:px-3">
         <aside className="w-[240px] shrink-0 max-lg:w-full">
           <div className="rounded-3xl border border-border bg-surface p-4 max-lg:p-3">
-            <Link to="/" className="flex items-center gap-2 no-underline text-ink font-extrabold text-[1.05rem]">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-surface">
-                <Store className="size-4" />
-              </span>
-              BuildWise
+            <Link to="/" className="flex items-center no-underline" aria-label="BuildWise, beranda">
+              <BrandLockup markClassName="h-8 w-auto text-primary" />
             </Link>
 
             <Separator className="my-3" />

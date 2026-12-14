@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BrandLockup } from '../BrandLogo.jsx';
 
 export function AuthLayout({ title, subtitle, children, footer }) {
   return (
@@ -9,9 +10,8 @@ export function AuthLayout({ title, subtitle, children, footer }) {
       <div className="relative w-full max-w-[520px]">
         <div className="rounded-[28px] border border-border bg-surface px-8 py-8 shadow-[0_28px_80px_-48px_rgba(23,20,39,0.55)] max-md:px-5 max-md:py-6">
           <div className="mb-7 flex flex-col items-center text-center">
-            <Link to="/" className="inline-flex items-center gap-2 no-underline" aria-label="BuildWise — beranda">
-              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-ink text-[1.2rem] font-black text-surface">✕</span>
-              <span className="text-[1.3rem] font-black tracking-[0.08em] text-ink">BUILDWISE</span>
+            <Link to="/" className="inline-flex items-center no-underline" aria-label="BuildWise, beranda">
+              <BrandLockup markClassName="h-9 w-auto text-primary" textClassName="text-[1.2rem] text-ink" />
             </Link>
             <h1 className="m-0 mt-5 text-[1.45rem] font-extrabold leading-tight tracking-[-0.02em] text-ink max-md:text-[1.22rem]">
               {title}

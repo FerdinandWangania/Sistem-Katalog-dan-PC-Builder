@@ -21,6 +21,7 @@ Dial: ENERGY 2 / RHYTHM 2 / MOTION 1.
 - Hero tidak memakai badge eyebrow, pola grid, atau ikon Sparkles. Headline dan CTA sudah menjadi focal point.
 - Hero memakai Vanta NET: jaringan titik dan garis bergerak di atas dasar ink, dengan tint ungu brand dan scrim gelap di kiri agar teks putih tetap terbaca. Saat pengguna meminta reduced motion, latar jatuh ke gradient statis.
 - Search desktop berada tepat di atas grid kategori agar dekat dengan titik discovery. Navbar kanan hanya memuat menu utama, keranjang, dan aksi akun.
+- Mark logo memakai SVG sebagai mask dengan `currentColor`, sehingga warnanya bisa mengikuti permukaan. Lockup penuh dengan teks putih dipakai hanya di hero gelap. Warna ungu di kedua aset disamakan dengan primary brand.
 - Strip layanan menampilkan fitur yang bisa diverifikasi: cek kompatibilitas, paket rakitan, jumlah komponen dari API, dan email kontak. Klaim garansi, pengiriman, dan cicilan tidak ditampilkan tanpa halaman kebijakan.
 - Tidak ada sosial media di footer sampai URL resmi tersedia. Footer hanya memuat tujuan yang benar-benar ada.
 - Empty state menyebut penyebab dan langkah berikutnya. Loading state memakai skeleton dengan teks untuk pembaca layar.

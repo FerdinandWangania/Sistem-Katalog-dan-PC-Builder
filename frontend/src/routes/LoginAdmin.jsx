@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { BrandLockup } from '../components/BrandLogo.jsx';
 import { getAdmin, loginAdmin } from '../lib/admin.js';
 
 const DEMO_ACCOUNTS = [
@@ -79,6 +80,9 @@ export default function LoginAdmin() {
         </Link>
 
         <div className="bg-surface border border-border rounded-3xl px-6 py-7 shadow-[0_20px_60px_-40px_rgba(23,20,39,0.5)]">
+          <Link to="/" className="mb-4 inline-flex" aria-label="BuildWise, beranda">
+            <BrandLockup markClassName="h-8 w-auto text-primary" />
+          </Link>
           <div className="flex items-center gap-2 mb-1">
             <ShieldCheck className="w-5 h-5 text-primary" />
             <h1 className="m-0 text-[1.35rem] font-extrabold">Masuk Admin</h1>

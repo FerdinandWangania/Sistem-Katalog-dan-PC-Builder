@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { LogOut, ShoppingCart, UserRound } from 'lucide-react';
 import { btnClasses } from './Button.jsx';
+import { BrandLockup } from './BrandLogo.jsx';
 import { LogoutConfirmModal } from './auth/LogoutConfirmModal.jsx';
 import { MobileBottomNav } from './MobileBottomNav.jsx';
 import { useCartCount } from '../lib/cart.js';
@@ -30,8 +31,8 @@ export function Navbar() {
   return (
     <>
     <nav className="flex items-center justify-between gap-4 px-6 py-2.5 bg-surface text-ink border-b border-border sticky top-0 z-50">
-      <Link to="/" className="inline-flex min-h-11 items-center gap-[0.4rem] font-black tracking-[0.1em] no-underline">
-        <span className="bg-ink text-surface rounded-md px-[0.3rem] text-[0.9em]">✕</span> BUILDWISE
+      <Link to="/" className="inline-flex min-h-11 items-center no-underline" aria-label="BuildWise, beranda">
+        <BrandLockup markClassName="h-8 w-auto text-primary" />
       </Link>
       <div className="flex items-center gap-[0.6rem]">
         <div className="hidden items-center gap-5 md:flex">
