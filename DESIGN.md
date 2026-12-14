@@ -19,7 +19,7 @@ Dial: ENERGY 2 / RHYTHM 2 / MOTION 1.
 - Plus Jakarta Sans dipakai untuk nada ramah dan rapi, bukan font default agen.
 - Lucide dipakai karena aturan `frontend/AGENTS.md`. Ikon harus relevan dengan isi, bukan dekorasi.
 - Hero tidak memakai badge eyebrow, pola grid, atau ikon Sparkles. Headline dan CTA sudah menjadi focal point.
-- Hero memakai riso dither dari referensi yang diminta: canvas statis dengan Bayer 4x4, palet ungu brand, bidang cahaya di kanan, dan scrim gelap di kiri agar teks putih tetap terbaca. Tidak ada animasi otomatis.
+- Hero memakai Vanta NET: jaringan titik dan garis bergerak di atas dasar ink, dengan tint ungu brand dan scrim gelap di kiri agar teks putih tetap terbaca. Saat pengguna meminta reduced motion, latar jatuh ke gradient statis.
 - Search desktop berada tepat di atas grid kategori agar dekat dengan titik discovery. Navbar kanan hanya memuat menu utama, keranjang, dan aksi akun.
 - Strip layanan menampilkan fitur yang bisa diverifikasi: cek kompatibilitas, paket rakitan, jumlah komponen dari API, dan email kontak. Klaim garansi, pengiriman, dan cicilan tidak ditampilkan tanpa halaman kebijakan.
 - Tidak ada sosial media di footer sampai URL resmi tersedia. Footer hanya memuat tujuan yang benar-benar ada.

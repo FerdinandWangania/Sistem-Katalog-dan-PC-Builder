@@ -19,7 +19,7 @@ import { addToCart } from '../lib/cart.js';
 import { get as getData } from '../lib/data.js';
 import { categoryLabel, formatIDR, isExternal, promoLink } from '../lib/catalog.js';
 import { ProductCard } from '../components/ProductCard.jsx';
-import { DitherBackdrop } from '../components/DitherBackdrop.jsx';
+import { VantaNetBackdrop } from '../components/VantaNetBackdrop.jsx';
 import { SearchBar } from '../components/SearchBar.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { Shell } from '../components/Layout.jsx';
@@ -92,8 +92,9 @@ function Hero({ promo, totalLabel, totalCategories }) {
   return (
     <section className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
       <div className="relative overflow-hidden rounded-[28px] bg-ink text-surface ring-1 ring-inset ring-white/10 max-md:rounded-[22px]">
-        <DitherBackdrop />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/30 to-transparent" />
+        <VantaNetBackdrop />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_100%_at_82%_8%,var(--color-primary),transparent_65%)] opacity-25" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/25 to-transparent max-md:from-ink/90 max-md:via-ink/45" />
         <div className="relative px-8 py-9 max-md:px-5 max-md:py-7 md:px-10 md:py-10">
           <h1 className="m-0 mb-3 max-w-[16ch] text-[2.45rem] font-extrabold leading-[1.0] tracking-[-0.03em] text-surface max-md:text-[1.95rem]">
             Rakit PC impianmu, tanpa salah komponen.
