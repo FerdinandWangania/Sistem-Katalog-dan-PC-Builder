@@ -27,7 +27,7 @@ class PromotionSeeder extends Seeder
                 'is_active' => true,
             ],
             [
-                'title' => 'Diskon Akhir Tahun Intel & Corsair',
+                'title' => 'Diskon Akhir Tahun MSI & Corsair',
                 'banner_image' => '/banners/promo-intel-corsair.svg',
                 'click_target_type' => 'brand',
                 'click_target_value' => 'Intel',
