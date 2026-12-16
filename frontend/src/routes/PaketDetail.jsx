@@ -1,39 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Package, ShoppingCart, Sparkles } from 'lucide-react';
+import { ChevronLeft, Package, ShoppingCart, Sparkles } from 'lucide-react';
 import { Shell } from '../components/Layout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { btnClasses } from '../components/Button.jsx';
 import { Badge } from '@/components/ui/badge';
-import { formatIDR } from '../lib/catalog.js';
+import { CategoryArt } from '../components/ProductCard.jsx';
+import { categoryLabel, effectivePrice, formatIDR } from '../lib/catalog.js';
 import { addPackageToCart, getPackage, packageComponentCount, packageStock, TAG_LABEL } from '../lib/packages.js';
 
-const CATEGORY_LABEL = {
-  cpu: 'CPU',
-  motherboard: 'Motherboard',
-  ram: 'RAM',
-  ssd: 'SSD',
-  gpu: 'GPU',
-  case: 'Case',
-  psu: 'PSU',
-  harddisk: 'Harddisk',
-  case_fan: 'Case Fan',
-  thermal_paste: 'Thermal Paste',
-  operating_system: 'Sistem Operasi',
-  sound_card: 'Sound Card',
-  network_card: 'Network Card',
-  capture_card: 'Capture Card',
-  mouse: 'Mouse',
-  mousepad: 'Mousepad',
-  keyboard: 'Keyboard',
-  monitor: 'Monitor',
-};
-
 const MAIN_SLOTS = ['cpu', 'motherboard', 'ram', 'ssd', 'gpu', 'case', 'psu'];
-
-function categoryLabel(slug) {
-  return CATEGORY_LABEL[slug] || String(slug || '').replace(/_/g, ' ');
-}
 
 export default function PaketDetail() {
   const { id } = useParams();
@@ -92,7 +68,9 @@ export default function PaketDetail() {
           {notFound ? (
             <EmptyState title="Paket tidak ditemukan">
               <p className="mt-1 text-[0.88rem]">Paket ini mungkin sudah dihapus admin.</p>
-              <Link to="/paket" className={btnClasses('primary')}>Lihat Paket Lain</Link>
+              <Link to="/paket" className={btnClasses('primary')}>
+                Lihat Paket Lain
+              </Link>
             </EmptyState>
           ) : (
             <ErrorState message={error.message || 'Gagal memuat paket.'} onRetry={() => window.location.reload()} />
@@ -108,7 +86,9 @@ export default function PaketDetail() {
         <div className="mx-auto max-w-[1100px] px-5 py-6 max-md:px-4">
           <div className="rounded-3xl border border-border bg-surface p-6">
             <Skeleton width="45%" height="1.6rem" />
-            <div className="mt-3"><Skeleton width="25%" height="1rem" /></div>
+            <div className="mt-3">
+              <Skeleton width="25%" height="1rem" />
+            </div>
             <div className="mt-6 grid gap-3">
               {Array.from({ length: 5 }).map((_, i) => (
                 <Skeleton key={i} height="2.6rem" />
@@ -122,45 +102,68 @@ export default function PaketDetail() {
 
   return (
     <Shell>
-      <div className="mx-auto max-w-[1180px] px-5 py-6 max-md:px-4">
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-[0.82rem]">
-          <Link to="/" className="inline-flex items-center gap-1 font-semibold text-secondary no-underline">
+      <div className="mx-auto max-w-[1180px] px-5 py-6 max-md:px-4 max-md:pb-24">
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-[0.8rem]">
+          <Link
+            to="/"
+            className="inline-flex min-h-9 items-center gap-1 py-1 font-semibold text-secondary no-underline hover:text-ink"
+          >
             <ChevronLeft className="h-4 w-4" /> Beranda
           </Link>
-          <span className="text-muted">/</span>
-          <Link to="/paket" className="font-semibold text-secondary no-underline">Paket Rakitan</Link>
-          <ChevronRight className="h-3.5 w-3.5 text-muted" />
-          <span className="font-bold text-ink">{pkg.name}</span>
+          <span className="text-muted" aria-hidden="true">
+            /
+          </span>
+          <Link to="/paket" className="inline-flex min-h-9 items-center py-1 font-semibold text-secondary no-underline hover:text-ink">
+            Paket Rakitan
+          </Link>
+          <span className="text-muted" aria-hidden="true">
+            /
+          </span>
+          <span className="truncate font-bold text-ink">{pkg.name}</span>
         </div>
 
-        <div className="grid items-start gap-4 lg:grid-cols-[1fr_340px]">
-          <div className="grid gap-4">
-            <section className="rounded-3xl border border-border bg-surface px-6 py-5 max-md:px-4">
-              {pkg.image && (
-                <img
-                  src={pkg.image}
-                  alt=""
-                  className="mb-4 max-h-[320px] w-full rounded-2xl border border-border object-cover"
-                />
-              )}
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="m-0 text-[0.72rem] font-bold tracking-[0.06em] text-muted">PAKET RAKITAN</p>
-                  <h1 className="m-0 mt-1 text-[1.45rem] font-extrabold text-ink max-md:text-[1.2rem]">{pkg.name}</h1>
-                  <p className="m-0 mt-1 text-[0.85rem] text-secondary">
-                    {packageComponentCount(pkg)} komponen · stok {stock > 0 ? stock : 'habis'}
+        <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
+          <div className="grid gap-5">
+            <section className="overflow-hidden rounded-[28px] border border-border bg-surface">
+              <div className="relative aspect-[21/9] max-h-[280px] w-full overflow-hidden bg-subtle max-md:aspect-[16/9]">
+                {pkg.image ? (
+                  <img src={pkg.image} alt={pkg.name} className="h-full w-full object-contain p-4 mix-blend-multiply" />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted" aria-hidden="true">
+                    <Package className="h-12 w-12" strokeWidth={1.3} />
+                    <span className="text-[0.68rem] font-extrabold uppercase tracking-[0.18em]">Paket rakitan</span>
+                  </div>
+                )}
+                {pkg.tag && (
+                  <span className="absolute left-4 top-4">
+                    <Badge variant="secondary">{TAG_LABEL[pkg.tag] || pkg.tag}</Badge>
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-start justify-between gap-3 px-6 py-5 max-md:px-4">
+                <div className="min-w-0">
+                  <p className="m-0 text-[0.66rem] font-extrabold uppercase tracking-[0.16em] text-primary">Paket rakitan</p>
+                  <h1 className="m-0 mt-2 text-[1.55rem] font-extrabold leading-tight tracking-[-0.02em] text-ink max-md:text-[1.25rem]">
+                    {pkg.name}
+                  </h1>
+                  <p className="m-0 mt-2 text-[0.85rem] text-secondary">
+                    {packageComponentCount(pkg)} komponen ·{' '}
+                    <span className={stock > 0 ? 'font-bold text-success' : 'font-bold text-danger'}>
+                      {stock > 0 ? `stok ${stock}` : 'stok habis'}
+                    </span>
                   </p>
                 </div>
-                {pkg.tag && <Badge variant="secondary">{TAG_LABEL[pkg.tag] || pkg.tag}</Badge>}
               </div>
             </section>
 
-            <section className="overflow-hidden rounded-3xl border border-border bg-surface">
-              <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-                <h2 className="m-0 flex items-center gap-2 text-[1rem] font-extrabold text-ink">
+            <section className="overflow-hidden rounded-[28px] border border-border bg-surface">
+              <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-4">
+                <h2 className="m-0 flex items-center gap-2 text-[0.85rem] font-extrabold uppercase tracking-[0.1em] text-secondary">
                   <Package className="h-4 w-4 text-primary" /> Isi Paket
                 </h2>
-                <span className="text-[0.78rem] text-secondary">{components.length} item</span>
+                <span className="rounded-full bg-subtle px-3 py-1 text-[0.74rem] font-bold text-secondary">
+                  {components.length} item
+                </span>
               </div>
 
               <ul className="m-0 grid list-none divide-y divide-border p-0">
@@ -168,30 +171,35 @@ export default function PaketDetail() {
                   const product = item.product;
                   if (!product) return null;
                   const productId = product._id || product.id;
+                  const qty = Math.max(1, Number(item.qty) || 1);
+                  const unit = effectivePrice(product);
 
                   return (
-                    <li key={item._id || `${productId}-${item.product_id}`} className="grid gap-2 px-4 py-3 sm:grid-cols-[140px_1fr_auto] sm:items-center">
-                      <span className="text-[0.72rem] font-bold tracking-[0.04em] text-muted uppercase">
-                        {categoryLabel(product.category)}
+                    <li
+                      key={item._id || `${productId}-${item.product_id}`}
+                      className="grid gap-3 px-5 py-3 sm:grid-cols-[36px_minmax(0,1fr)_auto] sm:items-center max-md:px-4"
+                    >
+                      <span className="hidden size-9 overflow-hidden rounded-lg sm:block">
+                        <CategoryArt category={product.category} compact />
                       </span>
-
                       <div className="min-w-0">
-                        <Link to={`/produk/${productId}`} className="block truncate font-semibold text-ink no-underline hover:text-primary" title={product.name}>
+                        <span className="block text-[0.66rem] font-extrabold uppercase tracking-[0.08em] text-primary">
+                          {categoryLabel(product.category)}
+                        </span>
+                        <Link
+                          to={`/produk/${productId}`}
+                          className="line-clamp-2 py-0.5 font-semibold text-ink no-underline hover:text-primary sm:line-clamp-1"
+                          title={product.name}
+                        >
                           {product.name}
                         </Link>
-                        <span className="text-[0.78rem] text-secondary">{product.brand}</span>
+                        <span className="text-[0.78rem] text-muted">{product.brand}</span>
                       </div>
-
                       <div className="flex flex-wrap items-center gap-3 sm:justify-end">
                         <Badge variant={Number(product.stock) < 5 ? 'destructive' : 'secondary'} className="tabular-nums">
                           stok {product.stock ?? 0}
                         </Badge>
-                        <span className="text-[0.78rem] text-secondary tabular-nums">
-                          {Math.max(1, Number(item.qty) || 1)} × {formatIDR(product.discount_price > 0 ? product.discount_price : product.price)}
-                        </span>
-                        <strong className="whitespace-nowrap text-[0.88rem] tabular-nums">
-                          {formatIDR((product.discount_price > 0 ? product.discount_price : product.price) * Math.max(1, Number(item.qty) || 1))}
-                        </strong>
+                        <strong className="whitespace-nowrap tabular-nums text-[0.88rem] text-ink">{formatIDR(unit * qty)}</strong>
                       </div>
                     </li>
                   );
@@ -200,13 +208,13 @@ export default function PaketDetail() {
             </section>
           </div>
 
-          <aside className="rounded-3xl border border-border bg-surface p-5 lg:sticky lg:top-4">
-            <p className="m-0 text-[0.78rem] text-secondary">Total Paket</p>
-            <p className="m-0 mt-1 text-[1.5rem] font-extrabold text-ink">{formatIDR(pkg.total_price)}</p>
-
-            <p className="m-0 mt-1 text-[0.8rem] text-secondary">
-              Stok paket mengikuti komponen dengan stok terkecil.
+          <aside className="rounded-[28px] border border-border bg-surface p-5 lg:sticky lg:top-[76px]">
+            <p className="m-0 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-muted">Total paket</p>
+            <p className="m-0 mt-1 text-[1.65rem] font-extrabold leading-tight tracking-[-0.02em] text-ink">
+              {formatIDR(pkg.total_price)}
             </p>
+
+            <p className="m-0 mt-2 text-[0.78rem] text-secondary">Stok paket mengikuti komponen dengan stok terkecil.</p>
 
             {missingMain.length > 0 && (
               <p className="mt-3 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-[0.78rem] font-semibold text-warning">
@@ -222,7 +230,7 @@ export default function PaketDetail() {
 
             <div className="mt-4 grid gap-2">
               <button
-                className={btnClasses('cta', null, 'justify-center')}
+                className={btnClasses('primary', null, 'justify-center gap-2')}
                 onClick={addToCart}
                 disabled={adding || stock === 0}
               >
@@ -231,14 +239,17 @@ export default function PaketDetail() {
               </button>
 
               <button
-                className={btnClasses('secondary', null, 'justify-center')}
+                className={btnClasses('secondary', null, 'justify-center gap-2')}
                 onClick={() => navigate(`/builder?package=${pkg._id || pkg.id}`)}
                 disabled={stock === 0}
               >
                 <Sparkles className="h-4 w-4" /> Muat ke Builder
               </button>
 
-              <Link to="/paket" className="mt-1 text-center text-[0.8rem] font-semibold text-secondary no-underline">
+              <Link
+                to="/paket"
+                className="mt-1 inline-flex min-h-9 items-center justify-center py-1 text-center text-[0.8rem] font-semibold text-secondary no-underline hover:text-ink"
+              >
                 Lihat paket lain
               </Link>
             </div>

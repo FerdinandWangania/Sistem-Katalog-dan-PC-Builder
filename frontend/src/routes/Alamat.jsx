@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Home, MapPin, Pencil, Plus, Star, Trash2, UserRound } from 'lucide-react';
+import { Check, Home, Pencil, Plus, Star, Trash2, UserRound } from 'lucide-react';
 import {
   createAddress,
   deleteAddress,
@@ -9,21 +9,19 @@ import {
   updateAddress,
 } from '../lib/addresses.js';
 import { getAuth } from '../lib/session.js';
-import { Shell } from '../components/Layout.jsx';
+import { phoneError } from '../lib/validation.js';
+import { AccountLayout } from '../components/account/AccountLayout.jsx';
 import { Modal } from '../components/Modal.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
+import { Input } from '../components/ui/input';
+import { Textarea } from '../components/ui/textarea';
+import { Checkbox } from '../components/ui/checkbox';
 
 const EMPTY_FIELDS = { label: '', recipient: '', phone: '', address: '', city: '', is_default: false };
 
 const idOf = (address) => address?.id || address?._id;
-
-function inputClass(bad) {
-  return `w-full bg-subtle border rounded-xl px-3 py-2 text-[0.85rem] text-ink outline-none focus:border-primary ${
-    bad ? 'border-danger' : 'border-border'
-  }`;
-}
 
 function AddressCard({ address, onEdit, onDelete, onDefault, busy }) {
   return (
@@ -53,7 +51,7 @@ function AddressCard({ address, onEdit, onDelete, onDefault, busy }) {
             type="button"
             onClick={() => onDefault(address)}
             disabled={busy}
-            className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-transparent px-2.5 py-1 text-[0.75rem] font-bold text-primary hover:bg-primary/10 disabled:opacity-50"
+            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 bg-transparent px-3 text-[0.75rem] font-bold text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
           >
             <Star className="size-3.5" /> Jadikan Utama
           </button>
@@ -62,7 +60,7 @@ function AddressCard({ address, onEdit, onDelete, onDefault, busy }) {
           type="button"
           onClick={() => onEdit(address)}
           disabled={busy}
-          className="inline-flex items-center gap-1 rounded-full border border-border bg-transparent px-2.5 py-1 text-[0.75rem] font-bold text-secondary hover:bg-subtle disabled:opacity-50"
+          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border bg-transparent px-3 text-[0.75rem] font-bold text-secondary transition-colors hover:bg-subtle disabled:opacity-50"
         >
           <Pencil className="size-3.5" /> Edit
         </button>
@@ -70,7 +68,7 @@ function AddressCard({ address, onEdit, onDelete, onDefault, busy }) {
           type="button"
           onClick={() => onDelete(address)}
           disabled={busy}
-          className="inline-flex items-center gap-1 rounded-full border border-danger/40 bg-transparent px-2.5 py-1 text-[0.75rem] font-bold text-danger hover:bg-danger/10 disabled:opacity-50"
+          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-danger/40 bg-transparent px-3 text-[0.75rem] font-bold text-danger transition-colors hover:bg-danger/10 disabled:opacity-50"
         >
           <Trash2 className="size-3.5" /> Hapus
         </button>
@@ -146,8 +144,8 @@ function AlamatInner() {
     const errors = {};
     if (!String(fields.label || '').trim()) errors.label = 'Label wajib diisi (cth. Rumah/Kantor).';
     if (!String(fields.recipient || '').trim()) errors.recipient = 'Nama penerima wajib diisi.';
-    if (!String(fields.phone || '').trim()) errors.phone = 'No. telepon wajib diisi.';
-    else if (!/^[0-9+()\-.\s]{9,16}$/.test(String(fields.phone).trim())) errors.phone = 'No. telepon tidak valid (9–16 digit).';
+    const phoneIssue = phoneError(fields.phone, { required: true });
+    if (phoneIssue) errors.phone = phoneIssue;
     if (!String(fields.address || '').trim()) errors.address = 'Alamat lengkap wajib diisi.';
     if (!String(fields.city || '').trim()) errors.city = 'Kota wajib diisi.';
     if (!editId && (list || []).length >= 10) errors._global = 'Maksimal 10 alamat per akun.';
@@ -213,23 +211,16 @@ function AlamatInner() {
   const loading = list === null && !error;
 
   return (
-    <div className="mx-auto max-w-[1000px] px-5 py-6 max-md:px-4">
-      <div className="mb-3 hidden items-center gap-2 text-[0.82rem] md:flex">
-        <Link to="/" className="inline-flex items-center gap-1 font-semibold text-secondary no-underline">
-          <MapPin className="size-4" /> Beranda
-        </Link>
-        <span className="text-muted">/</span>
-        <span className="font-bold text-ink">Alamat Saya</span>
-      </div>
-
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
         <div>
-          <h1 className="m-0 text-[1.7rem] font-extrabold text-ink max-md:text-[1.3rem]">Alamat Saya</h1>
-          <p className="m-0 mt-1 text-[0.86rem] text-secondary">
+          <p className="m-0 text-[0.66rem] font-extrabold uppercase tracking-[0.16em] text-primary">Akun pembeli</p>
+          <h1 className="m-0 mt-1.5 text-[1.35rem] font-extrabold leading-tight text-ink">Alamat Saya</h1>
+          <p className="m-0 mt-1 max-w-[56ch] text-[0.86rem] text-secondary">
             Simpan alamat pengiriman. Alamat utama dipakai lebih dulu saat checkout.
           </p>
         </div>
-        <button className={btnClasses('primary', 'sm')} onClick={openCreate} disabled={(list || []).length >= 10}>
+        <button className={btnClasses('cta', 'sm', 'min-h-9 rounded-full px-4')} onClick={openCreate} disabled={(list || []).length >= 10}>
           <Plus className="size-4" /> Tambah Alamat
         </button>
       </header>
@@ -261,7 +252,7 @@ function AlamatInner() {
           <EmptyState title="Belum ada alamat">
             <p className="text-[0.88rem]">Tambahkan alamat pertama. Alamat ini otomatis menjadi alamat utama.</p>
             <div className="mt-2 flex justify-center">
-              <button className={btnClasses('primary', 'sm')} onClick={openCreate}>
+              <button className={btnClasses('cta', 'sm', 'min-h-9 rounded-full px-4')} onClick={openCreate}>
                 <Plus className="size-4" /> Tambah Alamat
               </button>
             </div>
@@ -294,8 +285,10 @@ function AlamatInner() {
         onClose={() => { if (!saving) setFormOpen(false); }}
         footer={
           <>
-            <button className={btnClasses('secondary', 'sm')} onClick={() => setFormOpen(false)} disabled={saving}>Batal</button>
-            <button className={btnClasses('primary', 'sm')} onClick={save} disabled={saving}>
+            <button className={btnClasses('secondary', 'sm', 'min-h-9 rounded-full px-4')} onClick={() => setFormOpen(false)} disabled={saving}>
+              Batal
+            </button>
+            <button className={btnClasses('cta', 'sm', 'min-h-9 rounded-full px-4')} onClick={save} disabled={saving}>
               <Check className="size-4" /> {saving ? 'Menyimpan…' : 'Simpan Alamat'}
             </button>
           </>
@@ -310,31 +303,76 @@ function AlamatInner() {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-[0.78rem] font-bold text-secondary">
               Label <span className="font-normal text-muted">(Rumah/Kantor)</span>
-              <input value={fields.label} onChange={(event) => patchField('label', event.target.value)} placeholder="Rumah" className={`${inputClass(fieldErrors.label)} mt-1`} />
-              {fieldErrors.label && <span className="text-[0.75rem] font-semibold text-danger">{fieldErrors.label}</span>}
+              <Input
+                id="addr-label"
+                value={fields.label}
+                onChange={(event) => patchField('label', event.target.value)}
+                placeholder="Rumah"
+                aria-invalid={Boolean(fieldErrors.label)}
+                aria-describedby={fieldErrors.label ? 'addr-label-error' : undefined}
+                className="mt-1 h-auto bg-subtle px-3 py-2 text-[0.85rem]"
+              />
+              {fieldErrors.label && <span id="addr-label-error" className="text-[0.75rem] font-semibold text-danger">{fieldErrors.label}</span>}
             </label>
             <label className="block text-[0.78rem] font-bold text-secondary">
               Nama penerima
-              <input value={fields.recipient} onChange={(event) => patchField('recipient', event.target.value)} placeholder="Nama lengkap" className={`${inputClass(fieldErrors.recipient)} mt-1`} />
-              {fieldErrors.recipient && <span className="text-[0.75rem] font-semibold text-danger">{fieldErrors.recipient}</span>}
+              <Input
+                id="addr-recipient"
+                value={fields.recipient}
+                onChange={(event) => patchField('recipient', event.target.value)}
+                placeholder="Nama lengkap"
+                aria-invalid={Boolean(fieldErrors.recipient)}
+                aria-describedby={fieldErrors.recipient ? 'addr-recipient-error' : undefined}
+                className="mt-1 h-auto bg-subtle px-3 py-2 text-[0.85rem]"
+              />
+              {fieldErrors.recipient && <span id="addr-recipient-error" className="text-[0.75rem] font-semibold text-danger">{fieldErrors.recipient}</span>}
             </label>
             <label className="block text-[0.78rem] font-bold text-secondary sm:col-span-2">
               No. telepon
-              <input value={fields.phone} onChange={(event) => patchField('phone', event.target.value)} placeholder="08xxxxxxxxxx" inputMode="tel" className={`${inputClass(fieldErrors.phone)} mt-1`} />
-              {fieldErrors.phone && <span className="text-[0.75rem] font-semibold text-danger">{fieldErrors.phone}</span>}
+              <Input
+                id="addr-phone"
+                value={fields.phone}
+                onChange={(event) => patchField('phone', event.target.value)}
+                placeholder="08xxxxxxxxxx"
+                inputMode="tel"
+                aria-invalid={Boolean(fieldErrors.phone)}
+                aria-describedby={fieldErrors.phone ? 'addr-phone-error' : undefined}
+                className="mt-1 h-auto bg-subtle px-3 py-2 text-[0.85rem]"
+              />
+              {fieldErrors.phone && <span id="addr-phone-error" className="text-[0.75rem] font-semibold text-danger">{fieldErrors.phone}</span>}
             </label>
             <label className="block text-[0.78rem] font-bold text-secondary sm:col-span-2">
               Alamat lengkap
-              <textarea value={fields.address} onChange={(event) => patchField('address', event.target.value)} placeholder="Jalan, nomor rumah, patokan" rows={2} className={`${inputClass(fieldErrors.address)} mt-1`} />
-              {fieldErrors.address && <span className="text-[0.75rem] font-semibold text-danger">{fieldErrors.address}</span>}
+              <Textarea
+                id="addr-address"
+                value={fields.address}
+                onChange={(event) => patchField('address', event.target.value)}
+                placeholder="Jalan, nomor rumah, patokan"
+                rows={2}
+                aria-invalid={Boolean(fieldErrors.address)}
+                aria-describedby={fieldErrors.address ? 'addr-address-error' : undefined}
+                className="mt-1 min-h-[64px] bg-subtle px-3 py-2 text-[0.85rem]"
+              />
+              {fieldErrors.address && <span id="addr-address-error" className="text-[0.75rem] font-semibold text-danger">{fieldErrors.address}</span>}
             </label>
             <label className="block text-[0.78rem] font-bold text-secondary sm:col-span-2">
               Kota
-              <input value={fields.city} onChange={(event) => patchField('city', event.target.value)} placeholder="Kota / kabupaten" className={`${inputClass(fieldErrors.city)} mt-1`} />
-              {fieldErrors.city && <span className="text-[0.75rem] font-semibold text-danger">{fieldErrors.city}</span>}
+              <Input
+                id="addr-city"
+                value={fields.city}
+                onChange={(event) => patchField('city', event.target.value)}
+                placeholder="Kota / kabupaten"
+                aria-invalid={Boolean(fieldErrors.city)}
+                aria-describedby={fieldErrors.city ? 'addr-city-error' : undefined}
+                className="mt-1 h-auto bg-subtle px-3 py-2 text-[0.85rem]"
+              />
+              {fieldErrors.city && <span id="addr-city-error" className="text-[0.75rem] font-semibold text-danger">{fieldErrors.city}</span>}
             </label>
             <label className="flex cursor-pointer items-center gap-2 text-[0.82rem] font-semibold sm:col-span-2">
-              <input type="checkbox" checked={Boolean(fields.is_default)} onChange={(event) => patchField('is_default', event.target.checked)} className="size-4 accent-primary" />
+              <Checkbox
+                checked={Boolean(fields.is_default)}
+                onCheckedChange={(checked) => patchField('is_default', checked === true)}
+              />
               Jadikan alamat utama
             </label>
           </div>
@@ -347,8 +385,10 @@ function AlamatInner() {
         onClose={() => { if (!deleting) setToDelete(null); }}
         footer={
           <>
-            <button className={btnClasses('secondary', 'sm')} onClick={() => setToDelete(null)} disabled={deleting}>Batal</button>
-            <button className={btnClasses('cta', 'sm')} onClick={confirmDelete} disabled={deleting}>
+            <button className={btnClasses('secondary', 'sm', 'min-h-9 rounded-full px-4')} onClick={() => setToDelete(null)} disabled={deleting}>
+              Batal
+            </button>
+            <button className={btnClasses('danger', 'sm', 'min-h-9 rounded-full px-4')} onClick={confirmDelete} disabled={deleting}>
               {deleting ? 'Menghapus…' : 'Hapus Alamat'}
             </button>
           </>
@@ -365,10 +405,10 @@ function AlamatInner() {
 
 export default function Alamat() {
   return (
-    <Shell>
-      <ToastProvider>
+    <ToastProvider>
+      <AccountLayout active="alamat">
         <AlamatInner />
-      </ToastProvider>
-    </Shell>
+      </AccountLayout>
+    </ToastProvider>
   );
 }

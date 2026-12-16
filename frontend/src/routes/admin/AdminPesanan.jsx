@@ -25,6 +25,7 @@ const STATUS = {
   processing: { label: 'Diproses', variant: 'info', final: false },
   shipped: { label: 'Dikirim', variant: 'info', final: false },
   delivered: { label: 'Selesai', variant: 'success', final: true },
+  refunded: { label: 'Refunded', variant: 'info', final: true },
   cancelled: { label: 'Dibatalkan', variant: 'destructive', final: true },
 };
 
@@ -34,6 +35,7 @@ const FILTER_ITEMS = [
   { value: 'processing', label: STATUS.processing.label },
   { value: 'shipped', label: STATUS.shipped.label },
   { value: 'delivered', label: STATUS.delivered.label },
+  { value: 'refunded', label: STATUS.refunded.label },
   { value: 'cancelled', label: STATUS.cancelled.label },
 ];
 

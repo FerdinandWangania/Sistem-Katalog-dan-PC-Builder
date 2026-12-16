@@ -14,7 +14,7 @@ class SnapService
     /**
      * @return array{token: string, redirect_url: string}
      */
-    public function createTransaction(Order $order): array
+    public function createTransaction(Order $order, ?string $provider = null): array
     {
         $serverKey = (string) config('midtrans.server_key');
 
@@ -27,7 +27,7 @@ class SnapService
             ->asJson()
             ->connectTimeout(5)
             ->timeout(20)
-            ->post($this->snapUrl(), $this->payload($order));
+            ->post($this->snapUrl(), $this->payload($order, $provider));
 
         if (! $response->successful()) {
             $message = $response->json('error_messages.0')
@@ -50,51 +50,6 @@ class SnapService
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function transactionStatus(string $orderNumber): array
-    {
-        $serverKey = (string) config('midtrans.server_key');
-
-        if ($serverKey === '') {
-            throw new RuntimeException('MIDTRANS_SERVER_KEY belum dikonfigurasi');
-        }
-
-        // Catatan: Core API selalu balas HTTP 200; gagal/tidaknya ada di
-        // body (status_code + transaction_status). Jadi yang dicek body-nya.
-        $lastError = 'Respons status Midtrans tidak valid';
-
-        for ($attempt = 1; $attempt <= 5; $attempt++) {
-            $response = Http::withBasicAuth($serverKey, '')
-                ->acceptJson()
-                ->connectTimeout(5)
-                ->timeout(20)
-                ->get($this->apiUrl().'/v2/'.urlencode($orderNumber).'/status');
-
-            if ($response->successful()) {
-                $data = $response->json();
-
-                if (is_array($data) && ($data['transaction_status'] ?? '') !== '') {
-                    return $data;
-                }
-
-                $lastError = ($data['status_code'] ?? '') === '404'
-                    ? 'Belum ada pembayaran yang terbaca di Midtrans untuk order ini. Bayar dulu via popup Midtrans; jika baru saja membayar, tunggu beberapa saat lalu coba lagi'
-                    : ($data['status_message'] ?? 'Respons status Midtrans tidak valid');
-            } else {
-                $lastError = 'Midtrans menolak permintaan status (HTTP '.$response->status().')';
-                break;
-            }
-
-            if ($attempt < 5) {
-                sleep(3);
-            }
-        }
-
-        throw new RuntimeException($lastError);
-    }
-
     public function signature(string $orderId, string $statusCode, string $grossAmount): string
     {
         return hash(
@@ -108,6 +63,69 @@ class SnapService
         $clientKey = config('midtrans.client_key');
 
         return $clientKey !== null && $clientKey !== '' ? (string) $clientKey : null;
+    }
+
+    /**
+     * Gateway siap dipakai hanya bila key terisi dan cocok dengan environment.
+     */
+    public function isConfigured(): bool
+    {
+        return $this->configurationHint() === null;
+    }
+
+    /**
+     * Alasan gateway belum siap, null bila sudah siap.
+     */
+    public function configurationHint(): ?string
+    {
+        $serverKey = (string) config('midtrans.server_key');
+        $clientKey = (string) config('midtrans.client_key');
+
+        if ($serverKey === '' || $clientKey === '') {
+            return 'MIDTRANS_SERVER_KEY / MIDTRANS_CLIENT_KEY belum diisi.';
+        }
+
+        $prefix = $this->isProduction() ? 'Mid-' : 'SB-Mid-';
+
+        if (! str_starts_with($serverKey, $prefix)) {
+            return $this->isProduction()
+                ? 'Server key tidak cocok untuk production (harus berawalan Mid-).'
+                : 'Server key tidak cocok untuk sandbox (harus berawalan SB-Mid-).';
+        }
+
+        return null;
+    }
+
+    /**
+     * Status transaksi dari Core API. Null bila transaksi belum ada (404).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function transactionStatus(string $orderNumber): ?array
+    {
+        $serverKey = (string) config('midtrans.server_key');
+
+        if ($serverKey === '') {
+            throw new RuntimeException('MIDTRANS_SERVER_KEY belum dikonfigurasi');
+        }
+
+        $response = Http::withBasicAuth($serverKey, '')
+            ->acceptJson()
+            ->connectTimeout(5)
+            ->timeout(20)
+            ->get($this->coreUrl().'/v2/'.rawurlencode($orderNumber).'/status');
+
+        if ($response->status() === 404) {
+            return null;
+        }
+
+        if (! $response->successful()) {
+            $message = $response->json('status_message') ?? 'Midtrans menolak permintaan status';
+
+            throw new RuntimeException((string) $message);
+        }
+
+        return $response->json();
     }
 
     public function snapScriptUrl(): string
@@ -126,7 +144,7 @@ class SnapService
     /**
      * @return array<string, mixed>
      */
-    private function payload(Order $order): array
+    private function payload(Order $order, ?string $provider = null): array
     {
         $order->loadMissing(['items.product', 'user']);
 
@@ -195,7 +213,7 @@ class SnapService
                 'email' => $email !== '' ? $email : null,
                 'phone' => $phone !== '' ? $phone : null,
             ], static fn ($value): bool => $value !== null && $value !== ''),
-            'enabled_payments' => $this->enabledPayments((string) $order->payment_method),
+            'enabled_payments' => $this->enabledPayments((string) $order->payment_method, $provider),
         ];
 
         $finishUrl = config('midtrans.finish_url');
@@ -210,20 +228,17 @@ class SnapService
     /**
      * @return array<int, string>
      */
-    private function enabledPayments(string $paymentMethod): array
+    private function enabledPayments(string $paymentMethod, ?string $provider = null): array
     {
-        return match ($paymentMethod) {
-            'qris' => ['qris'],
-            'credit_card' => ['credit_card'],
+        return match (true) {
+            $paymentMethod === 'qris' => ['qris'],
+            $paymentMethod === 'credit_card' => ['credit_card'],
+            $provider === 'bca_va' => ['bca_va'],
+            $provider === 'mandiri_va' => ['echannel'],
+            $provider === 'bni_va' => ['bni_va'],
+            $provider === 'bri_va' => ['bri_va'],
             default => ['bank_transfer'],
         };
-    }
-
-    private function apiUrl(): string
-    {
-        return $this->isProduction()
-            ? 'https://api.midtrans.com'
-            : 'https://api.sandbox.midtrans.com';
     }
 
     private function snapUrl(): string
@@ -237,6 +252,19 @@ class SnapService
         return $this->isProduction()
             ? 'https://app.midtrans.com/snap/v1/transactions'
             : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
+    }
+
+    private function coreUrl(): string
+    {
+        $configured = config('midtrans.core_url');
+
+        if ($configured !== null && $configured !== '') {
+            return rtrim((string) $configured, '/');
+        }
+
+        return $this->isProduction()
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com';
     }
 
     private function isProduction(): bool

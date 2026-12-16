@@ -1,4 +1,5 @@
 import { Link, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import {
   BadgePercent,
   Boxes,
@@ -8,9 +9,9 @@ import {
   LogOut,
   Package,
   ReceiptText,
+  Settings,
   ShieldCheck,
   Star,
-  Store,
   Tag,
   Tags,
   Users,
@@ -19,6 +20,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { LogoutConfirmModal } from '@/components/auth/LogoutConfirmModal.jsx';
+import { BrandLockup } from '@/components/BrandLogo.jsx';
 import { getAdmin, logoutAdmin } from '../../lib/admin.js';
 
 const NAV = [
@@ -35,6 +38,7 @@ const NAV = [
   { to: '/admin/pembayaran', label: 'Riwayat Transaksi', icon: CreditCard, roles: ['admin', 'superadmin', 'keuangan'] },
   { to: '/admin/keuangan', label: 'Keuangan', icon: Wallet, roles: ['keuangan', 'superadmin'] },
   { to: '/admin/akun', label: 'Manajemen Akun', icon: ShieldCheck, roles: ['superadmin'] },
+  { to: '/admin/pengaturan', label: 'Pengaturan', icon: Settings, roles: ['admin', 'superadmin', 'keuangan'] },
 ];
 
 const ROLE_LABEL = {
@@ -47,28 +51,37 @@ export function AdminShell({ title, description, actions, children }) {
   const admin = getAdmin();
   const location = useLocation();
   const navigate = useNavigate();
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   if (!admin) {
     return <Navigate to="/login-admin" replace state={{ from: location.pathname }} />;
   }
 
+  if (admin.must_change_password) {
+    return <Navigate to="/ganti-password" replace />;
+  }
+
   const items = NAV.filter((item) => item.roles.includes(admin.role));
 
   const logout = async () => {
-    await logoutAdmin();
-    navigate('/login-admin', { replace: true });
+    setLoggingOut(true);
+    try {
+      await logoutAdmin();
+      navigate('/login-admin', { replace: true });
+    } finally {
+      setConfirmLogout(false);
+      setLoggingOut(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="admin-shell min-h-screen bg-bg">
       <div className="mx-auto flex w-full max-w-[1500px] gap-6 px-4 py-5 max-lg:flex-col max-lg:px-3">
         <aside className="w-[240px] shrink-0 max-lg:w-full">
           <div className="rounded-3xl border border-border bg-surface p-4 max-lg:p-3">
-            <Link to="/" className="flex items-center gap-2 no-underline text-ink font-extrabold text-[1.05rem]">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-accent text-ink">
-                <Store className="size-4" />
-              </span>
-              BuildWise
+            <Link to="/" className="flex items-center no-underline" aria-label="BuildWise, beranda">
+              <BrandLockup markClassName="h-8 w-auto text-primary" />
             </Link>
 
             <Separator className="my-3" />
@@ -103,7 +116,7 @@ export function AdminShell({ title, description, actions, children }) {
                   {ROLE_LABEL[admin.role] || admin.role}
                 </Badge>
               </div>
-              <Button variant="ghost" size="icon-sm" onClick={logout} aria-label="Keluar">
+              <Button variant="ghost" size="icon-sm" onClick={() => setConfirmLogout(true)} aria-label="Keluar">
                 <LogOut className="size-4" />
               </Button>
             </div>
@@ -123,6 +136,12 @@ export function AdminShell({ title, description, actions, children }) {
           {children}
         </main>
       </div>
+      <LogoutConfirmModal
+        open={confirmLogout}
+        busy={loggingOut}
+        onClose={() => setConfirmLogout(false)}
+        onConfirm={logout}
+      />
     </div>
   );
 }

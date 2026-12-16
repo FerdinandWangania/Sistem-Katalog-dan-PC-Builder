@@ -1,112 +1,133 @@
-import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, UserPlus } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AlertTriangle } from 'lucide-react';
+import { AuthLayout } from '@/components/auth/AuthLayout.jsx';
+import { GoogleAuthButton } from '@/components/auth/GoogleAuthButton.jsx';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { getAuth } from '../lib/session.js';
-import { registerBuyer } from '../lib/auth.js';
+import { isAdmin, loginWithGoogle, register, suggestUsername } from '@/lib/auth.js';
+import { passwordError } from '@/lib/validation.js';
+import { PasswordRequirements } from '@/components/auth/PasswordRequirements.jsx';
+
+const EMPTY = { email: '', password: '', confirm: '' };
+
+function nameFromEmail(email) {
+  const local = email.split('@')[0] || 'Pengguna';
+  return local
+    .replace(/[._-]+/g, ' ')
+    .replace(/\b\w/g, (character) => character.toUpperCase())
+    .trim() || 'Pengguna BuildWise';
+}
+
+// Backend masih memakai unique sparse index pada username yang menolak
+// beberapa dokumen tanpa username. FE-09 selalu mengirim username otomatis.
 
 export default function Register() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', username: '', password: '', phone: '' });
+  const location = useLocation();
+  const from = location.state?.from || null;
+  const [fields, setFields] = useState(EMPTY);
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
-  const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  if (getAuth()) {
-    return <Navigate to="/" replace />;
-  }
+  const finishGoogle = useCallback((nextAuth) => {
+    navigate(nextAuth?.must_change_password ? '/ganti-password' : (from || (isAdmin(nextAuth) ? '/admin' : '/')), { replace: true });
+  }, [navigate, from]);
 
-  const patch = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const googleError = useCallback((err) => setError(err), []);
+
+  const setField = (key, value) => {
+    setFields((current) => ({ ...current, [key]: value }));
+    setErrors((current) => ({ ...current, [key]: null }));
+    setError(null);
+  };
 
   const submit = async (event) => {
     event.preventDefault();
     if (busy) return;
+
+    const nextErrors = {};
+    if (!/^\S+@\S+\.\S+$/.test(fields.email.trim())) nextErrors.email = 'Email tidak valid.';
+    const weak = passwordError(fields.password);
+    if (weak) nextErrors.password = weak;
+    if (fields.password !== fields.confirm) nextErrors.confirm = 'Konfirmasi password tidak sama.';
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     setBusy(true);
     setError(null);
-    setInfo(null);
-
     try {
-      const { user } = await registerBuyer(form);
-      setInfo(`Registrasi berhasil. Kode verifikasi dikirim ke ${user?.email || form.email}.`);
-      setTimeout(() => {
-        navigate(`/verifikasi?email=${encodeURIComponent(user?.email || form.email)}`, { replace: true });
-      }, 800);
+      const result = await register({
+        name: nameFromEmail(fields.email.trim()),
+        email: fields.email.trim(),
+        username: suggestUsername(fields.email.trim()),
+        password: fields.password,
+      });
+      navigate(`/verifikasi-email?email=${encodeURIComponent(fields.email.trim())}`, {
+        replace: true,
+        state: { emailSent: result.emailSent, notice: result.message, from },
+      });
     } catch (err) {
-      if (err.status === 422 && err.fields) {
-        setError(Object.values(err.fields).flat().join(' '));
-      } else {
-        setError(err.message || 'Gagal daftar. Coba lagi.');
-      }
+      if (err.fields) setErrors(err.fields);
+      if (err.status === 429) setError(new Error('Terlalu banyak percobaan. Coba lagi sebentar lagi.'));
+      else setError(err);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-[420px]">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-[0.82rem] text-secondary no-underline font-semibold mb-4">
-          <ArrowLeft className="w-4 h-4" /> Kembali ke toko
-        </Link>
+    <AuthLayout
+      title="Selamat datang di BuildWise"
+      subtitle="Buat akun BuildWise — verifikasi lewat kode email."
+      footer={
+        <>
+          Sudah punya akun?{' '}
+          <Link to="/login" state={{ from }} className="inline-flex min-h-9 items-center py-1 font-bold text-primary no-underline hover:underline">
+            Masuk
+          </Link>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        {error && (
+          <Alert variant="destructive">
+            <AlertTriangle />
+            <AlertTitle>Pendaftaran belum berhasil</AlertTitle>
+            <AlertDescription>{error.message}</AlertDescription>
+          </Alert>
+        )}
 
-        <div className="bg-surface border border-border rounded-3xl px-6 py-7 shadow-[0_20px_60px_-40px_rgba(23,20,39,0.5)]">
-          <div className="flex items-center gap-2 mb-1">
-            <UserPlus className="w-5 h-5 text-primary" />
-            <h1 className="m-0 text-[1.35rem] font-extrabold">Daftar</h1>
+        <form onSubmit={submit} className="grid gap-3.5">
+          <div className="grid gap-1.5">
+            <Label htmlFor="register-email">Email</Label>
+            <Input id="register-email" type="email" value={fields.email} onChange={(event) => setField('email', event.target.value)} autoComplete="email" placeholder="nama@contoh.id" className="bg-subtle" />
+            {errors.email && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.email}</p>}
           </div>
-          <p className="mt-1 mb-5 text-[0.85rem] text-secondary">
-            Buat akun pembeli untuk checkout dan lacak pesanan.
-          </p>
 
-          {error && (
-            <Alert variant="destructive" className="mb-4">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          {info && (
-            <Alert className="mb-4">
-              <AlertDescription>{info}</AlertDescription>
-            </Alert>
-          )}
+          <div className="grid gap-1.5">
+            <Label htmlFor="register-password">Kata Sandi</Label>
+            <Input id="register-password" type="password" value={fields.password} onChange={(event) => setField('password', event.target.value)} autoComplete="new-password" className="bg-subtle" />
+            {errors.password && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.password}</p>}
+            <PasswordRequirements value={fields.password} />
+          </div>
 
-          <form onSubmit={submit} className="grid gap-4">
-            <div className="grid gap-1.5">
-              <Label htmlFor="reg-name">Nama lengkap</Label>
-              <Input id="reg-name" required value={form.name} onChange={(e) => patch('name', e.target.value)} placeholder="Nama kamu" autoComplete="name" />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="reg-email">Email</Label>
-              <Input id="reg-email" type="email" required value={form.email} onChange={(e) => patch('email', e.target.value)} placeholder="nama@mail.com" autoComplete="email" />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="reg-username">Username <span className="font-normal text-muted">(opsional)</span></Label>
-              <Input id="reg-username" value={form.username} onChange={(e) => patch('username', e.target.value)} placeholder="huruf kecil, angka, titik" autoComplete="username" />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="reg-password">Password <span className="font-normal text-muted">(min. 8 karakter)</span></Label>
-              <Input id="reg-password" type="password" required minLength={8} value={form.password} onChange={(e) => patch('password', e.target.value)} placeholder="••••••••" autoComplete="new-password" />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="reg-phone">No. telepon <span className="font-normal text-muted">(opsional)</span></Label>
-              <Input id="reg-phone" value={form.phone} onChange={(e) => patch('phone', e.target.value)} placeholder="08xxxxxxxxxx" inputMode="tel" autoComplete="tel" />
-            </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="register-confirm">Konfirmasi Kata Sandi</Label>
+            <Input id="register-confirm" type="password" value={fields.confirm} onChange={(event) => setField('confirm', event.target.value)} autoComplete="new-password" className="bg-subtle" />
+            {errors.confirm && <p className="m-0 text-[0.75rem] font-semibold text-danger">{errors.confirm}</p>}
+          </div>
 
-            <Button type="submit" size="lg" isLoading={busy} className="mt-1 w-full">
-              Buat Akun
-            </Button>
-          </form>
+          <Button type="submit" size="lg" isLoading={busy} className="mt-1 w-full rounded-full bg-accent text-surface hover:bg-accent/90">
+            Buat Akun
+          </Button>
+        </form>
 
-          <p className="mt-4 text-center text-[0.82rem] text-secondary">
-            Sudah punya akun?{' '}
-            <Link to="/login" className="font-bold text-primary no-underline">
-              Masuk
-            </Link>
-          </p>
-        </div>
+        <GoogleAuthButton onSuccess={finishGoogle} onError={googleError} />
       </div>
-    </div>
+    </AuthLayout>
   );
 }

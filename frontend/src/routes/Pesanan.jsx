@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, CircleAlert, Package, ReceiptText, Search } from 'lucide-react';
+import { CircleAlert, Package, ReceiptText, Search } from 'lucide-react';
 import { cancelOrder, listOrders } from '../lib/orders.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
-import { Shell } from '../components/Layout.jsx';
+import { AccountLayout } from '../components/account/AccountLayout.jsx';
+import { CategoryArt } from '../components/ProductCard.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
 import { Modal } from '../components/Modal.jsx';
+import { Input } from '../components/ui/input';
 
 const EXPIRY_MS = 24 * 3600e3;
 
@@ -18,15 +20,19 @@ function isExpired(order) {
 
 function statusOf(order) {
   if (order.status === 'pending' && isExpired(order)) return 'expired';
-  return order.status; // pending | processing | shipped | delivered | cancelled
+  return order.status; // pending | processing | shipped | delivered | refunded | cancelled
 }
+
+// Model Mongo diserialisasi dengan `id`; `_id` hanya ada pada fallback mock.
+const idOf = (entity) => entity?.id || entity?._id;
 
 const CHIPS = [
   { key: 'semua', label: 'Semua' },
   { key: 'proses', label: 'Dalam Proses', match: ['processing', 'shipped'] },
   { key: 'lunas', label: 'Sudah Dibayar', match: ['delivered'] },
+  { key: 'refund', label: 'Refunded', match: ['refunded'] },
   { key: 'kedaluwarsa', label: 'Kadaluarsa', match: ['expired'] },
-  { key: 'menunggu', label: 'Menunggu Pembayaran', match: ['pending'] },
+  { key: 'menunggu', label: 'Menunggu', match: ['pending'] },
   { key: 'batal', label: 'Dibatalkan', match: ['cancelled'] },
 ];
 
@@ -36,6 +42,7 @@ const BADGES = {
   processing: 'bg-primary/10 text-primary border-primary/30',
   shipped: 'bg-primary/10 text-primary border-primary/30',
   delivered: 'bg-success/15 text-success border-success/30',
+  refunded: 'bg-info/10 text-info border-info/30',
   cancelled: 'bg-subtle text-muted border-border',
 };
 
@@ -45,6 +52,7 @@ const BADGE_LABEL = {
   processing: 'Dalam Proses',
   shipped: 'Dalam Proses',
   delivered: 'Sudah Dibayar',
+  refunded: 'Refunded',
   cancelled: 'Dibatalkan',
 };
 
@@ -80,6 +88,15 @@ function PesananInner() {
     refresh();
   }, []);
 
+  const chipCounts = useMemo(() => {
+    const counts = { semua: (orders || []).length };
+    for (const c of CHIPS) {
+      if (!c.match) continue;
+      counts[c.key] = (orders || []).filter((o) => c.match.includes(statusOf(o))).length;
+    }
+    return counts;
+  }, [orders]);
+
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
     return (orders || []).filter((o) => {
@@ -93,9 +110,9 @@ function PesananInner() {
   }, [orders, q, chip]);
 
   const cancel = async (order) => {
-    setBusyId(order.id || order._id);
+    setBusyId(idOf(order));
     try {
-      await cancelOrder(order.id || order._id);
+      await cancelOrder(idOf(order));
       toast.success('Pesanan dibatalkan, stok dikembalikan.');
       await refresh();
     } catch (e) {
@@ -107,45 +124,58 @@ function PesananInner() {
   };
 
   return (
-    <div className="max-w-[1100px] mx-auto px-5 py-6 max-md:px-4 max-md:pb-28">
-      <div className="flex items-center gap-2 text-[0.82rem] mb-3">
-        <Link to="/" className="inline-flex items-center gap-1 text-secondary no-underline font-semibold">
-          <ChevronLeft className="w-4 h-4" /> Beranda
-        </Link>
-        <span className="text-muted">/</span>
-        <span className="text-ink font-bold">Pesanan Saya</span>
-      </div>
+    <div className="pb-6">
+      <section className="rounded-3xl border border-border bg-surface px-6 py-5 max-md:px-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+          <div>
+            <p className="m-0 inline-flex items-center gap-1.5 text-[0.66rem] font-extrabold uppercase tracking-[0.16em] text-primary">
+              <ReceiptText className="h-3.5 w-3.5" /> Akun pembeli
+            </p>
+            <h1 className="m-0 mt-1.5 text-[1.35rem] font-extrabold leading-tight text-ink">Daftar Transaksi</h1>
+          </div>
+          {orders !== null && (
+            <span className="rounded-full bg-subtle px-3 py-1 text-[0.78rem] font-bold text-primary">
+              {orders.length} pesanan
+            </span>
+          )}
+        </div>
 
-      <section className="bg-surface border border-border rounded-3xl px-6 py-5 max-md:px-4">
-        <h1 className="m-0 text-[1.2rem] font-extrabold inline-flex items-center gap-2">
-          <ReceiptText className="w-5 h-5" /> Daftar Transaksi
-        </h1>
-
-        <label className="flex items-center gap-2 bg-subtle border border-border rounded-full px-4 py-2.5 mt-4">
-          <Search className="w-4 h-4 text-secondary shrink-0" />
-          <input
+        <label className="mt-4 flex min-h-11 items-center gap-2 rounded-full border border-border bg-subtle px-4 py-2">
+          <Search className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
+          <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari Transaksi"
+            placeholder="Cari nomor atau nama produk"
             aria-label="Cari transaksi"
-            className="flex-1 bg-transparent border-0 outline-none text-[0.88rem] text-ink placeholder:text-placeholder"
+            className="h-auto flex-1 border-0 bg-transparent px-0 py-0 text-[0.88rem] text-ink shadow-none placeholder:text-placeholder focus-visible:ring-0 md:text-[0.88rem]"
           />
         </label>
 
-        <div className="flex gap-2 mt-3 flex-wrap" role="tablist" aria-label="Filter status">
-          {CHIPS.map((c) => (
-            <button
-              key={c.key}
-              role="tab"
-              aria-selected={chip === c.key}
-              onClick={() => setChip(c.key)}
-              className={`rounded-full border px-4 py-1.5 text-[0.8rem] font-bold cursor-pointer ${
-                chip === c.key ? 'bg-primary text-surface border-transparent' : 'bg-surface text-secondary border-border hover:bg-subtle'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
+        <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter status">
+          {CHIPS.map((c) => {
+            const active = chip === c.key;
+            return (
+              <button
+                key={c.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setChip(c.key)}
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[0.74rem] font-bold transition-colors ${
+                  active
+                    ? 'border-transparent bg-primary text-surface'
+                    : 'border-border bg-surface text-secondary hover:border-primary/40 hover:text-ink'
+                }`}
+              >
+                {c.label}
+                {orders !== null && (
+                  <span className={`tabular-nums text-[0.68rem] ${active ? 'text-surface/70' : 'text-muted'}`}>
+                    {chipCounts[c.key] ?? 0}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         <div className="mt-4 flex flex-col gap-3">
@@ -153,11 +183,12 @@ function PesananInner() {
             <ErrorState message={error.message} onRetry={refresh} />
           ) : orders === null ? (
             <>
-              <Skeleton height="140px" />
-              <Skeleton height="140px" />
+              <Skeleton height="150px" />
+              <Skeleton height="150px" />
             </>
           ) : filtered.length === 0 ? (
             <EmptyState title={orders.length === 0 ? 'Belum ada transaksi' : 'Tidak ada transaksi yang cocok'}>
+              <Package className="mx-auto mb-3 h-9 w-9 text-muted" strokeWidth={1.5} />
               <p className="text-[0.85rem]">
                 {orders.length === 0 ? 'Checkout keranjangmu untuk membuat pesanan pertama.' : 'Coba kata kunci atau filter lain.'}
               </p>
@@ -174,43 +205,58 @@ function PesananInner() {
               const firstProduct = first?.product || {};
               const rest = (o.items || []).length - 1;
               return (
-                <article key={o.id || o._id || o.order_number} className="border border-border rounded-2xl px-4 py-3">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.72rem] font-extrabold ${BADGES[st]}`}>
+                <article
+                  key={idOf(o) || o.order_number}
+                  className="rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/40"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.7rem] font-extrabold ${BADGES[st]}`}>
                       {BADGE_LABEL[st]}
                     </span>
-                    <span className="text-[0.78rem] text-muted font-semibold">#{o.order_number}</span>
-                    <span className="ml-auto text-[0.75rem] text-muted">Dipesan: {fmtDateTime(o.created_at)}</span>
+                    <span className="font-mono text-[0.76rem] font-semibold text-muted">#{o.order_number}</span>
+                    <span className="ml-auto text-[0.74rem] text-muted">{fmtDateTime(o.created_at)}</span>
                   </div>
-                  <div className="flex items-center gap-3 mt-3">
-                    {firstProduct.image ? (
-                      <img src={firstProduct.image} alt="" className="w-14 h-14 rounded-xl object-cover bg-subtle shrink-0" />
-                    ) : (
-                      <span className="w-14 h-14 rounded-xl bg-subtle inline-flex items-center justify-center shrink-0">
-                        <Package className="w-6 h-6 text-muted" />
-                      </span>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <p className="m-0 font-bold text-[0.92rem] truncate">{firstProduct.name || first?.build_name || 'Pesanan'}</p>
-                      <p className="m-0 text-primary font-extrabold text-[0.88rem]">
+                  <div className="mt-3 flex items-center gap-3">
+                    <span className="size-14 shrink-0 overflow-hidden rounded-xl">
+                      {firstProduct.image ? (
+                        <img src={firstProduct.image} alt="" className="h-full w-full bg-surface object-contain p-1" />
+                      ) : (
+                        <CategoryArt category={firstProduct.category || first?.category} compact />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="m-0 truncate text-[0.92rem] font-bold text-ink">
+                        {firstProduct.name || first?.build_name || 'Pesanan'}
+                      </p>
+                      <p className="m-0 mt-0.5 text-[0.8rem] text-secondary">
                         ×{first?.qty || 1} {formatIDR(first?.price_snapshot ?? effectivePrice(firstProduct))}
-                        {rest > 0 && <span className="text-secondary font-semibold"> +{rest} item lain</span>}
+                        {rest > 0 && <span className="font-semibold text-muted"> +{rest} item lain</span>}
                       </p>
                     </div>
-                    <strong className="whitespace-nowrap max-md:hidden">{formatIDR(o.total_amount)}</strong>
+                    <strong className="hidden whitespace-nowrap text-[0.98rem] font-extrabold text-ink max-md:hidden">
+                      {formatIDR(o.total_amount)}
+                    </strong>
                   </div>
-                  <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border flex-wrap">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                     <span className="text-[0.78rem] text-muted">
                       Total: <strong className="text-ink">{formatIDR(o.total_amount)}</strong>
                     </span>
-                    <span className="ml-auto flex gap-2">
+                    <span className="ml-auto flex flex-wrap gap-2">
                       {st === 'pending' && (
-                        <button className={btnClasses('secondary', 'sm')} disabled={busyId === (o.id || o._id)} onClick={() => setCancelTarget(o)}>
+                        <button
+                          type="button"
+                          className={btnClasses('secondary', 'sm')}
+                          disabled={busyId === idOf(o)}
+                          onClick={() => setCancelTarget(o)}
+                        >
                           Batalkan
                         </button>
                       )}
-                      <Link to={`/pesanan/${o.id || o._id}`} className={btnClasses('primary', 'sm')}>
-                        {st === 'pending' ? 'Bayar Sekarang' : 'Detail Transaksi'}
+                      <Link
+                        to={`/pesanan/${idOf(o)}`}
+                        className={st === 'pending' ? btnClasses('primary', 'sm') : btnClasses('secondary', 'sm')}
+                      >
+                        {st === 'pending' ? 'Bayar sekarang' : 'Detail transaksi'}
                       </Link>
                     </span>
                   </div>
@@ -219,15 +265,16 @@ function PesananInner() {
             })
           )}
         </div>
+
         {orders !== null && !error && (
-          <p className="m-0 mt-3 text-[0.78rem] text-muted">
+          <p className="m-0 mt-3 text-[0.76rem] text-muted">
             Menampilkan {filtered.length} dari {orders.length} transaksi · Status: {CHIPS.find((c) => c.key === chip)?.label}
           </p>
         )}
       </section>
 
       {orders !== null && orders.length === 0 && !error && (
-        <p className="mt-3 text-[0.8rem] text-secondary inline-flex items-center gap-1.5">
+        <p className="mt-3 inline-flex items-center gap-1.5 text-[0.8rem] text-secondary">
           <CircleAlert className="w-4 h-4" /> Riwayat transaksi kosong — mulai dari keranjang.
         </p>
       )}
@@ -261,10 +308,10 @@ function PesananInner() {
 
 export default function Pesanan() {
   return (
-    <Shell>
-      <ToastProvider>
+    <ToastProvider>
+      <AccountLayout active="transaksi">
         <PesananInner />
-      </ToastProvider>
-    </Shell>
+      </AccountLayout>
+    </ToastProvider>
   );
 }

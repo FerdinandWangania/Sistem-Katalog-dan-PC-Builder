@@ -14,9 +14,11 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\PromoCode;
 use App\Models\User;
+use App\Services\CartMergeService;
 use App\Services\CompatibilityService;
 use App\Services\OrderStockService;
 use App\Services\PromoCodeService;
+use App\Services\StoreSettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use MongoDB\BSON\ObjectId;
@@ -31,6 +33,8 @@ class OrderController extends Controller
         private readonly CompatibilityService $compatibility,
         private readonly PromoCodeService $promoCodeService,
         private readonly OrderStockService $orderStockService,
+        private readonly StoreSettingsService $storeSettings,
+        private readonly CartMergeService $cartMerge,
     ) {}
 
     /**
@@ -48,6 +52,8 @@ class OrderController extends Controller
             'payment_method' => ['sometimes', 'string', 'in:bank_transfer,qris,credit_card'],
             'promo_code' => ['sometimes', 'nullable', 'string', 'max:50'],
             'gateway_provider' => ['sometimes', 'string', 'in:midtrans,xendit,bca_va,mandiri_va'],
+            'cart_item_ids' => ['sometimes', 'array'],
+            'cart_item_ids.*' => ['string'],
         ]);
 
         $identity = $this->resolveIdentity($request);
@@ -58,7 +64,11 @@ class OrderController extends Controller
 
         $user = $identity['user'];
 
-        if ($user && ! $user->email_verified_at) {
+        if (! $user) {
+            return $this->checkoutError('Masuk atau daftar dulu untuk melakukan checkout', 401);
+        }
+
+        if (! $user->email_verified_at) {
             return $this->checkoutError(
                 'Verifikasi email dulu sebelum checkout (POST /api/resend-verification untuk token baru)',
                 403,
@@ -68,7 +78,7 @@ class OrderController extends Controller
         $sessionId = trim((string) $request->input('session_id', ''));
 
         if ($user && $sessionId !== '') {
-            $this->mergeGuestCart((string) $user->_id, $sessionId);
+            $this->cartMerge->merge((string) $user->_id, $sessionId);
         }
 
         $cart = $this->findCart($identity);
@@ -82,6 +92,23 @@ class OrderController extends Controller
 
         if ($cartItems->isEmpty()) {
             return $this->checkoutError('Tidak ada item dalam keranjang untuk dicheckout', 400);
+        }
+
+        // Hanya checkout item yang dicentang pembeli (opsional; tanpa ini semua item).
+        $selectedItemIds = collect($validated['cart_item_ids'] ?? [])
+            ->map(static fn ($id): string => trim((string) $id))
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($selectedItemIds->isNotEmpty()) {
+            $cartItems = $cartItems
+                ->filter(static fn (CartItem $item): bool => $selectedItemIds->contains((string) $item->_id))
+                ->values();
+
+            if ($cartItems->isEmpty()) {
+                return $this->checkoutError('Tidak ada item terpilih untuk di-checkout', 400);
+            }
         }
 
         $productMap = [];
@@ -190,7 +217,7 @@ class OrderController extends Controller
                 ], 422);
             }
 
-            $promoResult = $this->promoCodeService->validateForCart($promoCode, $cart);
+            $promoResult = $this->promoCodeService->validateForCart($promoCode, $cart, $cartItems);
 
             if (! $promoResult['valid']) {
                 return response()->json([
@@ -242,17 +269,18 @@ class OrderController extends Controller
         $subtotal = round($subtotal, 2);
         $discountAmount = round(max(0, $subtotalBeforePromo - $subtotal), 2);
 
+        $storeSettings = $this->storeSettings->all();
         $shippingMethod = $validated['shipping_method'] ?? 'courier';
-        $shippingFee = $shippingMethod === 'pickup' ? 0.0 : (float) config('orders.shipping_fee');
+        $shippingFee = $shippingMethod === 'pickup' ? 0.0 : (float) $storeSettings['shipping_fee'];
         $paymentMethod = $validated['payment_method'] ?? 'bank_transfer';
 
         $merchandiseTotal = round($subtotal + $shippingFee, 2);
 
-        if ($paymentMethod === 'qris' && $merchandiseTotal > (float) config('orders.qris_max_amount')) {
+        if ($paymentMethod === 'qris' && $merchandiseTotal > (float) $storeSettings['qris_max_amount']) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'QRIS hanya dapat dipakai untuk transaksi maksimal Rp '.
-                    number_format((float) config('orders.qris_max_amount'), 0, ',', '.'),
+                    number_format((float) $storeSettings['qris_max_amount'], 0, ',', '.'),
                 'errors' => ['payment_method' => ['QRIS melebihi batas transaksi']],
             ], 422);
         }
@@ -261,7 +289,7 @@ class OrderController extends Controller
 
         if ($paymentMethod === 'credit_card') {
             $serviceFee = round(
-                $merchandiseTotal * ((float) config('orders.credit_card_service_fee_percent') / 100),
+                $merchandiseTotal * ((float) $storeSettings['credit_card_service_fee_percent'] / 100),
                 2,
             );
         }
@@ -287,7 +315,7 @@ class OrderController extends Controller
                 'address_id' => $addressId ?: null,
                 'shipping_method' => $shippingMethod,
                 'payment_method' => $paymentMethod,
-                'expired_at' => now()->addHours((int) config('orders.payment_ttl_hours')),
+                'expired_at' => now()->addHours((int) $storeSettings['payment_ttl_hours']),
                 'stock_restored' => false,
             ]);
 
@@ -321,8 +349,13 @@ class OrderController extends Controller
                 'paid_at' => null,
             ]);
 
-            CartItem::where('cart_id', $cart->_id)->delete();
-            $cart->total_price = 0;
+            CartItem::whereIn('_id', $cartItems->pluck('_id')->all())->delete();
+
+            $remainingTotal = CartItem::where('cart_id', $cart->_id)
+                ->get()
+                ->sum(static fn (CartItem $item): float => (float) $item->price_snapshot * (int) $item->qty);
+
+            $cart->total_price = (float) $remainingTotal;
             $cart->save();
         } catch (\Throwable $exception) {
             foreach ($decremented as [$productId, $qty]) {
@@ -515,46 +548,6 @@ class OrderController extends Controller
             'message' => 'Pesanan dibatalkan, stok dikembalikan',
             'data' => $order,
         ]);
-    }
-
-    /**
-     * Pindahkan item cart guest ke cart user saat login/checkout.
-     */
-    private function mergeGuestCart(string $userId, string $sessionId): void
-    {
-        $guestCart = Cart::where('session_id', $sessionId)->first();
-
-        if (! $guestCart) {
-            return;
-        }
-
-        $userCart = Cart::firstOrCreate(['user_id' => $userId], ['total_price' => 0]);
-
-        if ((string) $guestCart->_id === (string) $userCart->_id) {
-            return;
-        }
-
-        $guestItems = CartItem::where('cart_id', $guestCart->_id)->get();
-
-        foreach ($guestItems as $item) {
-            $existing = CartItem::where('cart_id', $userCart->_id)
-                ->where('product_id', $item->product_id)
-                ->where('source_type', $item->source_type)
-                ->where('build_id', $item->build_id)
-                ->first();
-
-            if ($existing && $item->source_type === 'catalog') {
-                $existing->qty += $item->qty;
-                $existing->save();
-                $item->delete();
-            } else {
-                $item->cart_id = $userCart->_id;
-                $item->save();
-            }
-        }
-
-        $userCart->recalculateTotal();
-        $guestCart->delete();
     }
 
     /**

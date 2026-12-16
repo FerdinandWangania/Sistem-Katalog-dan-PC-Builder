@@ -26,7 +26,7 @@ class DebugTokenTest extends TestCase
         $register = $this->postJson('/api/register', [
             'name' => 'Uji Debug Mati',
             'email' => $email,
-            'password' => 'secret123',
+            'password' => 'Secret123!',
         ])->assertCreated();
 
         $register->assertJsonMissingPath('data.otp');
@@ -38,7 +38,7 @@ class DebugTokenTest extends TestCase
             ->assertJsonMissingPath('data.reset_token');
     }
 
-    public function test_debug_mode_keeps_dev_tokens(): void
+    public function test_otp_and_reset_token_are_never_exposed_even_in_debug_mode(): void
     {
         config(['app.debug' => true]);
 
@@ -47,14 +47,15 @@ class DebugTokenTest extends TestCase
         $register = $this->postJson('/api/register', [
             'name' => 'Uji Debug Nyala',
             'email' => $email,
-            'password' => 'secret123',
+            'password' => 'Secret123!',
         ])->assertCreated();
 
-        $register->assertJsonStructure(['data' => ['otp']]);
+        $register->assertJsonMissingPath('data.otp');
+        $register->assertJsonPath('data.email_sent', true);
         $this->userIds[] = (string) User::where('email', $email)->first()->_id;
 
         $this->postJson('/api/forgot-password', ['email' => $email])
             ->assertOk()
-            ->assertJsonStructure(['data' => ['reset_token']]);
+            ->assertJsonMissingPath('data.reset_token');
     }
 }

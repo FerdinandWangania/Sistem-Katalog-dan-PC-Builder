@@ -14,16 +14,21 @@ import {
   RotateCcw,
   Wallet,
 } from 'lucide-react';
-import { cancelOrder, checkPaymentStatus, getOrder, getSnapToken, loadSnapScript } from '../lib/orders.js';
+import { cancelOrder, getOrder } from '../lib/orders.js';
+import { getPaymentConfig, loadSnap, requestSnapToken, syncPayment } from '../lib/payments.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
 import { Shell } from '../components/Layout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
 import { ToastProvider, useToast } from '../components/Toast.jsx';
 import { btnClasses } from '../components/Button.jsx';
 import { Modal } from '../components/Modal.jsx';
+import { CategoryArt } from '../components/ProductCard.jsx';
 
 const EXPIRY_HOURS = 24;
-// Timer memakai expired_at asli dari backend; fallback created_at + 24 jam bila tak ada.
+// Model Mongo diserialisasi dengan `id`; `_id` hanya ada pada fallback mock.
+const idOf = (entity) => entity?.id || entity?._id;
+// Backend tak menyimpan expired_at (job kedaluwarsa P2 belum ada):
+// Timer batas pembayaran: pakai expired_at backend, fallback created_at + 24 jam.
 const PROVIDERS = {
   midtrans: { label: 'QRIS', Icon: QrCode },
   xendit: { label: 'Kartu Kredit', Icon: CreditCard },
@@ -51,7 +56,7 @@ function guideSteps(provider, identifier, total) {
   if (provider === 'xendit') {
     return [
       { title: 'Siapkan Kartu Kredit', desc: 'Pastikan limit mencukupi nominal tagihan.' },
-      { title: 'Bayar di Popup Midtrans', desc: `Klik Bayar via Midtrans — isi kartu di jendela Midtrans sebesar ${formatIDR(total)} termasuk biaya layanan, lalu masukkan OTP.` },
+      { title: 'Bayar di Popup Midtrans', desc: `Klik Bayar dengan Midtrans — isi kartu di jendela Midtrans sebesar ${formatIDR(total)} termasuk biaya layanan, lalu masukkan OTP.` },
       { title: 'Simpan Bukti', desc: 'Simpan bukti hingga status pesanan terverifikasi sistem.' },
     ];
   }
@@ -94,11 +99,13 @@ function CopyValue({ value, label }) {
   };
   return (
     <button
+      type="button"
       onClick={copy}
       title={`Salin ${label}`}
-      className="inline-flex items-center gap-2 bg-subtle border border-border rounded-full px-3 py-1.5 text-[0.85rem] font-extrabold text-ink cursor-pointer hover:border-primary"
+      aria-label={`Salin ${label}: ${value}`}
+      className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-full border border-border bg-subtle px-3 py-1.5 font-mono text-[0.82rem] font-extrabold text-ink transition-colors hover:border-primary"
     >
-      {value} <Copy className="w-3.5 h-3.5 text-secondary" />
+      <span className="truncate">{value}</span> <Copy className="h-3.5 w-3.5 shrink-0 text-secondary" />
     </button>
   );
 }
@@ -127,6 +134,7 @@ function PesananDetailInner() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [payFailed, setPayFailed] = useState(false);
+  const [payConfig, setPayConfig] = useState(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   const refresh = async () => {
@@ -134,15 +142,35 @@ function PesananDetailInner() {
       const res = await getOrder(id);
       setOrder(res.data);
       setError(null);
+      return res.data;
     } catch (e) {
       setError(e);
       setOrder(null);
+      return null;
     }
   };
 
   useEffect(() => {
     refresh();
   }, [id]);
+
+  useEffect(() => {
+    let active = true;
+    getPaymentConfig()
+      .then((config) => { if (active) setPayConfig(config); })
+      .catch(() => { if (active) setPayConfig({ gateway: { enabled: false } }); });
+    return () => { active = false; };
+  }, []);
+
+  // Saat halaman dibuka untuk pesanan pending, tanya status sekali ke Midtrans.
+  useEffect(() => {
+    if (payConfig?.gateway?.enabled !== true || order?.status !== 'pending') return undefined;
+    let active = true;
+    syncPayment(id)
+      .then(() => { if (active) refresh(); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [payConfig, id, order?.status]);
 
   const payment = order?.payments?.[order.payments.length - 1] || null;
   const provider = payment?.gateway_provider || 'bca_va';
@@ -153,75 +181,59 @@ function PesananDetailInner() {
   const cd = useCountdown(order?.created_at, order?.expired_at);
   const expired = order?.status === 'pending' && cd.expired;
   const items = order?.items || [];
+  const gatewayEnabled = payConfig?.gateway?.enabled === true;
+  const gatewayPending = gatewayEnabled && payment?.status === 'pending' && !payment?.va_number && !payment?.qr_string;
 
-  const paySnap = async () => {
+  // Callback Midtrans asinkron; cek status beberapa kali setelah popup selesai.
+  const pollPaid = async (attempts = 10) => {
+    for (let i = 0; i < attempts; i += 1) {
+      await new Promise((resolve) => { window.setTimeout(resolve, 3000); });
+      // Webhook belum tentu sampai; tanya status langsung ke Midtrans dulu.
+      await syncPayment(idOf(order)).catch(() => {});
+      const data = await refresh();
+      const latest = data?.payments?.[data.payments.length - 1];
+      if (latest?.status === 'paid' || (data?.status && data.status !== 'pending')) {
+        return latest?.status === 'paid' || data?.status === 'processing';
+      }
+    }
+    return false;
+  };
+
+  const payGateway = async () => {
     if (busy) return;
     setBusy(true);
     setPayFailed(false);
     try {
-      const orderKey = order.id || order._id;
-      const res = await getSnapToken(orderKey);
-      const { snap_token: token, snap_script_url: scriptUrl, client_key: clientKey } = res.data || {};
-      if (!token) throw new Error('Token Midtrans tidak diterima dari backend.');
-      await loadSnapScript(scriptUrl, clientKey);
-      // Tanya status asli ke Midtrans berulang kali sampai lunas/timeout.
-      // Verifikasi tetap di server (Core API + server key), browser hanya memicu.
-      const pollPaid = async (attempts, delayMs) => {
-        for (let i = 0; i < attempts; i++) {
-          try {
-            const st = await checkPaymentStatus(orderKey);
-            if (st.data?.order?.status && st.data.order.status !== 'pending') return true;
-          } catch {
-            // Abaikan dan coba lagi (Midtrans sandbox kadang lambat terbaca).
-          }
-          if (i < attempts - 1) await new Promise((r) => setTimeout(r, delayMs));
-        }
-        return false;
-      };
-      await new Promise((resolve) => {
-        window.snap.pay(token, {
-          onSuccess: async () => {
-            toast.success('Pembayaran selesai di Midtrans. Memverifikasi…');
-            const confirmed = await pollPaid(8, 4000);
-            if (confirmed) toast.success('Pembayaran terverifikasi! Menampilkan hasil.');
-            else toast.error('Verifikasi belum selesai. Klik Cek Status untuk memeriksa.');
-            resolve();
-          },
-          onPending: async () => {
-            toast.success('Transaksi dibuat. Memeriksa status ke Midtrans…');
-            const confirmed = await pollPaid(3, 4000);
-            if (confirmed) toast.success('Pembayaran terverifikasi! Menampilkan hasil.');
-            else toast.success('Selesaikan pembayaran di Midtrans, lalu Cek Status bila perlu.');
-            resolve();
-          },
-          onError: () => {
-            setPayFailed(true);
-            toast.error('Pembayaran Midtrans gagal. Order yang sama masih bisa dipakai.');
-            resolve();
-          },
-          onClose: () => {
-            toast.error('Jendela Midtrans ditutup sebelum pembayaran selesai.');
-            resolve();
-          },
+      const gateway = payConfig?.gateway;
+      if (!gateway?.enabled) throw new Error('Pembayaran Midtrans belum aktif.');
+
+      const snap = await loadSnap(gateway.snap_script_url, gateway.client_key);
+      const res = await requestSnapToken(idOf(order));
+      const token = res.data?.snap_token;
+      if (!token) throw new Error('Token pembayaran tidak tersedia.');
+
+      const outcome = await new Promise((resolve) => {
+        snap.pay(token, {
+          onSuccess: () => resolve('paid'),
+          onPending: () => resolve('pending'),
+          onError: () => resolve('error'),
+          onClose: () => resolve('close'),
         });
       });
-      await refresh();
-    } catch (e) {
-      toast.error(e.payload?.message || e.message || 'Midtrans belum siap. Cek kredensial sandbox di backend.');
-    } finally {
-      setBusy(false);
-    }
-  };
 
-  const checkStatus = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const res = await checkPaymentStatus(order.id || order._id);
-      toast.success(res.message || 'Status diperbarui dari Midtrans.');
-      await refresh();
+      if (outcome === 'error') {
+        setPayFailed(true);
+        toast.error('Pembayaran gagal di Midtrans. Coba lagi.');
+        return;
+      }
+      if (outcome === 'close') return;
+
+      const paid = await pollPaid();
+      if (paid) toast.success('Pembayaran berhasil dikonfirmasi!');
+      else toast.success('Pembayaran dibuat. Status diperbarui otomatis setelah dikonfirmasi Midtrans.');
     } catch (e) {
-      toast.error(e.payload?.message || e.message || 'Gagal mengecek status.');
+      setPayFailed(true);
+      toast.error(e.payload?.message || e.message || 'Gagal membuka pembayaran Midtrans.');
     } finally {
       setBusy(false);
     }
@@ -231,7 +243,7 @@ function PesananDetailInner() {
     if (busy) return;
     setBusy(true);
     try {
-      await cancelOrder(order.id || order._id);
+      await cancelOrder(idOf(order));
       toast.success('Pesanan dibatalkan, stok dikembalikan.');
       await refresh();
     } catch (e) {
@@ -245,7 +257,7 @@ function PesananDetailInner() {
   return (
     <div className="max-w-[1200px] mx-auto px-5 py-6 max-md:px-4 max-md:pb-28">
       <div className="flex items-center gap-2 text-[0.82rem] mb-3">
-        <Link to="/pesanan" className="inline-flex items-center gap-1 text-secondary no-underline font-semibold">
+        <Link to="/pesanan" className="inline-flex min-h-9 items-center gap-1 py-1 text-secondary no-underline font-semibold hover:text-ink">
           <ChevronLeft className="w-4 h-4" /> Daftar Transaksi
         </Link>
         <span className="text-muted">/</span>
@@ -273,12 +285,28 @@ function PesananDetailInner() {
             </Link>
           </div>
         </div>
+      ) : order.status === 'refunded' ? (
+        <div className="bg-surface border border-border rounded-3xl px-6 py-10 text-center">
+          <RotateCcw className="w-10 h-10 text-info mx-auto" />
+          <h1 className="text-[1.4rem] font-extrabold mt-3 mb-1">PESANAN DIREFUND</h1>
+          <p className="text-secondary text-[0.9rem]">
+            Pembayaran pesanan {order.order_number} telah dikembalikan. Dana dikirim ke metode pembayaran asal sesuai kebijakan toko.
+          </p>
+          <div className="flex gap-2 justify-center mt-4 flex-wrap">
+            <Link to="/pesanan" className={btnClasses('secondary', 'sm')}>
+              Kembali ke Transaksi
+            </Link>
+            <Link to="/katalog" className={btnClasses('primary', 'sm')}>
+              Belanja Lagi
+            </Link>
+          </div>
+        </div>
       ) : ['processing', 'shipped', 'delivered'].includes(order.status) ? (
         <>
           <section className="bg-surface border border-border rounded-3xl px-6 py-6 max-md:px-4">
             <h1 className="m-0 text-[1.4rem] font-extrabold inline-flex items-center gap-2 max-md:text-[1.1rem]">
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-accent shrink-0">
-                <Check className="w-5 h-5 text-ink" />
+                <Check className="w-5 h-5 text-surface" />
               </span>
               PEMBAYARAN DITERIMA!
             </h1>
@@ -315,17 +343,17 @@ function PesananDetailInner() {
           </section>
 
           <section className="bg-surface border border-border rounded-3xl px-6 py-5 mt-5 max-md:px-4">
-            <h2 className="m-0 text-[1.1rem] font-extrabold">Detail Pesanan</h2>
+            <h2 className="m-0 text-[0.82rem] font-extrabold uppercase tracking-[0.1em] text-secondary">Detail Pesanan</h2>
             <ul className="m-0 mt-2 p-0 list-none">
               {items.map((item, idx) => {
                 const p = item.product || {};
                 return (
-                  <li key={item.id || item._id || idx} className="flex items-center gap-3 py-2.5 border-t border-border">
+                  <li key={item._id || idx} className="flex items-center gap-3 py-2.5 border-t border-border">
                     {p.image ? (
-                      <img src={p.image} alt="" className="w-14 h-14 rounded-xl object-cover bg-subtle shrink-0" />
+                      <img src={p.image} alt="" className="size-14 shrink-0 rounded-xl border border-border bg-surface object-contain p-1" />
                     ) : (
-                      <span className="w-14 h-14 rounded-xl bg-subtle inline-flex items-center justify-center text-[0.6rem] font-bold text-muted shrink-0">
-                        {p.category || 'Produk'}
+                      <span className="size-14 shrink-0 overflow-hidden rounded-xl">
+                        <CategoryArt category={p.category} compact />
                       </span>
                     )}
                     <span className="flex-1 min-w-0">
@@ -363,15 +391,19 @@ function PesananDetailInner() {
         </div>
       ) : (
         <>
-          <p className="text-[0.8rem] text-muted tracking-wide mb-1">TRANSAKSI ID/#{order.order_number}</p>
-          <h1 className="m-0 mb-4 text-[1.6rem] font-extrabold max-md:text-[1.25rem]">Selesaikan Pembayaran Anda</h1>
+          <p className="mb-1 text-[0.68rem] font-extrabold uppercase tracking-[0.16em] text-muted">
+            Transaksi ID/#{order.order_number}
+          </p>
+          <h1 className="m-0 mb-4 text-[1.7rem] font-extrabold leading-tight tracking-[-0.02em] text-ink max-md:text-[1.3rem]">
+            Selesaikan Pembayaran Anda
+          </h1>
           {payFailed && (
             <div className="flex items-start gap-2 bg-danger/10 border border-danger/30 text-danger rounded-2xl px-4 py-3 mb-5 text-[0.85rem]" role="alert">
               <CircleAlert className="w-4 h-4 mt-0.5 shrink-0" />
               <span className="flex-1">
                 <strong>Pembayaran gagal.</strong> Order yang sama masih bisa dipakai — coba Bayar Ulang.
               </span>
-              <button className={btnClasses('secondary', 'sm')} disabled={busy} onClick={paySnap}>
+              <button className={btnClasses('secondary', 'sm')} disabled={busy} onClick={payGateway}>
                 <RotateCcw className="w-3.5 h-3.5" /> Bayar Ulang
               </button>
             </div>
@@ -380,7 +412,7 @@ function PesananDetailInner() {
             <div className="flex flex-col gap-5 min-w-0">
               <section className="bg-surface border border-border rounded-3xl px-6 py-5 max-md:px-4">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h2 className="m-0 text-[1.15rem] font-extrabold">{providerMeta.label}</h2>
+                  <h2 className="m-0 text-[1.15rem] font-extrabold">{gatewayPending ? 'Pembayaran Midtrans' : providerMeta.label}</h2>
                   <span className="inline-flex items-center gap-1.5 bg-warning/15 text-warning border border-warning/40 rounded-full px-3 py-1 text-[0.78rem] font-extrabold">
                     <Clock className="w-3.5 h-3.5" /> Menunggu Pembayaran
                   </span>
@@ -392,36 +424,48 @@ function PesananDetailInner() {
                       <CopyValue value={formatIDR(order.total_amount)} label="Total" />
                     </div>
                   </div>
-                  <div>
-                    <p className="m-0 text-[0.7rem] font-bold tracking-[0.06em] text-muted">NOMOR {provider === 'midtrans' ? 'QRIS' : 'VIRTUAL ACCOUNT'} {providerMeta.short || ''}</p>
-                    <div className="mt-1.5">
-                      <CopyValue value={identifier} label="Identifier" />
+                  {gatewayPending ? (
+                    <div>
+                      <p className="m-0 text-[0.7rem] font-bold tracking-[0.06em] text-muted">METODE DIPILIH</p>
+                      <p className="m-0 mt-1.5 font-extrabold">{providerMeta.label}</p>
                     </div>
-                  </div>
+                  ) : (
+                    <div>
+                      <p className="m-0 text-[0.7rem] font-bold tracking-[0.06em] text-muted">NOMOR {provider === 'midtrans' ? 'QRIS' : 'VIRTUAL ACCOUNT'} {providerMeta.short || ''}</p>
+                      <div className="mt-1.5">
+                        <CopyValue value={identifier} label="Identifier" />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </section>
 
               <section className="bg-surface border border-border rounded-3xl px-6 py-5 max-md:px-4">
-                <h2 className="m-0 text-[1rem] font-extrabold">Panduan pembayaran</h2>
-                <div className="flex flex-col gap-2.5 mt-3">
-                  {guideSteps(provider, identifier, order.total_amount).map((s, i) => (
-                    <div key={i} className="flex gap-3 border border-border rounded-2xl px-4 py-3">
-                      <span className="font-extrabold text-ink">{i + 1}</span>
-                      <span>
-                        <strong className="block text-[0.87rem]">{s.title}</strong>
-                        <span className="block text-[0.8rem] text-secondary">{s.desc}</span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <h2 className="m-0 text-[0.82rem] font-extrabold uppercase tracking-[0.1em] text-secondary">Panduan Pembayaran</h2>
+                {gatewayPending ? (
+                  <p className="m-0 mt-2 text-[0.85rem] text-secondary">
+                    Tekan <strong>Bayar dengan Midtrans</strong> untuk melanjutkan. Nomor Virtual Account atau QR akan muncul di sini setelah transaksi dibuat.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-2.5 mt-3">
+                    {guideSteps(provider, identifier, order.total_amount).map((s, i) => (
+                      <div key={i} className="flex gap-3 border border-border rounded-2xl px-4 py-3">
+                        <span className="font-extrabold text-ink">{i + 1}</span>
+                        <span>
+                          <strong className="block text-[0.87rem]">{s.title}</strong>
+                          <span className="block text-[0.8rem] text-secondary">{s.desc}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="flex gap-2 mt-4 flex-wrap">
-                  <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={paySnap}>
-                    {busy ? 'Memproses…' : 'Bayar via Midtrans'}
-                  </button>
-                  {payment?.snap_token && (
-                    <button className={btnClasses('secondary', null)} disabled={busy || expired} onClick={checkStatus} title="Tanya status asli ke Midtrans lalu sinkronkan">
-                      {busy ? 'Memproses…' : 'Cek Status'}
+                  {gatewayEnabled ? (
+                    <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={payGateway}>
+                      {busy ? 'Memproses…' : payFailed ? 'Coba Bayar Ulang' : 'Bayar dengan Midtrans'}
                     </button>
+                  ) : (
+                    <p className="m-0 text-[0.82rem] text-muted">Pembayaran Midtrans belum dikonfigurasi. Hubungi admin toko.</p>
                   )}
                   {!expired && (
                   <button className={btnClasses('secondary', null)} disabled={busy} onClick={() => setConfirmCancel(true)}>
@@ -432,8 +476,8 @@ function PesananDetailInner() {
               </section>
             </div>
 
-            <aside className="bg-surface border border-border rounded-3xl px-5 py-4 lg:sticky lg:top-[76px] max-lg:sticky max-lg:bottom-[76px] max-lg:z-30">
-              <h2 className="m-0 text-[1rem] font-extrabold">Ringkasan Pembelian</h2>
+            <aside className="rounded-[28px] border border-border bg-surface px-5 py-4 lg:sticky lg:top-[76px]">
+              <h2 className="m-0 text-[0.8rem] font-extrabold uppercase tracking-[0.1em] text-secondary">Ringkasan Pembelian</h2>
               <div className="flex justify-between text-[0.85rem] mt-3 pt-3 border-t border-border">
                 <span className="text-secondary">Item</span>
                 <strong>{items.reduce((s, i) => s + (Number(i.qty) || 0), 0)}</strong>

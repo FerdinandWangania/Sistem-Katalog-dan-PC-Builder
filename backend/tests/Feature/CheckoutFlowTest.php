@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -38,9 +39,15 @@ class CheckoutFlowTest extends TestCase
 
     private string $otherToken;
 
+    private ?Setting $previousSettings = null;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Checkout diuji dengan nilai default config, bukan override tersimpan.
+        $this->previousSettings = Setting::where('key', 'store')->first();
+        Setting::where('key', 'store')->delete();
 
         $this->customer = $this->makeUser('Customer Checkout');
         $this->other = $this->makeUser('Other Checkout');
@@ -62,6 +69,14 @@ class CheckoutFlowTest extends TestCase
         Address::whereIn('_id', $this->addressIds)->delete();
         Product::whereIn('_id', $this->productIds)->delete();
         User::whereIn('_id', $this->userIds)->delete();
+
+        Setting::where('key', 'store')->delete();
+        if ($this->previousSettings) {
+            Setting::create([
+                'key' => 'store',
+                'value' => $this->previousSettings->value,
+            ]);
+        }
 
         parent::tearDown();
     }
@@ -118,7 +133,7 @@ class CheckoutFlowTest extends TestCase
             ->postJson('/api/addresses', [
                 'label' => 'Rumah',
                 'recipient' => 'Penerima Rumah',
-                'phone' => '08123456789',
+                'phone' => '081377889900',
                 'address' => 'Jl. Alamat No. 9',
                 'city' => 'Bandung',
             ])
@@ -149,7 +164,7 @@ class CheckoutFlowTest extends TestCase
             ->assertCreated()
             ->assertJsonPath(
                 'data.order.shipping_address',
-                'Penerima Rumah - 08123456789 - Jl. Alamat No. 9, Bandung',
+                'Penerima Rumah - 081377889900 - Jl. Alamat No. 9, Bandung',
             )
             ->assertJsonPath('data.order.address_id', $addressId);
 
@@ -177,12 +192,81 @@ class CheckoutFlowTest extends TestCase
         $this->assertNull($item->fresh());
     }
 
+    public function test_checkout_only_orders_selected_cart_items(): void
+    {
+        $productA = $this->makeProduct(100_000, 5);
+        $productB = $this->makeProduct(200_000, 5);
+
+        $this->addToCart($this->customer, $this->customerToken, $productA);
+        $this->addToCart($this->customer, $this->customerToken, $productB);
+
+        $cart = Cart::where('user_id', (string) $this->customer->_id)->firstOrFail();
+        $itemA = CartItem::where('cart_id', (string) $cart->_id)
+            ->where('product_id', (string) $productA->_id)
+            ->firstOrFail();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/orders/checkout', [
+                'user_id' => (string) $this->customer->_id,
+                'shipping_address' => 'Jl. Pilih Item No. 1, Jakarta',
+                'shipping_method' => 'courier',
+                'payment_method' => 'bank_transfer',
+                'cart_item_ids' => [(string) $itemA->_id],
+            ])
+            ->assertCreated();
+
+        $orderId = (string) $response->json('data.order.id');
+        $this->orderIds[] = $orderId;
+
+        $this->assertSame(1, OrderItem::where('order_id', $orderId)->count());
+        $this->assertSame(100_000.0, (float) Order::find($orderId)->subtotal);
+        $this->assertSame(4, (int) $productA->fresh()->stock);
+        $this->assertSame(5, (int) $productB->fresh()->stock);
+
+        $remaining = CartItem::where('cart_id', (string) $cart->_id)->get();
+        $this->assertCount(1, $remaining);
+        $this->assertSame((string) $productB->_id, (string) $remaining->first()->product_id);
+        $this->assertSame(200_000.0, (float) $cart->fresh()->total_price);
+    }
+
+    public function test_checkout_rejects_selection_with_unknown_item_ids(): void
+    {
+        $product = $this->makeProduct(150_000, 5);
+        $this->addToCart($this->customer, $this->customerToken, $product);
+
+        $cart = Cart::where('user_id', (string) $this->customer->_id)->firstOrFail();
+        $before = Order::where('user_id', (string) $this->customer->_id)->count();
+
+        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/orders/checkout', [
+                'user_id' => (string) $this->customer->_id,
+                'shipping_address' => 'Jl. Pilih Item No. 2, Jakarta',
+                'cart_item_ids' => ['000000000000000000000000'],
+            ])
+            ->assertStatus(400)
+            ->assertJsonPath('message', 'Tidak ada item terpilih untuk di-checkout');
+
+        $this->assertSame($before, Order::where('user_id', (string) $this->customer->_id)->count());
+        $this->assertSame(1, CartItem::where('cart_id', (string) $cart->_id)->count());
+        $this->assertSame(5, (int) $product->fresh()->stock);
+    }
+
+    public function test_guest_checkout_is_rejected(): void
+    {
+        $this->postJson('/api/orders/checkout', [
+            'session_id' => 'guest-'.uniqid(),
+            'shipping_address' => 'Jl. Tamu No. 1, Jakarta',
+        ])
+            ->assertStatus(401)
+            ->assertJsonPath('message', 'Masuk atau daftar dulu untuk melakukan checkout');
+    }
+
     private function makeUser(string $name): User
     {
         $user = User::create([
             'name' => $name,
             'email' => strtolower(str_replace(' ', '-', $name)).'-'.uniqid().'@example.com',
-            'password' => Hash::make('secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => 'customer',
             'email_verified_at' => now(),
         ]);
@@ -196,7 +280,7 @@ class CheckoutFlowTest extends TestCase
     {
         return (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
     }
 

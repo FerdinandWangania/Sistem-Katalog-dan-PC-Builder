@@ -45,10 +45,11 @@ class MidtransPaymentTest extends TestCase
         parent::setUp();
 
         config([
-            'midtrans.server_key' => 'server-key',
-            'midtrans.client_key' => 'client-key',
+            'midtrans.server_key' => 'SB-Mid-server-test',
+            'midtrans.client_key' => 'SB-Mid-client-test',
             'midtrans.is_production' => false,
             'midtrans.snap_url' => 'https://midtrans.test/snap/v1/transactions',
+            'midtrans.core_url' => 'https://midtrans.test',
             'midtrans.finish_url' => 'https://frontend.test/orders/finish',
         ]);
 
@@ -93,7 +94,7 @@ class MidtransPaymentTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.snap_token', 'snap-token-123')
             ->assertJsonPath('data.snap_redirect_url', 'https://midtrans.test/pay/snap-token-123')
-            ->assertJsonPath('data.client_key', 'client-key');
+            ->assertJsonPath('data.client_key', 'SB-Mid-client-test');
 
         $payment->refresh();
         $this->assertSame('snap-token-123', $payment->snap_token);
@@ -102,7 +103,7 @@ class MidtransPaymentTest extends TestCase
             $payload = $request->data();
 
             return $request->url() === 'https://midtrans.test/snap/v1/transactions'
-                && $request->hasHeader('Authorization', 'Basic '.base64_encode('server-key:'))
+                && $request->hasHeader('Authorization', 'Basic '.base64_encode('SB-Mid-server-test:'))
                 && $payload['transaction_details']['order_id'] === $order->order_number
                 && $payload['transaction_details']['gross_amount'] === 1_025_000
                 && $payload['enabled_payments'] === ['bank_transfer']
@@ -281,18 +282,111 @@ class MidtransPaymentTest extends TestCase
     {
         [$order, $payment] = $this->makeOrder();
 
-        $payment->update(['va_number' => '8808123456789']);
+        $payment->update(['va_number' => '88081377889900']);
 
         $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
             ->getJson('/api/payments/'.$order->_id.'/instructions')
             ->assertOk()
-            ->assertJsonPath('data.va_number', '8808123456789')
+            ->assertJsonPath('data.va_number', '88081377889900')
             ->assertJsonPath('data.order_number', $order->order_number)
-            ->assertJsonPath('data.instruction', 'Transfer ke nomor Virtual Account 8808123456789 sesuai nominal.');
+            ->assertJsonPath('data.instruction', 'Transfer ke nomor Virtual Account 88081377889900 sesuai nominal.');
 
         $this->withHeader('Authorization', 'Bearer '.$this->otherToken)
             ->getJson('/api/payments/'.$order->_id.'/instructions')
             ->assertForbidden();
+    }
+
+    public function test_payments_config_reports_available_modes(): void
+    {
+        $this->getJson('/api/payments/config')
+            ->assertOk()
+            ->assertJsonPath('data.gateway.enabled', true)
+            ->assertJsonPath('data.gateway.client_key', 'SB-Mid-client-test')
+            ->assertJsonPath('data.gateway.snap_script_url', 'https://app.sandbox.midtrans.com/snap/snap.js');
+    }
+
+    public function test_gateway_disabled_when_keys_mismatch_environment(): void
+    {
+        config(['midtrans.server_key' => 'Mid-server-production']);
+
+        $this->getJson('/api/payments/config')
+            ->assertOk()
+            ->assertJsonPath('data.gateway.enabled', false)
+            ->assertJsonPath('data.gateway.message', 'Server key tidak cocok untuk sandbox (harus berawalan SB-Mid-).');
+    }
+
+    public function test_status_sync_updates_payment_without_webhook(): void
+    {
+        [$order, $payment] = $this->makeOrder();
+
+        Http::fake([
+            'https://midtrans.test/v2/'.$order->order_number.'/status' => Http::response([
+                'status_code' => '200',
+                'order_id' => $order->order_number,
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+                'gross_amount' => '1025000.00',
+                'transaction_id' => 'trx-sync-1',
+                'payment_type' => 'bank_transfer',
+                'va_numbers' => [['bank' => 'bca', 'va_number' => '9988776655']],
+            ], 200),
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/payments/'.$order->_id.'/sync')
+            ->assertOk()
+            ->assertJsonPath('data.payment.status', 'paid')
+            ->assertJsonPath('data.payment.va_number', '9988776655');
+
+        $this->assertSame('processing', $order->fresh()->status);
+        $this->assertNotNull($payment->fresh()->paid_at);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->otherToken)
+            ->postJson('/api/payments/'.$order->_id.'/sync')
+            ->assertForbidden();
+    }
+
+    public function test_status_sync_keeps_pending_without_writing_logs(): void
+    {
+        [$order] = $this->makeOrder();
+
+        Http::fake([
+            'https://midtrans.test/v2/'.$order->order_number.'/status' => Http::response([
+                'status_code' => '201',
+                'order_id' => $order->order_number,
+                'transaction_status' => 'pending',
+                'fraud_status' => 'accept',
+                'gross_amount' => '1025000.00',
+                'transaction_id' => 'trx-sync-pending',
+                'payment_type' => 'bank_transfer',
+            ], 200),
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/payments/'.$order->_id.'/sync')
+            ->assertOk()
+            ->assertJsonPath('data.payment.status', 'pending');
+
+        $this->assertSame(0, PaymentLog::where('order_id', $order->_id)->count());
+    }
+
+    public function test_snap_enabled_payments_follow_selected_channel(): void
+    {
+        [$order, $payment] = $this->makeOrder();
+        $payment->update(['gateway_provider' => 'bca_va']);
+
+        Http::fake([
+            'https://midtrans.test/snap/v1/transactions' => Http::response([
+                'token' => 'snap-token-bca',
+                'redirect_url' => 'https://midtrans.test/pay/snap-token-bca',
+            ], 201),
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
+            ->postJson('/api/payments/'.$order->_id.'/snap-token')
+            ->assertOk();
+
+        Http::assertSent(fn (Request $request): bool => $request->data()['enabled_payments'] === ['bca_va']);
     }
 
     /**
@@ -373,7 +467,7 @@ class MidtransPaymentTest extends TestCase
         $statusCode = '200';
         $signature = hash(
             'sha512',
-            $order->order_number.$statusCode.$grossAmount.'server-key',
+            $order->order_number.$statusCode.$grossAmount.'SB-Mid-server-test',
         );
 
         return [
@@ -392,7 +486,7 @@ class MidtransPaymentTest extends TestCase
         $user = User::create([
             'name' => $name,
             'email' => strtolower(str_replace(' ', '-', $name)).'-'.uniqid().'@example.com',
-            'password' => Hash::make('secret123'),
+            'password' => Hash::make('Secret123!'),
             'role' => $role,
             'email_verified_at' => now(),
         ]);
@@ -406,7 +500,7 @@ class MidtransPaymentTest extends TestCase
     {
         return (string) $this->postJson('/api/login', [
             'email' => $user->email,
-            'password' => 'secret123',
+            'password' => 'Secret123!',
         ])->json('data.token');
     }
 }

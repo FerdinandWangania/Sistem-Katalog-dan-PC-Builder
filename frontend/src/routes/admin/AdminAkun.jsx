@@ -23,6 +23,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { passwordError, phoneError } from '@/lib/validation.js';
 import {
   createUser,
   deleteUser,
@@ -33,6 +34,7 @@ import {
   logoutAdmin,
   updateUser,
 } from '@/lib/admin.js';
+import { suggestUsername } from '@/lib/auth.js';
 
 const ROLE_ITEMS = [
   { value: '', label: 'Semua role' },
@@ -152,7 +154,12 @@ export default function AdminAkun() {
     const errors = {};
     if (!String(form.values.name || '').trim()) errors.name = 'Nama wajib diisi.';
     if (!/^\S+@\S+\.\S+$/.test(String(form.values.email || ''))) errors.email = 'Email tidak valid.';
-    if (form.values.password && String(form.values.password).length < 8) errors.password = 'Password minimal 8 karakter.';
+    if (form.values.password) {
+      const weak = passwordError(form.values.password);
+      if (weak) errors.password = weak;
+    }
+    const phoneIssue = phoneError(form.values.phone);
+    if (phoneIssue) errors.phone = phoneIssue;
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -165,6 +172,7 @@ export default function AdminAkun() {
         phone: form.values.phone.trim() || null,
         role: form.values.role,
       };
+      if (form.mode === 'create') payload.username = suggestUsername(payload.email);
       if (form.values.password) payload.password = form.values.password;
 
       const res = form.mode === 'create'

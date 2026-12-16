@@ -134,84 +134,20 @@ export async function getOrder(id) {
 /**
  * POST /orders/checkout — buat pesanan (tanpa order ganda: backend
  * memvalidasi dulu; 422 per build_id ditampilkan tanpa navigasi).
- * Meneruskan kontrak backend: address_id ATAU shipping_address,
- * shipping_method (courier|pickup), payment_method, promo_code.
- * shipping_fee hanya dipakai mode mock.
+ *
+ * Penting: teruskan seluruh payload (address_id, shipping_method,
+ * payment_method, promo_code, gateway_provider) — jangan hanya sebagian,
+ * karena backend memilih ongkir/metode berdasarkan field tersebut.
  */
-export async function checkoutOrder(input = {}) {
-  const {
-    address_id,
-    shipping_address,
-    shipping_method,
-    shipping_fee,
-    payment_method,
-    promo_code,
-    gateway_provider,
-  } = input;
-  const body = {
-    ...checkoutIdentity(),
-    ...(address_id ? { address_id } : {}),
-    ...(shipping_address ? { shipping_address } : {}),
-    ...(shipping_method ? { shipping_method } : {}),
-    ...(payment_method ? { payment_method } : {}),
-    ...(promo_code ? { promo_code } : {}),
-    shipping_fee,
-    gateway_provider,
-  };
+export async function checkoutOrder(payload = {}) {
+  const body = { ...checkoutIdentity(), ...payload };
   try {
     const res = await api.post('/orders/checkout', { body });
     notifyCartChanged();
     return res;
   } catch (e) {
     if (!shouldMock(e)) throw e;
-    return mockCheckout({ shipping_address, shipping_fee, gateway_provider });
-  }
-}
-
-/**
- * POST /payments/{orderId}/snap-token — minta token Midtrans Snap.
- * Backend mengembalikan { snap_token, snap_redirect_url, client_key,
- * snap_script_url }. Di mode mock, Midtrans tidak tersedia.
- */
-export async function getSnapToken(orderId) {
-  try {
-    return await api.post(`/payments/${orderId}/snap-token`, { query: orderQuery() });
-  } catch (e) {
-    if (!shouldMock(e)) throw e;
-    throw Object.assign(new Error('Midtrans tidak tersedia dalam mode mock.'), { status: 503 });
-  }
-}
-
-let snapScriptState = null;
-
-/** Muat snap.js Midtrans sekali saja; resolve saat window.snap siap. */
-export function loadSnapScript(src, clientKey) {
-  if (typeof window !== 'undefined' && window.snap) return Promise.resolve();
-  if (snapScriptState) return snapScriptState;
-  snapScriptState = new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = src;
-    script.setAttribute('data-client-key', clientKey);
-    script.onload = () => (window.snap ? resolve() : reject(new Error('Snap Midtrans gagal dimuat.')));
-    script.onerror = () => reject(new Error('Snap Midtrans gagal dimuat. Periksa koneksi.'));
-    document.body.appendChild(script);
-  }).catch((err) => {
-    snapScriptState = null;
-    throw err;
-  });
-  return snapScriptState;
-}
-
-/**
- * GET /payments/{orderId}/status — tanya status asli ke Midtrans lalu
- * sinkronkan ke lokal (untuk localhost yang tak bisa menerima callback).
- */
-export async function checkPaymentStatus(orderId) {
-  try {
-    return await api.get(`/payments/${orderId}/status`, { query: orderQuery() });
-  } catch (e) {
-    if (!shouldMock(e)) throw e;
-    throw Object.assign(new Error('Cek status tidak tersedia dalam mode mock.'), { status: 503 });
+    return mockCheckout(payload);
   }
 }
 

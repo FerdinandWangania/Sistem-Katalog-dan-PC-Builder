@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Mail\ResetPasswordMail;
 use App\Mail\VerifyEmailMail;
 use App\Models\User;
+use App\Rules\IndonesianPhoneNumber;
+use App\Rules\StrongPassword;
+use App\Services\CartMergeService;
 use App\Services\JwtService;
 use Google\Client;
 use Illuminate\Http\JsonResponse;
@@ -27,7 +30,10 @@ class AuthController extends Controller
 
     private const OTP_RESEND_COOLDOWN_SECONDS = 60;
 
-    public function __construct(private readonly JwtService $jwtService) {}
+    public function __construct(
+        private readonly JwtService $jwtService,
+        private readonly CartMergeService $cartMerge,
+    ) {}
 
     /**
      * Daftar akun customer baru.
@@ -41,8 +47,9 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9._]+$/', 'unique:mongodb.users,username'],
-            'password' => 'required|string|min:8',
-            'phone' => 'nullable|string|max:30',
+            'password' => ['required', 'string', new StrongPassword],
+            'phone' => ['nullable', 'string', new IndonesianPhoneNumber],
+            'session_id' => 'nullable|string|max:100',
         ]);
 
         if (User::where('email', $validated['email'])->exists()) {
@@ -52,33 +59,40 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user = User::create([
+        $attributes = [
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'username' => $validated['username'] ?? null,
             'password' => Hash::make($validated['password']),
             'phone' => $validated['phone'] ?? null,
             'role' => 'customer',
             'password_set' => true,
             'must_change_password' => false,
-        ]);
-
-        $otp = $this->sendOtp($user);
-        $plainToken = $this->issueToken($user);
-
-        $data = [
-            'user' => $user->fresh(),
-            'token' => $plainToken,
         ];
 
-        if (config('app.debug')) {
-            $data['otp'] = $otp;
+        // Jangan tulis key username saat kosong: partial unique index hanya
+        // mengindeks nilai string, dan dokumen tanpa field tidak ikut diindeks.
+        if (filled($validated['username'] ?? null)) {
+            $attributes['username'] = $validated['username'];
         }
+
+        $user = User::create($attributes);
+
+        // Pindahkan keranjang guest agar item pilihan tidak hilang setelah daftar.
+        $this->cartMerge->merge((string) $user->_id, (string) ($validated['session_id'] ?? ''));
+
+        $emailSent = $this->sendOtp($user);
+        $plainToken = $this->issueToken($user);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Registrasi berhasil. Cek email untuk kode verifikasi.',
-            'data' => $data,
+            'message' => $emailSent
+                ? 'Registrasi berhasil. Cek email untuk kode verifikasi.'
+                : 'Registrasi berhasil, tetapi email verifikasi gagal dikirim. Gunakan kirim ulang kode di halaman verifikasi.',
+            'data' => [
+                'user' => $user->fresh(),
+                'token' => $plainToken,
+                'email_sent' => $emailSent,
+            ],
         ], 201);
     }
 
@@ -92,6 +106,7 @@ class AuthController extends Controller
             'identifier' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', 'required_without:identifier'],
             'password' => ['required', 'string'],
+            'session_id' => ['nullable', 'string', 'max:100'],
         ]);
 
         $identifier = trim((string) ($validated['identifier'] ?? $validated['email'] ?? ''));
@@ -106,6 +121,9 @@ class AuthController extends Controller
                 'message' => 'Email/username atau password salah',
             ], 401);
         }
+
+        // Keranjang guest ikut pindah ke akun saat login.
+        $this->cartMerge->merge((string) $user->_id, (string) ($validated['session_id'] ?? ''));
 
         return response()->json([
             'status' => 'success',
@@ -160,7 +178,10 @@ class AuthController extends Controller
      */
     public function loginWithGoogle(Request $request): JsonResponse
     {
-        $validated = $request->validate(['id_token' => 'required|string']);
+        $validated = $request->validate([
+            'id_token' => 'required|string',
+            'session_id' => 'nullable|string|max:100',
+        ]);
 
         $clientId = config('services.google.client_id');
         if (! $clientId) {
@@ -211,6 +232,8 @@ class AuthController extends Controller
             ]);
         }
 
+        $this->cartMerge->merge((string) $user->_id, (string) ($validated['session_id'] ?? ''));
+
         return response()->json([
             'status' => 'success',
             'message' => 'Login Google berhasil',
@@ -228,9 +251,9 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         $request->user()->update([
-            'api_token' => null,
             'token_expires_at' => null,
         ]);
+        $request->user()->unset('api_token');
 
         return response()->json([
             'status' => 'success',
@@ -258,7 +281,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'phone' => ['sometimes', 'nullable', 'string', new IndonesianPhoneNumber],
             'avatar' => ['sometimes', 'nullable', 'string', 'max:2048'],
         ]);
 
@@ -281,7 +304,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'old_password' => ['nullable', 'string'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', new StrongPassword],
         ]);
 
         $user = $request->user();
@@ -308,14 +331,18 @@ class AuthController extends Controller
     }
 
     /**
-     * Kirim email; gagal SMTP tidak menggagalkan request.
+     * Kirim email; gagal SMTP tidak menggagalkan request, tapi dilaporkan ke pemanggil.
      */
-    private function sendMail(string $to, Mailable $mail): void
+    private function sendMail(string $to, Mailable $mail): bool
     {
         try {
             Mail::to($to)->send($mail);
+
+            return true;
         } catch (\Exception $e) {
-            Log::warning('Kirim email gagal ke '.$to.': '.$e->getMessage());
+            Log::error('Kirim email gagal ke '.$to.': '.$e->getMessage());
+
+            return false;
         }
     }
 
@@ -343,7 +370,6 @@ class AuthController extends Controller
         $validated = $request->validate(['email' => 'required|email']);
 
         $user = User::where('email', $validated['email'])->first();
-        $plain = null;
 
         if ($user) {
             $plain = Str::random(40);
@@ -351,18 +377,12 @@ class AuthController extends Controller
                 'reset_token' => hash('sha256', $plain),
                 'reset_expires_at' => now()->addHour(),
             ]);
-            $this->sendMail($user->email, new ResetPasswordMail($plain, $user->name));
-        }
-
-        $data = [];
-        if (config('app.debug') && $plain !== null) {
-            $data['reset_token'] = $plain;
+            $this->sendMail($user->email, new ResetPasswordMail($plain, $user->name, $user->email));
         }
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Jika email terdaftar, token reset telah dikirim',
-            'data' => $data,
+            'message' => 'Jika email terdaftar, tautan reset telah dikirim',
         ]);
     }
 
@@ -375,7 +395,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'email' => 'required|email',
             'token' => 'required|string',
-            'password' => 'required|string|min:8',
+            'password' => ['required', 'string', new StrongPassword],
         ]);
 
         $user = User::where('email', $validated['email'])->first();
@@ -395,9 +415,11 @@ class AuthController extends Controller
             'must_change_password' => false,
             'reset_token' => null,
             'reset_expires_at' => null,
-            'api_token' => null,
             'token_expires_at' => null,
         ]);
+        // Jangan tulis api_token: null — sparse unique index tetap mengindeks
+        // null sehingga akun kedua yang logout/reset kena E11000.
+        $user->unset('api_token');
 
         return response()->json([
             'status' => 'success',
@@ -477,24 +499,24 @@ class AuthController extends Controller
             }
         }
 
-        $otp = $this->sendOtp($user);
-
-        $data = [];
-        if (config('app.debug')) {
-            $data['otp'] = $otp;
-        }
+        $emailSent = $this->sendOtp($user);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Kode verifikasi dikirim ulang',
-            'data' => $data,
+            'message' => $emailSent
+                ? 'Kode verifikasi dikirim ulang'
+                : 'Kode verifikasi baru dibuat, tetapi email gagal dikirim. Coba kirim ulang kode.',
+            'data' => [
+                'email_sent' => $emailSent,
+            ],
         ]);
     }
 
     /**
      * Buat OTP baru, simpan hash, lalu kirim email.
+     * Mengembalikan true bila email berhasil dikirim.
      */
-    private function sendOtp(User $user): string
+    private function sendOtp(User $user): bool
     {
         $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
@@ -506,9 +528,15 @@ class AuthController extends Controller
             'verify_token' => null,
         ]);
 
-        $this->sendMail($user->email, new VerifyEmailMail($otp, $user->name));
+        $sent = $this->sendMail($user->email, new VerifyEmailMail($otp, $user->name));
 
-        return $otp;
+        // Kirim gagal bukan alasan menahan user 60 detik: kosongkan cooldown
+        // supaya tombol kirim ulang langsung bisa dipakai.
+        if (! $sent) {
+            $user->update(['otp_last_sent_at' => null]);
+        }
+
+        return $sent;
     }
 
     private function verifyOtp(User $user, string $otp): JsonResponse

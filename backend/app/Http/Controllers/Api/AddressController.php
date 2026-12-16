@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Concerns\ResolvesIdentity;
 use App\Http\Controllers\Controller;
 use App\Models\Address;
 use App\Models\User;
+use App\Rules\IndonesianPhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -54,7 +55,7 @@ class AddressController extends Controller
         $validated = $request->validate([
             'label' => ['required', 'string', 'max:50'],
             'recipient' => ['required', 'string', 'max:100'],
-            'phone' => ['required', 'string', 'max:30'],
+            'phone' => ['required', 'string', new IndonesianPhoneNumber],
             'address' => ['required', 'string', 'max:500'],
             'city' => ['required', 'string', 'max:100'],
             'is_default' => ['sometimes', 'boolean'],
@@ -111,7 +112,7 @@ class AddressController extends Controller
         $validated = $request->validate([
             'label' => ['sometimes', 'string', 'max:50'],
             'recipient' => ['sometimes', 'string', 'max:100'],
-            'phone' => ['sometimes', 'string', 'max:30'],
+            'phone' => ['sometimes', 'string', new IndonesianPhoneNumber],
             'address' => ['sometimes', 'string', 'max:500'],
             'city' => ['sometimes', 'string', 'max:100'],
             'is_default' => ['sometimes', 'boolean'],
