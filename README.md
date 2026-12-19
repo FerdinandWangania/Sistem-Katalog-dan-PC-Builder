@@ -1,6 +1,6 @@
 # BuildWise — Sistem Katalog & PC Builder
 
-Aplikasi toko PC: katalog produk dan rakitan, keranjang, checkout, pembayaran (Midtrans atau simulasi), serta panel admin.
+Aplikasi toko PC: katalog produk dan rakitan, keranjang, checkout, pembayaran Midtrans, serta panel admin.
 
 Monorepo:
 
@@ -73,8 +73,7 @@ Buka `http://localhost:5173`. Vite mem-proxy `/api` ke `http://localhost:8000`.
 | `MONGODB_URI` / `MONGODB_DATABASE` | Koneksi dan nama database, default `pc_store`. |
 | `JWT_SECRET` | Opsional; fallback ke `APP_KEY`. Isi eksplisit untuk produksi. |
 | `MAIL_*` | Default `MAIL_MAILER=log` (email ditulis ke log). Bisa diganti Mailpit atau SMTP Gmail. |
-| `MIDTRANS_*` | Kosong = gateway nonaktif. Isi key sandbox untuk mengaktifkan Snap. |
-| `PAYMENT_SIMULATION_ENABLED` | `true` (default) mempertahankan tombol simulasi sebagai fallback. |
+| `MIDTRANS_*` | Kosong = gateway nonaktif (checkout tidak bisa dibayar sampai diisi). Isi key sandbox untuk mengaktifkan Snap. |
 | `PAYMENT_STATUS_SYNC_ENABLED` | `true` (default) menarik status langsung ke Core API Midtrans tanpa webhook. |
 | `ORDER_SHIPPING_FEE`, `ORDER_PAYMENT_TTL_HOURS`, `ORDER_QRIS_MAX_AMOUNT` | Aturan checkout. |
 
@@ -119,9 +118,9 @@ Pilihan termudah:
 
 ## Pembayaran
 
-### Tanpa Midtrans (default)
+### Tanpa Midtrans
 
-Biarkan `MIDTRANS_SERVER_KEY` dan `MIDTRANS_CLIENT_KEY` kosong. Gateway otomatis nonaktif dan checkout memakai tombol **Bayar Sekarang (Simulasi)** yang langsung melunasi pesanan. Cocok untuk demo tim tanpa akun Midtrans.
+Biarkan `MIDTRANS_SERVER_KEY` dan `MIDTRANS_CLIENT_KEY` kosong. Gateway otomatis nonaktif dan pesanan tidak bisa dibayar (tidak ada tombol simulasi) — isi key sandbox di bawah untuk mengaktifkan pembayaran.
 
 ### Midtrans Sandbox
 
@@ -133,7 +132,6 @@ Biarkan `MIDTRANS_SERVER_KEY` dan `MIDTRANS_CLIENT_KEY` kosong. Gateway otomatis
    MIDTRANS_SERVER_KEY=SB-Mid-server-...
    MIDTRANS_CLIENT_KEY=...
    MIDTRANS_IS_PRODUCTION=false
-   PAYMENT_SIMULATION_ENABLED=true
    PAYMENT_STATUS_SYNC_ENABLED=true
    ```
 
@@ -141,7 +139,7 @@ Biarkan `MIDTRANS_SERVER_KEY` dan `MIDTRANS_CLIENT_KEY` kosong. Gateway otomatis
 
 Alur uji:
 
-1. Checkout, pilih metode (VA BCA / VA Mandiri / QRIS / Kartu Kredit), tekan **Bayar Sekarang**.
+1. Checkout, pilih metode (VA BCA / VA Mandiri / QRIS / Kartu Kredit), tekan **Bayar dengan Midtrans**.
 2. Popup Snap sandbox terbuka dan hanya menampilkan channel yang dipilih.
 3. Untuk VA: salin nomor VA dan nominal, buka `https://simulator.sandbox.midtrans.com`, pilih channel yang sama, isi nomor dan nominal, klik **Pay**.
 4. Kartu kredit sandbox: `4811 1111 1111 1114`, masa berlaku bebas yang belum lewat, CVV `123`, OTP 3DS `112233`.
@@ -153,7 +151,7 @@ Alur uji:
 - Set **Notification URL** Midtrans ke `https://<alamat>/api/payments/callback`.
 - Callback sudah memverifikasi signature SHA512, mencocokkan nominal, idempotent, dan mengembalikan stok saat expire.
 - Setelah webhook stabil, set `PAYMENT_STATUS_SYNC_ENABLED=false` untuk mematikan sinkronisasi manual.
-- Untuk produksi: `MIDTRANS_IS_PRODUCTION=true`, gunakan key production, dan matikan simulasi dengan `PAYMENT_SIMULATION_ENABLED=false`.
+- Untuk produksi: `MIDTRANS_IS_PRODUCTION=true` dan gunakan key production.
 
 ## Pengujian dan build
 
@@ -189,5 +187,4 @@ Catatan:
 
 - Jangan commit `.env` atau key apa pun. Server Key Midtrans hanya untuk backend; Client Key memang publik.
 - Set `APP_DEBUG=false` di luar pengembangan. Debug menampilkan stack trace dan detail environment.
-- Matikan simulasi (`PAYMENT_SIMULATION_ENABLED=false`) saat memakai gateway nyata.
 - Simpan Server Key sandbox di password manager; nilainya tidak bisa dibaca lagi dari dashboard tanpa membuka Access Keys.

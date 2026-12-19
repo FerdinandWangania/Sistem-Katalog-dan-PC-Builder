@@ -19,16 +19,16 @@ class PromoCodeSeeder extends Seeder
                 'min_subtotal' => 0,
                 'start_date' => now()->subDays(2),
                 'end_date' => now()->addDays(30),
-                'is_active' => false,
+                'is_active' => true,
             ],
             [
                 'code' => 'GAMING15',
                 'discount_percentage' => 15.0,
-                'brands' => ['NVIDIA', 'AMD', 'Intel'],
+                'brands' => ['ASUS', 'AMD', 'Intel'],
                 'min_subtotal' => 5_000_000,
                 'start_date' => now()->subDay(),
                 'end_date' => now()->addDays(14),
-                'is_active' => false,
+                'is_active' => true,
             ],
         ];
 

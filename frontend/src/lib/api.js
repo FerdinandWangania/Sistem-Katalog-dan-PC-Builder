@@ -3,7 +3,7 @@
 
 import { getAuth, getSessionId } from './session.js';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '/api';
 
 export class ApiError extends Error {
   constructor(status, payload) {

@@ -300,7 +300,6 @@ class MidtransPaymentTest extends TestCase
     {
         $this->getJson('/api/payments/config')
             ->assertOk()
-            ->assertJsonPath('data.simulation_enabled', true)
             ->assertJsonPath('data.gateway.enabled', true)
             ->assertJsonPath('data.gateway.client_key', 'SB-Mid-client-test')
             ->assertJsonPath('data.gateway.snap_script_url', 'https://app.sandbox.midtrans.com/snap/snap.js');
@@ -314,34 +313,6 @@ class MidtransPaymentTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.gateway.enabled', false)
             ->assertJsonPath('data.gateway.message', 'Server key tidak cocok untuk sandbox (harus berawalan SB-Mid-).');
-    }
-
-    public function test_simulation_payment_still_works_by_default(): void
-    {
-        [$order, $payment] = $this->makeOrder();
-
-        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
-            ->postJson('/api/payments/'.$order->_id.'/pay')
-            ->assertOk()
-            ->assertJsonPath('data.payment.status', 'paid');
-
-        $this->assertSame('processing', $order->fresh()->status);
-        $this->assertNotNull($payment->fresh()->paid_at);
-    }
-
-    public function test_simulation_payment_can_be_disabled(): void
-    {
-        config(['payments.simulation_enabled' => false]);
-
-        [$order, $payment] = $this->makeOrder();
-
-        $this->withHeader('Authorization', 'Bearer '.$this->customerToken)
-            ->postJson('/api/payments/'.$order->_id.'/pay')
-            ->assertForbidden()
-            ->assertJsonPath('status', 'error');
-
-        $this->assertSame('pending', $payment->fresh()->status);
-        $this->assertSame('pending', $order->fresh()->status);
     }
 
     public function test_status_sync_updates_payment_without_webhook(): void

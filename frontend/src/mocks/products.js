@@ -11,7 +11,7 @@ export const mockProducts = [
     price: 10500000,
     discount_price: 8235000,
     stock: 8,
-    image: '',
+    image: '/products/cpu.svg',
     specs: { socket: 'AM5', cores: '16C / 32T', base_clock: '4.5 GHz', tdp: 170 },
   },
   {
@@ -22,7 +22,7 @@ export const mockProducts = [
     price: 5200000,
     discount_price: 4485000,
     stock: 15,
-    image: '',
+    image: '/products/cpu.svg',
     specs: { socket: 'AM5', cores: '8C / 16T', base_clock: '4.5 GHz', tdp: 105 },
   },
   {
@@ -33,7 +33,7 @@ export const mockProducts = [
     price: 9800000,
     discount_price: 8835000,
     stock: 6,
-    image: '',
+    image: '/products/cpu.svg',
     specs: { socket: 'LGA1700', cores: '24C / 32T', base_clock: '3.2 GHz', tdp: 125 },
   },
   {
@@ -44,7 +44,7 @@ export const mockProducts = [
     price: 6850000,
     discount_price: 5985000,
     stock: 10,
-    image: '',
+    image: '/products/cpu.svg',
     specs: { socket: 'LGA1700', cores: '20C / 28T', base_clock: '3.4 GHz', tdp: 125 },
   },
   {
@@ -55,7 +55,7 @@ export const mockProducts = [
     price: 5200000,
     discount_price: 4785000,
     stock: 4,
-    image: '',
+    image: '/products/cpu.svg',
     specs: { socket: 'LGA1700', cores: '14C / 20T', base_clock: '3.5 GHz', tdp: 125 },
   },
   {
@@ -66,7 +66,7 @@ export const mockProducts = [
     price: 11500000,
     discount_price: 10485000,
     stock: 5,
-    image: '',
+    image: '/products/motherboard.svg',
     specs: { socket: 'AM5', form_factor: 'ATX', chipset: 'X670E', memory_type: 'DDR5' },
   },
   {
@@ -77,7 +77,7 @@ export const mockProducts = [
     price: 3900000,
     discount_price: 3585000,
     stock: 9,
-    image: '',
+    image: '/products/motherboard.svg',
     specs: { socket: 'AM5', form_factor: 'ATX', chipset: 'B650', memory_type: 'DDR5' },
   },
   {
@@ -88,7 +88,7 @@ export const mockProducts = [
     price: 10200000,
     discount_price: 9435000,
     stock: 3,
-    image: '',
+    image: '/products/motherboard.svg',
     specs: { socket: 'LGA1700', form_factor: 'ATX', chipset: 'Z790', memory_type: 'DDR5' },
   },
   {
@@ -99,7 +99,7 @@ export const mockProducts = [
     price: 2100000,
     discount_price: 1895000,
     stock: 20,
-    image: '',
+    image: '/products/ram.svg',
     specs: { type: 'DDR5', capacity: '32GB', speed: '6400 MT/s' },
   },
   {
@@ -110,7 +110,7 @@ export const mockProducts = [
     price: 32000000,
     discount_price: 0,
     stock: 2,
-    image: '',
+    image: '/products/gpu.svg',
     specs: { length: 336, tdp: 450 },
   },
   {
@@ -121,7 +121,7 @@ export const mockProducts = [
     price: 11500000,
     discount_price: 10485000,
     stock: 5,
-    image: '',
+    image: '/products/gpu.svg',
     specs: { length: 267, tdp: 220 },
   },
   {
@@ -132,7 +132,7 @@ export const mockProducts = [
     price: 8900000,
     discount_price: 8200000,
     stock: 7,
-    image: '',
+    image: '/products/gpu.svg',
     specs: { length: 287, tdp: 263 },
   },
   {
@@ -143,7 +143,7 @@ export const mockProducts = [
     price: 5200000,
     discount_price: 4785000,
     stock: 11,
-    image: '',
+    image: '/products/gpu.svg',
     specs: { length: 240, tdp: 115 },
   },
   {
@@ -154,7 +154,7 @@ export const mockProducts = [
     price: 950000,
     discount_price: 850000,
     stock: 25,
-    image: '',
+    image: '/products/ram.svg',
     specs: { type: 'DDR5', capacity: '16GB', speed: '5600 MT/s' },
   },
   {
@@ -165,7 +165,7 @@ export const mockProducts = [
     price: 750000,
     discount_price: 0,
     stock: 18,
-    image: '',
+    image: '/products/ram.svg',
     specs: { type: 'DDR4', capacity: '16GB', speed: '3200 MT/s' },
   },
   {
@@ -176,7 +176,7 @@ export const mockProducts = [
     price: 2400000,
     discount_price: 2150000,
     stock: 12,
-    image: '',
+    image: '/products/ram.svg',
     specs: { type: 'DDR5', capacity: '32GB', speed: '6400 MT/s' },
   },
   {
@@ -187,7 +187,7 @@ export const mockProducts = [
     price: 1400000,
     discount_price: 1260000,
     stock: 20,
-    image: '',
+    image: '/products/ssd.svg',
     specs: { capacity: '1TB', interface: 'NVMe PCIe 4.0', read_speed: '7000 MB/s' },
   },
   {
@@ -198,7 +198,7 @@ export const mockProducts = [
     price: 1100000,
     discount_price: 990000,
     stock: 22,
-    image: '',
+    image: '/products/ssd.svg',
     specs: { capacity: '1TB', interface: 'NVMe PCIe 4.0', read_speed: '4150 MB/s' },
   },
   {
@@ -209,7 +209,7 @@ export const mockProducts = [
     price: 850000,
     discount_price: 0,
     stock: 15,
-    image: '',
+    image: '/products/ssd.svg',
     specs: { capacity: '500GB', interface: 'SATA III', read_speed: '560 MB/s' },
   },
   {
@@ -220,7 +220,7 @@ export const mockProducts = [
     price: 1900000,
     discount_price: 1750000,
     stock: 9,
-    image: '',
+    image: '/products/ssd.svg',
     specs: { capacity: '2TB', interface: 'NVMe PCIe 4.0', read_speed: '3500 MB/s' },
   },
   {
@@ -231,7 +231,7 @@ export const mockProducts = [
     price: 1450000,
     discount_price: 1320000,
     stock: 10,
-    image: '',
+    image: '/products/case.svg',
     specs: { form_factor: 'ATX', max_gpu_length: 410 },
   },
   {
@@ -242,7 +242,7 @@ export const mockProducts = [
     price: 1350000,
     discount_price: 1240000,
     stock: 8,
-    image: '',
+    image: '/products/case.svg',
     specs: { form_factor: 'ATX', max_gpu_length: 360 },
   },
   {
@@ -253,7 +253,7 @@ export const mockProducts = [
     price: 750000,
     discount_price: 690000,
     stock: 14,
-    image: '',
+    image: '/products/case.svg',
     specs: { form_factor: 'M-ATX', max_gpu_length: 330 },
   },
   {
@@ -264,7 +264,7 @@ export const mockProducts = [
     price: 1250000,
     discount_price: 1150000,
     stock: 6,
-    image: '',
+    image: '/products/case.svg',
     specs: { form_factor: 'ITX', max_gpu_length: 280 },
   },
   {
@@ -275,7 +275,7 @@ export const mockProducts = [
     price: 1750000,
     discount_price: 1590000,
     stock: 12,
-    image: '',
+    image: '/products/psu.svg',
     specs: { wattage_w: 750, efficiency: '80+ Gold', modular: 'Full Modular' },
   },
   {
@@ -286,7 +286,7 @@ export const mockProducts = [
     price: 2200000,
     discount_price: 1995000,
     stock: 7,
-    image: '',
+    image: '/products/psu.svg',
     specs: { wattage_w: 850, efficiency: '80+ Gold', modular: 'Full Modular' },
   },
   {
@@ -297,7 +297,7 @@ export const mockProducts = [
     price: 850000,
     discount_price: 780000,
     stock: 16,
-    image: '',
+    image: '/products/psu.svg',
     specs: { wattage_w: 550, efficiency: '80+ Bronze', modular: 'Non-Modular' },
   },
   {
@@ -308,7 +308,7 @@ export const mockProducts = [
     price: 2900000,
     discount_price: 2650000,
     stock: 5,
-    image: '',
+    image: '/products/psu.svg',
     specs: { wattage_w: 1000, efficiency: '80+ Gold', modular: 'Full Modular' },
   },
   {
@@ -319,7 +319,7 @@ export const mockProducts = [
     price: 950000,
     discount_price: 880000,
     stock: 18,
-    image: '',
+    image: '/products/harddisk.svg',
     specs: { capacity: '2TB', rpm: '7200', interface: 'SATA III' },
   },
   {
@@ -330,7 +330,7 @@ export const mockProducts = [
     price: 650000,
     discount_price: 0,
     stock: 20,
-    image: '',
+    image: '/products/harddisk.svg',
     specs: { capacity: '1TB', rpm: '7200', interface: 'SATA III' },
   },
   {
@@ -341,7 +341,7 @@ export const mockProducts = [
     price: 1800000,
     discount_price: 1650000,
     stock: 8,
-    image: '',
+    image: '/products/harddisk.svg',
     specs: { capacity: '4TB', rpm: '5400', interface: 'SATA III' },
   },
   {
@@ -352,7 +352,7 @@ export const mockProducts = [
     price: 120000,
     discount_price: 99000,
     stock: 40,
-    image: '',
+    image: '/products/case_fan.svg',
     specs: { size: '120mm', rpm: '1800', airflow: '56.3 CFM' },
   },
   {
@@ -363,7 +363,7 @@ export const mockProducts = [
     price: 450000,
     discount_price: 0,
     stock: 15,
-    image: '',
+    image: '/products/case_fan.svg',
     specs: { size: '120mm', rpm: '2000', airflow: '60.1 CFM' },
   },
   {
@@ -374,7 +374,7 @@ export const mockProducts = [
     price: 350000,
     discount_price: 315000,
     stock: 25,
-    image: '',
+    image: '/products/case_fan.svg',
     specs: { size: '120mm', rpm: '1500', airflow: '43.3 CFM' },
   },
   {
@@ -385,7 +385,7 @@ export const mockProducts = [
     price: 120000,
     discount_price: 99000,
     stock: 30,
-    image: '',
+    image: '/products/thermal_paste.svg',
     specs: { weight: '4g', conductivity: '8.5 W/mK' },
   },
   {
@@ -396,7 +396,7 @@ export const mockProducts = [
     price: 150000,
     discount_price: 0,
     stock: 22,
-    image: '',
+    image: '/products/thermal_paste.svg',
     specs: { weight: '3.5g', conductivity: '8.9 W/mK' },
   },
   {
@@ -407,7 +407,7 @@ export const mockProducts = [
     price: 180000,
     discount_price: 165000,
     stock: 18,
-    image: '',
+    image: '/products/thermal_paste.svg',
     specs: { weight: '1g', conductivity: '12.5 W/mK' },
   },
   {
@@ -418,7 +418,7 @@ export const mockProducts = [
     price: 1800000,
     discount_price: 1650000,
     stock: 50,
-    image: '',
+    image: '/products/operating_system.svg',
     specs: { version: 'Windows 11 Home', license: 'OEM' },
   },
   {
@@ -429,7 +429,7 @@ export const mockProducts = [
     price: 2600000,
     discount_price: 0,
     stock: 40,
-    image: '',
+    image: '/products/operating_system.svg',
     specs: { version: 'Windows 11 Pro', license: 'OEM' },
   },
   {
@@ -440,7 +440,7 @@ export const mockProducts = [
     price: 3200000,
     discount_price: 2950000,
     stock: 25,
-    image: '',
+    image: '/products/operating_system.svg',
     specs: { version: 'Windows 11 Pro', license: 'Retail' },
   },
   {
@@ -451,7 +451,7 @@ export const mockProducts = [
     price: 550000,
     discount_price: 495000,
     stock: 12,
-    image: '',
+    image: '/products/sound_card.svg',
     specs: { channels: '5.1', interface: 'PCIe x1' },
   },
   {
@@ -462,7 +462,7 @@ export const mockProducts = [
     price: 650000,
     discount_price: 0,
     stock: 9,
-    image: '',
+    image: '/products/sound_card.svg',
     specs: { channels: '5.1', interface: 'PCIe x1' },
   },
   {
@@ -473,7 +473,7 @@ export const mockProducts = [
     price: 1400000,
     discount_price: 1260000,
     stock: 6,
-    image: '',
+    image: '/products/sound_card.svg',
     specs: { channels: '5.1', interface: 'PCIe x1' },
   },
   {
@@ -484,7 +484,7 @@ export const mockProducts = [
     price: 180000,
     discount_price: 150000,
     stock: 30,
-    image: '',
+    image: '/products/network_card.svg',
     specs: { speed: '1 Gbps', interface: 'PCIe x1' },
   },
   {
@@ -495,7 +495,7 @@ export const mockProducts = [
     price: 650000,
     discount_price: 590000,
     stock: 14,
-    image: '',
+    image: '/products/network_card.svg',
     specs: { speed: 'WiFi 6 3000 Mbps', interface: 'PCIe x1' },
   },
   {
@@ -506,7 +506,7 @@ export const mockProducts = [
     price: 550000,
     discount_price: 0,
     stock: 16,
-    image: '',
+    image: '/products/network_card.svg',
     specs: { speed: 'WiFi 6 2402 Mbps', interface: 'PCIe x1' },
   },
   {
@@ -517,7 +517,7 @@ export const mockProducts = [
     price: 3200000,
     discount_price: 2950000,
     stock: 7,
-    image: '',
+    image: '/products/capture_card.svg',
     specs: { resolution: '1080p240 / 4K30', interface: 'USB 3.0' },
   },
   {
@@ -528,7 +528,7 @@ export const mockProducts = [
     price: 1800000,
     discount_price: 1650000,
     stock: 10,
-    image: '',
+    image: '/products/capture_card.svg',
     specs: { resolution: '1080p60', interface: 'USB 2.0' },
   },
   {
@@ -539,7 +539,7 @@ export const mockProducts = [
     price: 4200000,
     discount_price: 0,
     stock: 4,
-    image: '',
+    image: '/products/capture_card.svg',
     specs: { resolution: '4K60', interface: 'PCIe x4' },
   },
   {
@@ -550,7 +550,7 @@ export const mockProducts = [
     price: 250000,
     discount_price: 220000,
     stock: 35,
-    image: '',
+    image: '/products/mouse.svg',
     specs: { dpi: '8000', sensor: 'Optical', connection: 'Wired' },
   },
   {
@@ -561,7 +561,7 @@ export const mockProducts = [
     price: 350000,
     discount_price: 315000,
     stock: 28,
-    image: '',
+    image: '/products/mouse.svg',
     specs: { dpi: '6400', sensor: 'Optical', connection: 'Wired' },
   },
   {
@@ -572,7 +572,7 @@ export const mockProducts = [
     price: 1900000,
     discount_price: 1750000,
     stock: 9,
-    image: '',
+    image: '/products/mouse.svg',
     specs: { dpi: '25600', sensor: 'HERO', connection: 'Wireless' },
   },
   {
@@ -583,7 +583,7 @@ export const mockProducts = [
     price: 450000,
     discount_price: 0,
     stock: 20,
-    image: '',
+    image: '/products/mouse.svg',
     specs: { dpi: '8500', sensor: 'Optical', connection: 'Wired' },
   },
   {
@@ -594,7 +594,7 @@ export const mockProducts = [
     price: 200000,
     discount_price: 175000,
     stock: 30,
-    image: '',
+    image: '/products/mousepad.svg',
     specs: { size: 'L 450x400mm', thickness: '2mm' },
   },
   {
@@ -605,7 +605,7 @@ export const mockProducts = [
     price: 250000,
     discount_price: 0,
     stock: 24,
-    image: '',
+    image: '/products/mousepad.svg',
     specs: { size: 'L 450x400mm', thickness: '3mm' },
   },
   {
@@ -616,7 +616,7 @@ export const mockProducts = [
     price: 450000,
     discount_price: 410000,
     stock: 12,
-    image: '',
+    image: '/products/mousepad.svg',
     specs: { size: 'L 460x400mm', thickness: '3mm' },
   },
   {
@@ -627,7 +627,7 @@ export const mockProducts = [
     price: 650000,
     discount_price: 590000,
     stock: 22,
-    image: '',
+    image: '/products/keyboard.svg',
     specs: { switch: 'Mech-Dome', layout: 'Full-size', backlight: 'RGB' },
   },
   {
@@ -638,7 +638,7 @@ export const mockProducts = [
     price: 1200000,
     discount_price: 1050000,
     stock: 15,
-    image: '',
+    image: '/products/keyboard.svg',
     specs: { switch: 'Hot-swap', layout: '75%', backlight: 'RGB' },
   },
   {
@@ -649,7 +649,7 @@ export const mockProducts = [
     price: 1500000,
     discount_price: 0,
     stock: 11,
-    image: '',
+    image: '/products/keyboard.svg',
     specs: { switch: 'Gateron', layout: 'TKL', backlight: 'RGB' },
   },
   {
@@ -660,7 +660,7 @@ export const mockProducts = [
     price: 850000,
     discount_price: 780000,
     stock: 17,
-    image: '',
+    image: '/products/keyboard.svg',
     specs: { switch: 'Whisper Quiet', layout: 'TKL', backlight: 'RGB' },
   },
   {
@@ -671,7 +671,7 @@ export const mockProducts = [
     price: 2200000,
     discount_price: 1995000,
     stock: 13,
-    image: '',
+    image: '/products/monitor.svg',
     specs: { size: '24"', resolution: '1920x1080', refresh_rate: '144Hz' },
   },
   {
@@ -682,7 +682,7 @@ export const mockProducts = [
     price: 3800000,
     discount_price: 3495000,
     stock: 8,
-    image: '',
+    image: '/products/monitor.svg',
     specs: { size: '27"', resolution: '2560x1440', refresh_rate: '165Hz' },
   },
   {
@@ -693,7 +693,7 @@ export const mockProducts = [
     price: 3200000,
     discount_price: 0,
     stock: 10,
-    image: '',
+    image: '/products/monitor.svg',
     specs: { size: '27"', resolution: '1920x1080', refresh_rate: '180Hz' },
   },
   {
@@ -704,7 +704,7 @@ export const mockProducts = [
     price: 7500000,
     discount_price: 6950000,
     stock: 0,
-    image: '',
+    image: '/products/monitor.svg',
     specs: { size: '28"', resolution: '3840x2160', refresh_rate: '144Hz' },
   },
   {
@@ -715,7 +715,7 @@ export const mockProducts = [
     price: 2100000,
     discount_price: 1895000,
     stock: 20,
-    image: '',
+    image: '/products/cpu.svg',
     specs: { socket: 'AM4', cores: '6C / 12T', base_clock: '3.5 GHz', tdp: 65 },
   },
   {
@@ -726,7 +726,7 @@ export const mockProducts = [
     price: 3200000,
     discount_price: 2895000,
     stock: 14,
-    image: '',
+    image: '/products/cpu.svg',
     specs: { socket: 'AM4', cores: '8C / 16T', base_clock: '3.4 GHz', tdp: 65 },
   },
   {
@@ -737,7 +737,7 @@ export const mockProducts = [
     price: 2300000,
     discount_price: 0,
     stock: 12,
-    image: '',
+    image: '/products/cpu.svg',
     specs: { socket: 'LGA1200', cores: '6C / 12T', base_clock: '2.6 GHz', tdp: 65 },
   },
   {
@@ -748,7 +748,7 @@ export const mockProducts = [
     price: 4500000,
     discount_price: 4150000,
     stock: 6,
-    image: '',
+    image: '/products/cpu.svg',
     specs: { socket: 'LGA1200', cores: '8C / 16T', base_clock: '3.6 GHz', tdp: 125 },
   },
   {
@@ -759,7 +759,7 @@ export const mockProducts = [
     price: 2500000,
     discount_price: 2295000,
     stock: 10,
-    image: '',
+    image: '/products/motherboard.svg',
     specs: { socket: 'AM4', form_factor: 'ATX', chipset: 'B550', memory_type: 'DDR4' },
   },
   {
@@ -770,7 +770,7 @@ export const mockProducts = [
     price: 3200000,
     discount_price: 0,
     stock: 7,
-    image: '',
+    image: '/products/motherboard.svg',
     specs: { socket: 'AM4', form_factor: 'ATX', chipset: 'B550', memory_type: 'DDR4' },
   },
   {
@@ -781,7 +781,7 @@ export const mockProducts = [
     price: 1800000,
     discount_price: 1650000,
     stock: 11,
-    image: '',
+    image: '/products/motherboard.svg',
     specs: { socket: 'LGA1200', form_factor: 'M-ATX', chipset: 'B560', memory_type: 'DDR4' },
   },
   {
@@ -792,7 +792,7 @@ export const mockProducts = [
     price: 2800000,
     discount_price: 2550000,
     stock: 8,
-    image: '',
+    image: '/products/motherboard.svg',
     specs: { socket: 'LGA1200', form_factor: 'ATX', chipset: 'Z590', memory_type: 'DDR4' },
   },
 ];

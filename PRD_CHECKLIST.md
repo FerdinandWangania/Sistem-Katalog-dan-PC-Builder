@@ -103,7 +103,9 @@ Target: tiga laporan keuangan + export CSV sesuai FR-023.
 - [x] Spesifikasi dasar diekstrak dari nama/subkategori: socket, chipset, tipe RAM, kapasitas, wattage PSU, form factor, VRAM, ukuran/refresh monitor.
 - [x] Dataset real disimpan di `backend/database/blessing_products.json` dan dimuat oleh `ProductSeeder`; `db:setup-mongo --fresh` memakai dataset ini.
 - [x] Katalog dummy 40 produk dan 2 paket prebuilt diganti; `PrebuiltPackageSeeder` tidak lagi dipanggil karena bergantung pada produk dummy.
-- [x] Promo demo P2 (`Promo Harbolnas NVIDIA`, `Diskon Akhir Tahun Intel & Corsair`, `Flash Sale Samsung SSD`) dinonaktifkan (`is_active=false`).
+- [x] Promo demo P2 (`Promo Harbolnas ASUS`, `Diskon Akhir Tahun Intel & Corsair`) aktif (`is_active=true`, brand disesuaikan ke dataset real); `Flash Sale Samsung SSD` nonaktif sebagai contoh terjadwal.
+- [x] Foto katalog: placeholder per kategori `frontend/public/products/*.svg` (+ kopi di `backend/public/`), ditempel otomatis oleh `ProductSeeder`; banner lokal `frontend/public/banners/*.svg`.
+- [x] `PrebuiltPackageSeeder` dibangun ulang dinamis dari katalog real dan didaftarkan di `DatabaseSeeder`; `PromoCodeSeeder` aktif (`HARBOLNAS10`, `GAMING15`).
 
 ## P3 - Auth Lanjutan & Kebersihan (issue BE-46 s.d. BE-55)
 

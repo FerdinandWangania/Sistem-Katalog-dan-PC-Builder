@@ -731,22 +731,40 @@
             ]
         },
         {
-            "name": "7. Payments",
+            "name": "7. Payments (Midtrans)",
             "item": [
                 {
-                    "name": "Simulate Payment Callback (Owner/Admin)",
+                    "name": "Snap Token (Owner)",
                     "request": {
                         "method": "POST",
                         "header": [],
                         "url": {
-                            "raw": "{{base_url}}/payments/{{order_id}}/pay",
+                            "raw": "{{base_url}}/payments/{{order_id}}/snap-token",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "payments",
                                 "{{order_id}}",
-                                "pay"
+                                "snap-token"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Check Status (Owner)",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/payments/{{order_id}}/status",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "payments",
+                                "{{order_id}}",
+                                "status"
                             ]
                         }
                     }

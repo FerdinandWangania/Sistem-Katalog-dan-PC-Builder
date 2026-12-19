@@ -14,7 +14,7 @@ import {
   RotateCcw,
   Wallet,
 } from 'lucide-react';
-import { cancelOrder, getOrder, payOrder } from '../lib/orders.js';
+import { cancelOrder, getOrder } from '../lib/orders.js';
 import { getPaymentConfig, loadSnap, requestSnapToken, syncPayment } from '../lib/payments.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
 import { Shell } from '../components/Layout.jsx';
@@ -28,7 +28,7 @@ const EXPIRY_HOURS = 24;
 // Model Mongo diserialisasi dengan `id`; `_id` hanya ada pada fallback mock.
 const idOf = (entity) => entity?.id || entity?._id;
 // Backend tak menyimpan expired_at (job kedaluwarsa P2 belum ada):
-// timer simulasi = created_at + 24 jam.
+// Timer batas pembayaran: pakai expired_at backend, fallback created_at + 24 jam.
 const PROVIDERS = {
   midtrans: { label: 'QRIS', Icon: QrCode },
   xendit: { label: 'Kartu Kredit', Icon: CreditCard },
@@ -56,7 +56,7 @@ function guideSteps(provider, identifier, total) {
   if (provider === 'xendit') {
     return [
       { title: 'Siapkan Kartu Kredit', desc: 'Pastikan limit mencukupi nominal tagihan.' },
-      { title: 'Otorisasi Otomatis (Simulasi)', desc: `Klik Bayar Sekarang — tagihan ${formatIDR(total)} termasuk biaya layanan diproses instan.` },
+      { title: 'Bayar di Popup Midtrans', desc: `Klik Bayar dengan Midtrans — isi kartu di jendela Midtrans sebesar ${formatIDR(total)} termasuk biaya layanan, lalu masukkan OTP.` },
       { title: 'Simpan Bukti', desc: 'Simpan bukti hingga status pesanan terverifikasi sistem.' },
     ];
   }
@@ -158,7 +158,7 @@ function PesananDetailInner() {
     let active = true;
     getPaymentConfig()
       .then((config) => { if (active) setPayConfig(config); })
-      .catch(() => { if (active) setPayConfig({ simulation_enabled: true, gateway: { enabled: false } }); });
+      .catch(() => { if (active) setPayConfig({ gateway: { enabled: false } }); });
     return () => { active = false; };
   }, []);
 
@@ -182,25 +182,7 @@ function PesananDetailInner() {
   const expired = order?.status === 'pending' && cd.expired;
   const items = order?.items || [];
   const gatewayEnabled = payConfig?.gateway?.enabled === true;
-  const simulationEnabled = payConfig?.simulation_enabled !== false;
   const gatewayPending = gatewayEnabled && payment?.status === 'pending' && !payment?.va_number && !payment?.qr_string;
-
-  const pay = async () => {
-    if (busy) return; // kunci anti double-bayar
-    setBusy(true);
-    setPayFailed(false);
-    try {
-      await payOrder(idOf(order));
-      toast.success('Pembayaran berhasil dikonfirmasi!');
-      await refresh();
-    } catch (e) {
-      setPayFailed(true);
-      await refresh(); // mis. order ternyata sudah kedaluwarsa -> tampil state Kedaluwarsa
-      toast.error(e.payload?.message || e.message || 'Pembayaran gagal. Coba Bayar Ulang.');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   // Callback Midtrans asinkron; cek status beberapa kali setelah popup selesai.
   const pollPaid = async (attempts = 10) => {
@@ -396,7 +378,7 @@ function PesananDetailInner() {
           <Clock className="w-10 h-10 text-danger mx-auto" />
           <h1 className="text-[1.4rem] font-extrabold mt-3 mb-1">PEMBAYARAN KEDALUWARSA</h1>
           <p className="text-secondary text-[0.9rem]">
-            Batas waktu {fmtDate(cd.deadline)} telah lewat. Pesanan {order.order_number} tidak bisa dibayar lagi (simulasi).
+            Batas waktu {fmtDate(cd.deadline)} telah lewat. Pesanan {order.order_number} tidak bisa dibayar lagi.
           </p>
           <div className="flex gap-2 justify-center mt-4 flex-wrap">
             <Link to="/pesanan" className={btnClasses('secondary', 'sm')}>
@@ -421,7 +403,7 @@ function PesananDetailInner() {
               <span className="flex-1">
                 <strong>Pembayaran gagal.</strong> Order yang sama masih bisa dipakai — coba Bayar Ulang.
               </span>
-              <button className={btnClasses('secondary', 'sm')} disabled={busy} onClick={gatewayEnabled ? payGateway : pay}>
+              <button className={btnClasses('secondary', 'sm')} disabled={busy} onClick={payGateway}>
                 <RotateCcw className="w-3.5 h-3.5" /> Bayar Ulang
               </button>
             </div>
@@ -482,15 +464,8 @@ function PesananDetailInner() {
                     <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={payGateway}>
                       {busy ? 'Memproses…' : payFailed ? 'Coba Bayar Ulang' : 'Bayar dengan Midtrans'}
                     </button>
-                  ) : simulationEnabled ? (
-                    <button className={btnClasses('cta', null, 'flex-1 justify-center min-w-[200px]')} disabled={busy || expired} onClick={pay}>
-                      {busy ? 'Memproses…' : payFailed ? 'Bayar Ulang (Order Sama)' : 'Bayar Sekarang (Simulasi)'}
-                    </button>
-                  ) : null}
-                  {gatewayEnabled && simulationEnabled && payFailed && (
-                    <button className={btnClasses('secondary', null)} disabled={busy || expired} onClick={pay}>
-                      Pakai Simulasi
-                    </button>
+                  ) : (
+                    <p className="m-0 text-[0.82rem] text-muted">Pembayaran Midtrans belum dikonfigurasi. Hubungi admin toko.</p>
                   )}
                   {!expired && (
                   <button className={btnClasses('secondary', null)} disabled={busy} onClick={() => setConfirmCancel(true)}>

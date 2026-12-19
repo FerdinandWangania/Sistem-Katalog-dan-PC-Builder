@@ -165,9 +165,8 @@ Route::post('/builder/validate', [PCBuilderController::class, 'validateBuild']);
 Route::post('/builder/add-to-cart', [PCBuilderController::class, 'addBuildToCart'])->middleware('owner');
 Route::put('/builder/builds/{buildId}', [PCBuilderController::class, 'replaceBuild'])->middleware('owner');
 
-// Payment Gateway Simulation & Midtrans
+// Payment Gateway Midtrans (tanpa simulasi — pembayaran hanya via Midtrans)
 Route::get('/payments/config', [PaymentController::class, 'config']);
-Route::post('/payments/{orderId}/pay', [PaymentController::class, 'pay']);
 Route::post('/payments/{orderId}/snap-token', [PaymentController::class, 'snapToken']);
 Route::post('/payments/{orderId}/sync', [PaymentController::class, 'syncStatus']);
 Route::get('/payments/{orderId}/instructions', [PaymentController::class, 'instructions']);
