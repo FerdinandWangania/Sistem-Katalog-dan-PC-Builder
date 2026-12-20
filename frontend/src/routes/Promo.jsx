@@ -23,9 +23,9 @@ function PromoCard({ promo }) {
       <Link to={`/promo/${idOf(promo)}`} className="block no-underline">
         <div className="relative">
           {promo.banner_image ? (
-            <img src={promo.banner_image} alt={promo.title} loading="lazy" className="aspect-[21/9] w-full bg-subtle object-cover" />
+            <img src={promo.banner_image} alt={promo.title} loading="lazy" className="aspect-square w-full bg-subtle object-cover" />
           ) : (
-            <div className="flex aspect-[21/9] w-full items-end bg-gradient-to-br from-primary-deep to-primary p-4 text-surface">
+            <div className="flex aspect-square w-full items-end bg-gradient-to-br from-primary-deep to-primary p-4 text-surface">
               <Tag className="size-9 text-surface/80" strokeWidth={1.5} />
             </div>
           )}

@@ -113,15 +113,15 @@ export default function PromoDetail() {
         ) : (
           <>
             <section className="mt-4 overflow-hidden rounded-[28px] border border-border bg-surface">
-              <div className="relative">
+              <div className="relative mx-auto w-full max-w-[420px]">
                 {promo?.banner_image ? (
                   <img
                     src={promo.banner_image}
                     alt={promo.title}
-                    className="aspect-[3/1] w-full bg-subtle object-cover max-md:aspect-[16/10]"
+                    className="aspect-square w-full bg-subtle object-cover"
                   />
                 ) : (
-                  <div className="flex aspect-[3/1] w-full items-end bg-gradient-to-br from-primary-deep to-primary p-6 text-surface max-md:aspect-[16/10] max-md:p-4">
+                  <div className="flex aspect-square w-full items-end bg-gradient-to-br from-primary-deep to-primary p-6 text-surface max-md:p-4">
                     <Tag className="size-10 text-surface/80" strokeWidth={1.5} />
                   </div>
                 )}

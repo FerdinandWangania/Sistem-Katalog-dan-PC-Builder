@@ -481,9 +481,9 @@ export default function AdminPromo() {
                       <TableCell>
                         <div className="flex items-center gap-3">
                           {promo.banner_image ? (
-                            <img src={promo.banner_image} alt="" className="h-12 w-20 shrink-0 rounded-lg object-cover" />
+                            <img src={promo.banner_image} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                           ) : (
-                            <span className="inline-flex h-12 w-20 shrink-0 items-center justify-center rounded-lg bg-subtle text-muted">
+                            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-subtle text-muted">
                               <Tag className="size-4" />
                             </span>
                           )}
@@ -562,7 +562,7 @@ export default function AdminPromo() {
           </DialogHeader>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
             {detail?.banner_image && (
-              <img src={detail.banner_image} alt="" className="aspect-[3/1] w-full rounded-xl object-cover" />
+              <img src={detail.banner_image} alt="" className="aspect-square w-full max-w-[300px] rounded-xl object-cover" />
             )}
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={statusOf(detail || {}).variant}>{statusOf(detail || {}).label}</Badge>
@@ -616,6 +616,9 @@ export default function AdminPromo() {
 
               <div className="grid gap-1.5">
                 <Label>Banner promo</Label>
+                <p className="m-0 text-[0.78rem] leading-relaxed text-secondary">
+                  Ukuran disarankan <strong className="font-semibold text-ink">1000 × 1000 px</strong> (rasio 1:1, persegi) agar tampil pas di beranda dan daftar promo. Format JPG, PNG, atau WEBP, maksimal 5 MB.
+                </p>
                 <ImageDropzone
                   value={form?.values.banner_image ? [form.values.banner_image] : []}
                   onChange={(urls) => setField('banner_image', urls[0] || '')}
@@ -635,7 +638,7 @@ export default function AdminPromo() {
                 />
                 {fieldErrors.banner_image && <p className="m-0 text-[0.78rem] font-semibold text-danger">{fieldErrors.banner_image}</p>}
                 {form?.values.banner_image && (
-                  <img src={form.values.banner_image} alt="Pratinjau banner" className="mt-1 aspect-[3/1] w-full rounded-xl border border-border object-cover" />
+                  <img src={form.values.banner_image} alt="Pratinjau banner" className="mt-1 aspect-square w-full max-w-[240px] rounded-xl border border-border object-cover" />
                 )}
               </div>
 

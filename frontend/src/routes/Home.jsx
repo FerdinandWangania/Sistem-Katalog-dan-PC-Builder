@@ -49,6 +49,143 @@ const TAB_QUERY = {
   termurah: { sort: 'price_asc', per_page: 8 },
 };
 
+const PROMO_INTERVAL_MS = 5000;
+
+function promoNote(promo) {
+  return promo.discount_percentage ? `Diskon hingga ${promo.discount_percentage}%` : 'Penawaran terbatas.';
+}
+
+function PromoCarousel({ promos }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (event) => setReducedMotion(event.matches);
+    media.addEventListener?.('change', onChange);
+    return () => media.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (index >= promos.length) setIndex(0);
+  }, [index, promos.length]);
+
+  useEffect(() => {
+    if (reducedMotion || paused || promos.length < 2) return undefined;
+    const timer = window.setInterval(() => {
+      setIndex((current) => (current + 1) % promos.length);
+    }, PROMO_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [paused, promos.length, reducedMotion]);
+
+  const activeIndex = Math.min(index, promos.length - 1);
+
+  return (
+    <div
+      className="relative aspect-square w-full overflow-hidden bg-ink"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Promo aktif"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
+      }}
+    >
+      <div className="grid h-full">
+        {promos.map((promo, position) => {
+          const active = position === activeIndex;
+          const href = promoLink(promo);
+          const external = isExternal(href);
+          const slideClass = `col-start-1 row-start-1 block h-full w-full overflow-hidden rounded-[22px] no-underline transition-[opacity,transform] duration-500 ease-out focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary motion-reduce:transition-none ${
+            active ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-1 opacity-0'
+          }`;
+          const inner = promo.banner_image ? (
+            <img src={promo.banner_image} alt="" loading="lazy" className="h-full w-full object-cover" />
+          ) : (
+            <span className="flex h-full w-full flex-col gap-2 bg-surface p-5 text-left md:p-6">
+              <span className="text-[0.66rem] font-extrabold uppercase tracking-[0.08em] text-secondary">Promo minggu ini</span>
+              <span className="text-[1.02rem] font-extrabold leading-tight tracking-[-0.01em] text-ink md:text-[1.12rem]">
+                {promo.title || 'Promo spesial'}
+              </span>
+              <span className="text-[0.82rem] leading-relaxed text-secondary">{promoNote(promo)}</span>
+              <span className="mt-auto inline-flex items-center gap-1 pt-2 text-[0.74rem] font-extrabold uppercase tracking-[0.04em] text-ink underline decoration-primary/30 underline-offset-4">
+                Lihat promo
+              </span>
+            </span>
+          );
+          const label = `Lihat promo: ${promo.title || 'Promo spesial'}`;
+          const key = `${promo._id || promo.id || 'promo'}-${position}`;
+
+          return external ? (
+            <a
+              key={key}
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              className={slideClass}
+              aria-label={label}
+              aria-hidden={!active}
+              tabIndex={active ? undefined : -1}
+            >
+              {inner}
+            </a>
+          ) : (
+            <Link
+              key={key}
+              to={href}
+              className={slideClass}
+              aria-label={label}
+              aria-hidden={!active}
+              tabIndex={active ? undefined : -1}
+            >
+              {inner}
+            </Link>
+          );
+        })}
+      </div>
+      {promos.length > 1 && (
+        <div className="absolute bottom-1.5 right-1.5 flex items-center rounded-full bg-ink/50 backdrop-blur-sm">
+          {promos.map((promo, position) => {
+            const active = position === activeIndex;
+            return (
+              <button
+                key={`${promo._id || promo.id || 'promo'}-dot-${position}`}
+                type="button"
+                aria-label={`Tampilkan promo ${position + 1}: ${promo.title || 'Promo'}`}
+                aria-current={active ? 'true' : undefined}
+                onClick={() => setIndex(position)}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`block h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none ${
+                    active ? 'w-5 bg-primary' : 'w-1.5 bg-surface/70 hover:bg-surface'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PromoCard({ promos }) {
+  return (
+    <div className="group overflow-hidden rounded-[22px] border border-border bg-ink transition-colors hover:border-primary focus-within:border-primary">
+      <PromoCarousel promos={promos} />
+    </div>
+  );
+}
+
 function SideCard({ kicker, title, note, to, linkLabel, external = false, chips = [] }) {
   const className =
     'group flex h-full flex-col gap-2 rounded-[22px] border border-border bg-surface p-5 no-underline transition-colors hover:border-primary md:p-6';
@@ -87,8 +224,8 @@ function SideCard({ kicker, title, note, to, linkLabel, external = false, chips 
   );
 }
 
-function Hero({ promo, totalLabel, totalCategories }) {
-  const promoHref = promo ? promoLink(promo) : null;
+function Hero({ promos = [], totalLabel, totalCategories }) {
+  const activePromos = promos.filter(Boolean);
 
   return (
     <section className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
@@ -135,46 +272,36 @@ function Hero({ promo, totalLabel, totalCategories }) {
         </div>
       </div>
 
-      <div className="hidden gap-4 md:grid md:grid-rows-2">
-        {promo ? (
-          <SideCard
-            kicker="Promo minggu ini"
-            title={promo.title || 'Promo spesial'}
-            note={promo.discount_percentage ? `Diskon hingga ${promo.discount_percentage}%` : 'Penawaran terbatas.'}
-            to={promoHref}
-            external={isExternal(promoHref)}
-            linkLabel="Lihat promo"
-          />
+      <div className="hidden gap-4 md:flex md:flex-col">
+        {activePromos.length > 0 ? (
+          <PromoCard promos={activePromos} />
         ) : (
-          <SideCard
-            kicker="Paket rakitan"
-            title="Rakitan siap pakai"
-            note="Pilih sesuai kebutuhan dan budget, tanpa perlu rakit sendiri."
-            to="/paket"
-            linkLabel="Lihat paket"
-            chips={['Gaming', 'Workstation', 'Office']}
-          />
+          <>
+            <SideCard
+              kicker="Paket rakitan"
+              title="Rakitan siap pakai"
+              note="Pilih sesuai kebutuhan dan budget, tanpa perlu rakit sendiri."
+              to="/paket"
+              linkLabel="Lihat paket"
+              chips={['Gaming', 'Workstation', 'Office']}
+            />
+            <div className="flex-1">
+              <SideCard
+                kicker="PC Builder"
+                title="Bingung pilih komponen?"
+                note="Cek socket, daya, dan ukuran casing otomatis sebelum checkout."
+                to="/builder"
+                linkLabel="Buka PC Builder"
+                chips={['Socket', 'Daya', 'Casing']}
+              />
+            </div>
+          </>
         )}
-        <SideCard
-          kicker="PC Builder"
-          title="Bingung pilih komponen?"
-          note="Cek socket, daya, dan ukuran casing otomatis sebelum checkout."
-          to="/builder"
-          linkLabel="Buka PC Builder"
-          chips={['Socket', 'Daya', 'Casing']}
-        />
       </div>
 
-      {promo && (
+      {activePromos.length > 0 && (
         <div className="md:hidden">
-          <SideCard
-            kicker="Promo minggu ini"
-            title={promo.title || 'Promo spesial'}
-            note={promo.discount_percentage ? `Diskon hingga ${promo.discount_percentage}%` : 'Penawaran terbatas.'}
-            to={promoHref}
-            external={isExternal(promoHref)}
-            linkLabel="Lihat promo"
-          />
+          <PromoCard promos={activePromos} />
         </div>
       )}
     </section>
@@ -371,7 +498,7 @@ function HomeInner() {
   const totalLabel = totalProducts
     ? `${(Math.floor(totalProducts / 100) * 100).toLocaleString('id-ID')}+`
     : '3.800+';
-  const promo = promos?.length ? promos[0] : null;
+  const activePromos = promos || [];
   const trustItems = [
     { icon: Cpu, label: 'Cek kompatibilitas', note: 'Socket, daya, casing', to: '/builder' },
     { icon: Package, label: 'Paket rakitan', note: 'Siap pilih dan beli', to: '/paket' },
@@ -398,7 +525,7 @@ function HomeInner() {
         ) : loading ? (
           <Skeleton height="320px" label="Memuat beranda" />
         ) : (
-          <Hero promo={promo} totalLabel={totalLabel} totalCategories={totalCategories} />
+          <Hero promos={activePromos} totalLabel={totalLabel} totalCategories={totalCategories} />
         )}
 
         <div className="mt-6">
