@@ -98,28 +98,37 @@ class ProductController extends Controller
             $query->where('name', 'regex', '/'.preg_quote($validated['q'], '/').'/i');
         }
 
-        $products = $query->get()->map(
-            fn (Product $product): Product => $this->promotionService->decorate($product),
-        );
-
         $sort = $validated['sort'] ?? null;
-
-        if ($sort === 'price_asc') {
-            $products = $products->sortBy(static fn (Product $product): float => (float) $product->price);
-        } elseif ($sort === 'price_desc') {
-            $products = $products->sortByDesc(static fn (Product $product): float => (float) $product->price);
-        } elseif ($sort === 'discount_desc') {
-            $products = $products->sortByDesc(static fn (Product $product): float => (float) $product->discount_percentage);
-        } else {
-            $products = $products->sortBy(static fn (Product $product): string => (string) $product->name);
-        }
-
-        $products = $products->values();
-
         $perPage = (int) ($validated['per_page'] ?? 20);
         $page = (int) ($validated['page'] ?? 1);
-        $total = $products->count();
-        $paged = $products->slice(($page - 1) * $perPage, $perPage)->values();
+
+        if ($sort === 'discount_desc') {
+            // Diskon efektif bisa berasal dari promo aktif, jadi urutan dihitung setelah dekorasi.
+            $products = $query->get()->map(
+                fn (Product $product): Product => $this->promotionService->decorate($product),
+            );
+            $products = $products->sortByDesc(
+                static fn (Product $product): float => (float) $product->discount_percentage,
+            )->values();
+            $total = $products->count();
+            $paged = $products->slice(($page - 1) * $perPage, $perPage)->values();
+        } else {
+            // Urutan harga/nama memakai index MongoDB; hanya halaman ini yang didekorasi promo.
+            $total = (clone $query)->count();
+            $sorted = match ($sort) {
+                'price_asc' => (clone $query)->orderBy('price', 'asc'),
+                'price_desc' => (clone $query)->orderBy('price', 'desc'),
+                default => (clone $query)->orderBy('name', 'asc'),
+            };
+
+            $paged = $sorted
+                ->orderBy('_id', 'asc')
+                ->skip(($page - 1) * $perPage)
+                ->take($perPage)
+                ->get()
+                ->map(fn (Product $product): Product => $this->promotionService->decorate($product))
+                ->values();
+        }
 
         if (! $this->canViewHpp($request)) {
             $paged->each->makeHidden('hpp');

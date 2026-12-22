@@ -1,985 +1,3799 @@
 {
-    "info": {
-        "_postman_id": "pc-store-mongodb-api-v1",
-        "name": "PC Store - MongoDB API",
-        "description": "Koleksi Postman lengkap untuk testing API E-Commerce Toko PC & PC Builder berbasis Laravel 13 + MongoDB NoSQL.",
-        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  "info": {
+    "_postman_id": "pc-store-mongodb-api-v2",
+    "name": "BuildWise PC Store - API Lengkap",
+    "description": "Koleksi Postman lengkap untuk seluruh 103 route API BuildWise PC Store (Laravel 13 + MongoDB).\n\nCara pakai:\n1. Pastikan backend berjalan di http://127.0.0.1:8000 (base_url sudah terisi).\n2. Jalankan folder '1. Auth & Akun': Login (Customer), Login (Admin), Login (Keuangan), Login (Superadmin). Script test menyimpan token ke variabel customer_token, admin_token, finance_token, superadmin_token.\n3. Request ber-role otomatis memakai header Authorization: Bearer {{role_token}}.\n4. Request create utama menyimpan ID hasil respons ke variabel koleksi (product_id, package_id, dst).\n5. Laporan keuangan mendukung ekspor dengan menambah query &format=csv | xlsx | pdf.\n\nTotal: 103 route unik (GET/POST/PUT/PATCH/DELETE) sesuai php artisan route:list --path=api.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api"
     },
-    "variable": [
+    {
+      "key": "customer_token",
+      "value": ""
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "finance_token",
+      "value": ""
+    },
+    {
+      "key": "superadmin_token",
+      "value": ""
+    },
+    {
+      "key": "google_id_token",
+      "value": ""
+    },
+    {
+      "key": "midtrans_signature",
+      "value": ""
+    },
+    {
+      "key": "reset_token",
+      "value": ""
+    },
+    {
+      "key": "closing_period",
+      "value": "2025-01"
+    },
+    {
+      "key": "user_id",
+      "value": ""
+    },
+    {
+      "key": "product_id",
+      "value": "6b0b6f5a39d4adfbfb0f5965"
+    },
+    {
+      "key": "category_id",
+      "value": "6b0b6f5a39d4adfbfb0f4ebf"
+    },
+    {
+      "key": "brand_id",
+      "value": "6b0b6f5a39d4adfbfb0f5da6"
+    },
+    {
+      "key": "package_id",
+      "value": "6b263f9ef56b1cccc706d131"
+    },
+    {
+      "key": "promotion_id",
+      "value": "6b0b6f5a39d4adfbfb0f5e92"
+    },
+    {
+      "key": "promo_code_id",
+      "value": ""
+    },
+    {
+      "key": "order_id",
+      "value": ""
+    },
+    {
+      "key": "payment_id",
+      "value": ""
+    },
+    {
+      "key": "payment_log_id",
+      "value": ""
+    },
+    {
+      "key": "cart_item_id",
+      "value": ""
+    },
+    {
+      "key": "review_id",
+      "value": ""
+    },
+    {
+      "key": "address_id",
+      "value": ""
+    },
+    {
+      "key": "expense_id",
+      "value": ""
+    },
+    {
+      "key": "purchase_id",
+      "value": ""
+    },
+    {
+      "key": "closing_id",
+      "value": ""
+    },
+    {
+      "key": "audit_log_id",
+      "value": ""
+    },
+    {
+      "key": "build_id",
+      "value": ""
+    },
+    {
+      "key": "motherboard_id",
+      "value": ""
+    },
+    {
+      "key": "ram_id",
+      "value": ""
+    },
+    {
+      "key": "gpu_id",
+      "value": ""
+    },
+    {
+      "key": "ssd_id",
+      "value": ""
+    },
+    {
+      "key": "psu_id",
+      "value": ""
+    },
+    {
+      "key": "case_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Root & Info",
+      "item": [
         {
-            "key": "base_url",
-            "value": "http://127.0.0.1:8000/api",
-            "type": "string"
-        },
-        {
-            "key": "user_id",
-            "value": "6ac50153ab5c4d8210010da3",
-            "type": "string"
-        },
-        {
-            "key": "product_id",
-            "value": "6ac50154ab5c4d8210010da7",
-            "type": "string"
-        },
-        {
-            "key": "order_id",
-            "value": "6ac504961955275060059d68",
-            "type": "string"
+          "name": "API Info & Healthcheck",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": []
+            },
+            "description": "Cek koneksi API. Respons 200 berisi status, app, version, dan daftar endpoint utama."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         }
-    ],
-    "item": [
+      ]
+    },
+    {
+      "name": "1. Auth & Akun",
+      "item": [
         {
-            "name": "0. Root & Info",
-            "item": [
-                {
-                    "name": "API Info & Healthcheck",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}",
-                            "host": [
-                                "{{base_url}}"
-                            ]
-                        }
-                    }
+          "name": "Register (Customer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "description": "Daftar akun customer. Password wajib kuat (8-72 karakter, huruf besar/kecil, angka, simbol). Email akan mendapat OTP.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pengguna Postman\",\n  \"email\": \"postman.user@mail.com\",\n  \"username\": \"postman_user\",\n  \"phone\": \"081234567890\",\n  \"password\": \"Rahasia#123\",\n  \"session_id\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-            ]
+              }
+            }
+          }
         },
         {
-            "name": "1. Users",
-            "item": [
-                {
-                    "name": "Get All Users",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/users",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "users"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Get Customers Only",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/users?role=customer",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "users"
-                            ],
-                            "query": [
-                                {
-                                    "key": "role",
-                                    "value": "customer"
-                                }
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Get User Detail",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/users/{{user_id}}",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "users",
-                                "{{user_id}}"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Update User Role (Admin)",
-                    "request": {
-                        "method": "PATCH",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/users/:id/role",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "users",
-                                ":id",
-                                "role"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"role\":\"admin\"}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
+          "name": "Login (Customer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Login customer demo (budi@mail.com / password123). Token JWT disimpan otomatis ke customer_token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"budi@mail.com\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-            ]
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('Status 200 & token ada', () => { pm.response.to.have.status(200); pm.expect(json.data.token).to.be.a('string'); });",
+                  "if (json && json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('customer_token', json.data.token);",
+                  "  const u = json.data.user || {};",
+                  "  pm.collectionVariables.set('user_id', u._id || u.id || '');",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
-            "name": "2. Products",
-            "item": [
-                {
-                    "name": "Get All Products",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/products",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "products"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Filter Products (Category & Brand)",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/products?category=CPU&brand=Intel",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "products"
-                            ],
-                            "query": [
-                                {
-                                    "key": "category",
-                                    "value": "CPU"
-                                },
-                                {
-                                    "key": "brand",
-                                    "value": "Intel"
-                                }
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Search Products (q=RTX)",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/products?q=RTX",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "products"
-                            ],
-                            "query": [
-                                {
-                                    "key": "q",
-                                    "value": "RTX"
-                                }
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Get Product Detail",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/products/{{product_id}}",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "products",
-                                "{{product_id}}"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Create Product (Admin)",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"category\": \"Monitor\",\n  \"brand\": \"LG\",\n  \"name\": \"LG UltraGear 27GR95QE OLED 240Hz\",\n  \"price\": 13500000,\n  \"discount_price\": 12900000,\n  \"stock\": 10,\n  \"specs\": {\n    \"size\": \"27 inch\",\n    \"panel\": \"OLED\",\n    \"refresh_rate\": \"240Hz\",\n    \"resolution\": \"2560x1440 QHD\",\n    \"response_time\": \"0.03ms\"\n  }\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/products",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "products"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Update Product (Admin)",
-                    "request": {
-                        "method": "PUT",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/products/:id",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "products",
-                                ":id"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"price\":1000000,\"stock\":10}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "Delete Product (Admin)",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/products/:id",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "products",
-                                ":id"
-                            ]
-                        }
-                    }
+          "name": "Login (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "login"
+              ]
+            },
+            "description": "Login admin demo. Token disimpan otomatis ke admin_token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@pcstore.id\",\n  \"password\": \"admin123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-            ]
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data.token;",
+                  "  if (item) pm.collectionVariables.set('admin_token', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
-            "name": "3. Prebuilt Packages",
-            "item": [
-                {
-                    "name": "Get All PC Packages",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/packages",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "packages"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Add Package to Cart",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/packages/:id/add-to-cart",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "packages",
-                                ":id",
-                                "add-to-cart"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"session_id\":\"guest-1\"}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "Create Package (Admin)",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/packages",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "packages"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"name\":\"Paket Kantor\",\"tag\":\"office\",\"product_ids\":[\"PRODUCT_ID_1\",\"PRODUCT_ID_2\"]}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "Update Package (Admin)",
-                    "request": {
-                        "method": "PUT",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/packages/:id",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "packages",
-                                ":id"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"name\":\"Paket Kantor Rev\"}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "Delete Package (Admin)",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/packages/:id",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "packages",
-                                ":id"
-                            ]
-                        }
-                    }
+          "name": "Login (Keuangan)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "login"
+              ]
+            },
+            "description": "Login role keuangan demo. Token disimpan otomatis ke finance_token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"keuangan@pcstore.id\",\n  \"password\": \"keuangan123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-            ]
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data.token;",
+                  "  if (item) pm.collectionVariables.set('finance_token', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
-            "name": "4. Promotions",
-            "item": [
-                {
-                    "name": "Get All Active Promotions",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/promotions",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "promotions"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Create Promotion (Admin)",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/promotions",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "promotions"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"title\":\"Promo Baru\",\"brands\":[\"Intel\"],\"discount_percentage\":10,\"start_date\":\"2026-10-08\",\"end_date\":\"2026-10-15\"}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "Update Promotion (Admin)",
-                    "request": {
-                        "method": "PUT",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/promotions/:id",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "promotions",
-                                ":id"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"discount_percentage\":15}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "Delete Promotion (Admin)",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/promotions/:id",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "promotions",
-                                ":id"
-                            ]
-                        }
-                    }
+          "name": "Login (Superadmin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "login"
+              ]
+            },
+            "description": "Login superadmin demo. Token disimpan otomatis ke superadmin_token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"superadmin@pcstore.id\",\n  \"password\": \"super123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-            ]
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data.token;",
+                  "  if (item) pm.collectionVariables.set('superadmin_token', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
-            "name": "5. Shopping Cart",
-            "item": [
-                {
-                    "name": "Get Cart",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/cart?user_id={{user_id}}",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "cart"
-                            ],
-                            "query": [
-                                {
-                                    "key": "user_id",
-                                    "value": "{{user_id}}"
-                                }
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Add Item to Cart (Catalog)",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"product_id\": \"{{product_id}}\",\n  \"qty\": 1,\n  \"source_type\": \"catalog\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/cart/items",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "cart",
-                                "items"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Add Item to Cart (PC Builder)",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"product_id\": \"{{product_id}}\",\n  \"qty\": 1,\n  \"source_type\": \"builder\",\n  \"build_id\": \"build-gaming-rig-001\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/cart/items",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "cart",
-                                "items"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Clear Cart",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"user_id\": \"{{user_id}}\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/cart/clear",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "cart",
-                                "clear"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Remove Cart Item",
-                    "request": {
-                        "method": "DELETE",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/cart/items/:id",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "cart",
-                                "items",
-                                ":id"
-                            ]
-                        }
-                    }
+          "name": "Login Google",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login/google",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login",
+                "google"
+              ]
+            },
+            "description": "Login/daftar dengan ID token dari Google Identity Services. Isi google_id_token terlebih dahulu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_token\": \"{{google_id_token}}\",\n  \"session_id\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-            ]
+              }
+            }
+          }
         },
         {
-            "name": "6. Orders & Checkout",
-            "item": [
-                {
-                    "name": "Checkout Cart to Order",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"shipping_address\": \"Jl. Jendral Sudirman No. 45, Jakarta Selatan\",\n  \"shipping_fee\": 25000,\n  \"gateway_provider\": \"midtrans\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/orders/checkout",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "orders",
-                                "checkout"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Get User Orders",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/orders?user_id={{user_id}}",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "orders"
-                            ],
-                            "query": [
-                                {
-                                    "key": "user_id",
-                                    "value": "{{user_id}}"
-                                }
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Get Order Detail",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/orders/{{order_id}}",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "orders",
-                                "{{order_id}}"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Cancel Order (Owner)",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/orders/:id/cancel",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "orders",
-                                ":id",
-                                "cancel"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Update Order Status (Admin)",
-                    "request": {
-                        "method": "PATCH",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/orders/:id/status",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "orders",
-                                ":id",
-                                "status"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"status\":\"shipped\"}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                }
-            ]
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Profil pengguna dari token customer_token."
+          }
         },
         {
-            "name": "7. Payments (Midtrans)",
-            "item": [
-                {
-                    "name": "Snap Token (Owner)",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/payments/{{order_id}}/snap-token",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "payments",
-                                "{{order_id}}",
-                                "snap-token"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Check Status (Owner)",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/payments/{{order_id}}/status",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "payments",
-                                "{{order_id}}",
-                                "status"
-                            ]
-                        }
-                    }
+          "name": "Update Profil",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Ubah nama, telepon, atau avatar URL.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"phone\": \"081200000002\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-            ]
+              }
+            }
+          }
         },
         {
-            "name": "0. Auth",
-            "item": [
-                {
-                    "name": "Register",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/register",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "register"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"name\":\"Tester\",\"email\":\"tester@mail.com\",\"password\":\"secret123\"}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "Login",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/login",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "login"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"email\":\"tester@mail.com\",\"password\":\"secret123\"}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "Login Google",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/login/google",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "login",
-                                "google"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"id_token\":\"GOOGLE_ID_TOKEN\"}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "Get Me",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/me",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "me"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Logout",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/logout",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "logout"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Forgot Password",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/forgot-password",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "forgot-password"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"email\":\"tester@mail.com\"}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "Reset Password",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/reset-password",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "reset-password"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"email\":\"tester@mail.com\",\"token\":\"RESET_TOKEN\",\"password\":\"baru1234\"}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
-                },
-                {
-                    "name": "Verify Email",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/verify-email",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "verify-email"
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\"email\":\"tester@mail.com\",\"token\":\"VERIFY_TOKEN\"}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    }
+          "name": "Ganti Password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me/password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "password"
+              ]
+            },
+            "description": "Ganti password. Password baru wajib kuat.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"old_password\": \"password123\",\n  \"password\": \"Rahasia#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-            ]
+              }
+            }
+          }
         },
         {
-            "name": "8. Admin",
-            "item": [
-                {
-                    "name": "Dashboard Stats (Admin)",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{base_url}}/admin/stats",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "admin",
-                                "stats"
-                            ]
-                        }
-                    }
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "Mencabut token aktif (rotasi token)."
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/forgot-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forgot-password"
+              ]
+            },
+            "description": "Kirim tautan reset password ke email (berlaku 1 jam).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"budi@mail.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-            ]
+              }
+            }
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reset-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reset-password"
+              ]
+            },
+            "description": "Reset password memakai token dari email.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"budi@mail.com\",\n  \"token\": \"{{reset_token}}\",\n  \"password\": \"Rahasia#123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify Email (OTP)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/verify-email",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "verify-email"
+              ]
+            },
+            "description": "Verifikasi email memakai OTP 6 digit.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"budi@mail.com\",\n  \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resend Verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/resend-verification",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "resend-verification"
+              ]
+            },
+            "description": "Kirim ulang OTP verifikasi email (maks 5 kali per menit)."
+          }
         }
-    ]
+      ]
+    },
+    {
+      "name": "2. Katalog Produk",
+      "item": [
+        {
+          "name": "List Produk (Search, Filter, Sort, Pagination)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products?page=1&per_page=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Katalog publik. Query: category, brand, socket, ram_type, form_factor, min_watt, q, sort=price_asc|price_desc|discount_desc, page, per_page (maks 100)."
+          }
+        },
+        {
+          "name": "Detail Produk",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products/{{product_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "products",
+                "{{product_id}}"
+              ]
+            },
+            "description": "Detail satu produk beserta spesifikasi."
+          }
+        },
+        {
+          "name": "Create Produk (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "description": "Tambah produk. category & brand harus terdaftar. Field wajib: category, brand, name, price, stock. HPP hanya terlihat oleh role yang berwenang.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"gpu\",\n  \"brand\": \"ASUS\",\n  \"name\": \"VGA ASUS DUAL RTX 5070 12GB OC POSTMAN\",\n  \"sku\": \"POSTMAN-RTX5070\",\n  \"price\": 9000000,\n  \"discount_price\": 0,\n  \"hpp\": 8000000,\n  \"stock\": 5,\n  \"image\": \"\",\n  \"images\": [],\n  \"badge\": \"Baru\",\n  \"specs\": {\n    \"tdp\": \"250W\",\n    \"memory\": \"12GB GDDR7\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data;",
+                  "  if (item) pm.collectionVariables.set('product_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Produk (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products/{{product_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "products",
+                "{{product_id}}"
+              ]
+            },
+            "description": "Ubah produk. Semua field opsional (sometimes).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"VGA ASUS DUAL RTX 5070 12GB OC POSTMAN (Update)\",\n  \"price\": 8950000,\n  \"stock\": 4,\n  \"specs\": {\n    \"tdp\": \"250W\",\n    \"memory\": \"12GB GDDR7\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Produk (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/products/{{product_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "products",
+                "{{product_id}}"
+              ]
+            },
+            "description": "Hapus produk. Akan ditolak 409 bila produk masih dipakai order/paket/promo."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Kategori & Brand",
+      "item": [
+        {
+          "name": "List Kategori Publik",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "description": "Kategori aktif beserta jumlah produk."
+          }
+        },
+        {
+          "name": "Detail Kategori",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "Cari kategori berdasarkan id atau slug."
+          }
+        },
+        {
+          "name": "Create Kategori (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "description": "Slug harus salah satu dari Category::SLUGS. Ganti slug yang belum terpakai.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Aksesori Uji\",\n  \"slug\": \"gpu\",\n  \"type\": \"component\",\n  \"icon\": \"Cpu\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Kategori (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "Ubah nama/ikon/status kategori.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Aksesori Uji (Update)\",\n  \"icon\": \"Cpu\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Kategori (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "Hapus kategori. Ditolak 409 bila masih dipakai produk."
+          }
+        },
+        {
+          "name": "List Kategori Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/categories?type=component",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "component"
+                }
+              ]
+            },
+            "description": "Semua kategori (termasuk nonaktif). Filter opsional ?type=component|package|accessory."
+          }
+        },
+        {
+          "name": "List Brand Publik",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/brands",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            },
+            "description": "Brand aktif beserta jumlah produk."
+          }
+        },
+        {
+          "name": "Create Brand (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/brands",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            },
+            "description": "Tambah brand baru (nama unik).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Brand Uji Postman\",\n  \"logo\": \"\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data;",
+                  "  if (item) pm.collectionVariables.set('brand_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Brand (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/brands/{{brand_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "brands",
+                "{{brand_id}}"
+              ]
+            },
+            "description": "Ubah brand. Nama tidak boleh diubah bila masih dipakai produk (409).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Brand Uji Postman\",\n  \"logo\": \"\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Brand (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/brands/{{brand_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "brands",
+                "{{brand_id}}"
+              ]
+            },
+            "description": "Hapus brand. Ditolak 409 bila dipakai produk atau promo."
+          }
+        },
+        {
+          "name": "List Brand Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/brands?q=asus",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "brands"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "asus"
+                }
+              ]
+            },
+            "description": "Semua brand (termasuk nonaktif), bisa dicari dengan ?q=."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Paket Rakitan",
+      "item": [
+        {
+          "name": "List Paket Rakitan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/packages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "packages"
+              ]
+            },
+            "description": "Paket prebuilt aktif beserta komponennya."
+          }
+        },
+        {
+          "name": "Detail Paket Rakitan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/packages/{{package_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "packages",
+                "{{package_id}}"
+              ]
+            },
+            "description": "Detail paket rakitan beserta item produk."
+          }
+        },
+        {
+          "name": "Create Paket (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/packages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "packages"
+              ]
+            },
+            "description": "Buat paket prebuilt. product_ids wajib minimal 1 produk.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Paket Uji Postman\",\n  \"tag\": \"gaming\",\n  \"image\": \"/packages/gaming-starter.webp\",\n  \"is_active\": true,\n  \"highlights\": [\n    \"{{product_id}}\"\n  ],\n  \"quantities\": {\n    \"{{product_id}}\": 1\n  },\n  \"product_ids\": [\n    \"{{product_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data;",
+                  "  if (item) pm.collectionVariables.set('package_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Paket (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/packages/{{package_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "packages",
+                "{{package_id}}"
+              ]
+            },
+            "description": "Ubah paket. product_ids opsional; jika dikirim, item paket dibuat ulang.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Paket Uji Postman (Update)\",\n  \"tag\": \"gaming\",\n  \"image\": \"/packages/gaming-starter.webp\",\n  \"is_active\": true,\n  \"highlights\": [\n    \"{{product_id}}\"\n  ],\n  \"quantities\": {\n    \"{{product_id}}\": 1\n  },\n  \"product_ids\": [\n    \"{{product_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Paket (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/packages/{{package_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "packages",
+                "{{package_id}}"
+              ]
+            },
+            "description": "Hapus paket rakitan."
+          }
+        },
+        {
+          "name": "Add Paket ke Keranjang",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/packages/{{package_id}}/add-to-cart",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "packages",
+                "{{package_id}}",
+                "add-to-cart"
+              ]
+            },
+            "description": "Masukkan seluruh komponen paket ke keranjang sebagai satu grup. Stok dicek 422 bila kurang.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Promosi & Kode Promo",
+      "item": [
+        {
+          "name": "List Promosi Aktif",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/promotions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promotions"
+              ]
+            },
+            "description": "Promosi publik yang sedang aktif."
+          }
+        },
+        {
+          "name": "Detail Promosi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/promotions/{{promotion_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promotions",
+                "{{promotion_id}}"
+              ]
+            },
+            "description": "Detail satu promosi."
+          }
+        },
+        {
+          "name": "Produk dalam Promosi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/promotions/{{promotion_id}}/products",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promotions",
+                "{{promotion_id}}",
+                "products"
+              ]
+            },
+            "description": "Daftar produk yang ikut promosi (dengan harga promo)."
+          }
+        },
+        {
+          "name": "List Promosi Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/promotions?include_inactive=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "promotions"
+              ],
+              "query": [
+                {
+                  "key": "include_inactive",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Semua promosi termasuk nonaktif/kedaluwarsa."
+          }
+        },
+        {
+          "name": "Create Promosi (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/promotions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promotions"
+              ]
+            },
+            "description": "Buat promo. Wajib pilih minimal satu brand atau product_ids dan tentukan click target.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Promo Uji Postman\",\n  \"banner_image\": \"/banners/promo-harbolnas-asus.svg\",\n  \"click_target_type\": \"brand\",\n  \"click_target_value\": \"ASUS\",\n  \"brands\": [\n    \"ASUS\"\n  ],\n  \"product_ids\": [],\n  \"discount_percentage\": 10,\n  \"start_date\": \"2026-12-01\",\n  \"end_date\": \"2026-12-31\",\n  \"is_active\": true,\n  \"manual_discount_action\": \"override\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data;",
+                  "  if (item) pm.collectionVariables.set('promotion_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Promosi (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/promotions/{{promotion_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promotions",
+                "{{promotion_id}}"
+              ]
+            },
+            "description": "Ubah promosi. Field title, banner_image, discount_percentage, start_date wajib ada saat update.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Promo Uji Postman (Update)\",\n  \"banner_image\": \"/banners/promo-harbolnas-asus.svg\",\n  \"click_target_type\": \"brand\",\n  \"click_target_value\": \"ASUS\",\n  \"brands\": [\n    \"ASUS\"\n  ],\n  \"product_ids\": [],\n  \"discount_percentage\": 12,\n  \"start_date\": \"2026-12-01\",\n  \"end_date\": \"2026-12-31\",\n  \"is_active\": true,\n  \"manual_discount_action\": \"override\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Promosi (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/promotions/{{promotion_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promotions",
+                "{{promotion_id}}"
+              ]
+            },
+            "description": "Hapus promosi."
+          }
+        },
+        {
+          "name": "List Kode Promo Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/promo-codes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "promo-codes"
+              ]
+            },
+            "description": "Daftar kode promo untuk admin."
+          }
+        },
+        {
+          "name": "Create Kode Promo (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/promo-codes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promo-codes"
+              ]
+            },
+            "description": "Buat kode promo. code unik.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"POSTMAN10\",\n  \"discount_percentage\": 10,\n  \"brands\": [\n    \"ASUS\"\n  ],\n  \"min_subtotal\": 100000,\n  \"start_date\": \"2026-12-01\",\n  \"end_date\": \"2026-12-31\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data;",
+                  "  if (item) pm.collectionVariables.set('promo_code_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Kode Promo (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/promo-codes/{{promo_code_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promo-codes",
+                "{{promo_code_id}}"
+              ]
+            },
+            "description": "Ubah kode promo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"POSTMAN10\",\n  \"discount_percentage\": 15,\n  \"brands\": [\n    \"ASUS\"\n  ],\n  \"min_subtotal\": 100000,\n  \"start_date\": \"2026-12-01\",\n  \"end_date\": \"2026-12-31\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Kode Promo (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/promo-codes/{{promo_code_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promo-codes",
+                "{{promo_code_id}}"
+              ]
+            },
+            "description": "Hapus kode promo."
+          }
+        },
+        {
+          "name": "Validasi Kode Promo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/promo-codes/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promo-codes",
+                "validate"
+              ]
+            },
+            "description": "Validasi kode promo terhadap isi keranjang pengguna. Mengembalikan nominal diskon.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"code\": \"POSTMAN10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Keranjang",
+      "item": [
+        {
+          "name": "Lihat Keranjang",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cart?user_id={{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cart"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{user_id}}"
+                }
+              ]
+            },
+            "description": "Isi keranjang user (catalog, builder, package)."
+          }
+        },
+        {
+          "name": "Tambah Item Keranjang (Katalog)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cart/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cart",
+                "items"
+              ]
+            },
+            "description": "Tambah produk ke keranjang. source_type=catalog|builder. Stok dicek otomatis.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"product_id\": \"{{product_id}}\",\n  \"qty\": 1,\n  \"source_type\": \"catalog\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = (json.data && (json.data.item || json.data.cart_items && json.data.cart_items[0]));",
+                  "  if (item) pm.collectionVariables.set('cart_item_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tambah Item Keranjang (Builder)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cart/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cart",
+                "items"
+              ]
+            },
+            "description": "Tambah komponen builder ke keranjang dengan build_id yang sama.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"product_id\": \"{{product_id}}\",\n  \"qty\": 1,\n  \"source_type\": \"builder\",\n  \"build_id\": \"{{build_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Hapus Item Keranjang",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cart/items/{{cart_item_id}}?user_id={{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cart",
+                "items",
+                "{{cart_item_id}}"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{user_id}}"
+                }
+              ]
+            },
+            "description": "Hapus satu item dari keranjang berdasarkan id item."
+          }
+        },
+        {
+          "name": "Kosongkan Keranjang",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cart/clear",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cart",
+                "clear"
+              ]
+            },
+            "description": "Hapus seluruh item di keranjang pengguna.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Pesanan & Checkout",
+      "item": [
+        {
+          "name": "Checkout Keranjang ke Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/checkout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "checkout"
+              ]
+            },
+            "description": "Checkout keranjang menjadi order pending + payment. Stok dikurangi, HPP di-snapshot.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"shipping_address\": \"Jl. Contoh No. 1, Denpasar, Bali\",\n  \"shipping_method\": \"courier\",\n  \"payment_method\": \"bank_transfer\",\n  \"gateway_provider\": \"midtrans\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = (json.data && json.data.order) || json.data;",
+                  "  if (item) pm.collectionVariables.set('order_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Pesanan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders?user_id={{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{user_id}}"
+                }
+              ]
+            },
+            "description": "Daftar pesanan milik user. Admin/keuangan bisa melihat semua dengan token role tersebut."
+          }
+        },
+        {
+          "name": "Detail Pesanan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}?user_id={{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{user_id}}"
+                }
+              ]
+            },
+            "description": "Detail pesanan beserta item dan payment."
+          }
+        },
+        {
+          "name": "Batalkan Pesanan (Pending)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "cancel"
+              ]
+            },
+            "description": "Batalkan pesanan yang masih pending; stok dikembalikan, payment jadi expired.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Status Pesanan (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "status"
+              ]
+            },
+            "description": "Ubah status: processing, shipped, delivered, cancelled, refunded. Membatalkan order berbayar otomatis menjadi refunded.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"processing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Log Pembayaran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/payment-logs?page=1&per_page=20&from=2026-12-01&to=2026-12-31",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "payment-logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "20"
+                },
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-31"
+                }
+              ]
+            },
+            "description": "Log callback/sync pembayaran. Filter: order_id, status, method, from, to, page, per_page."
+          }
+        },
+        {
+          "name": "Detail Log Pembayaran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/payment-logs/{{payment_log_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "payment-logs",
+                "{{payment_log_id}}"
+              ]
+            },
+            "description": "Detail satu log pembayaran beserta order dan seluruh attempt payment."
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Pembayaran (Midtrans)",
+      "item": [
+        {
+          "name": "Konfigurasi Payment Gateway",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/payments/config",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "config"
+              ]
+            },
+            "description": "Cek apakah Midtrans Snap aktif beserta client key dan URL script."
+          }
+        },
+        {
+          "name": "Minta Snap Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments/{{order_id}}/snap-token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "{{order_id}}",
+                "snap-token"
+              ]
+            },
+            "description": "Buat/ambil Snap token Midtrans untuk order pending milik pengguna.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sinkronisasi Status Pembayaran",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments/{{order_id}}/sync",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "{{order_id}}",
+                "sync"
+              ]
+            },
+            "description": "Cek status transaksi langsung ke Core API Midtrans (pengganti sementara webhook).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Instruksi Pembayaran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments/{{order_id}}/instructions?user_id={{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "{{order_id}}",
+                "instructions"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{user_id}}"
+                }
+              ]
+            },
+            "description": "Layar instruksi bayar (VA/QRIS/Snap redirect)."
+          }
+        },
+        {
+          "name": "Callback Webhook Midtrans",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/payments/callback",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments",
+                "callback"
+              ]
+            },
+            "description": "Webhook Midtrans. signature_key = SHA512(order_id + status_code + gross_amount + server_key). Isi variabel midtrans_signature terlebih dahulu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"ORD-POSTMAN-0001\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"100000.00\",\n  \"signature_key\": \"{{midtrans_signature}}\",\n  \"transaction_status\": \"settlement\",\n  \"transaction_id\": \"trx-postman-001\",\n  \"payment_type\": \"bank_transfer\",\n  \"fraud_status\": \"accept\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. PC Builder",
+      "item": [
+        {
+          "name": "Validasi Kompatibilitas Rakitan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/builder/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "builder",
+                "validate"
+              ]
+            },
+            "description": "Analisis kompatibilitas (socket, RAM, form factor, daya PSU) dan total harga. Isi variabel product per kategori.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpu\": \"{{product_id}}\",\n  \"motherboard\": \"{{motherboard_id}}\",\n  \"ram\": \"{{ram_id}}\",\n  \"gpu\": \"{{gpu_id}}\",\n  \"ssd\": \"{{ssd_id}}\",\n  \"psu\": \"{{psu_id}}\",\n  \"case\": \"{{case_id}}\",\n  \"build_name\": \"Rakitan Uji Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tambah Rakitan ke Keranjang",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/builder/add-to-cart",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "builder",
+                "add-to-cart"
+              ]
+            },
+            "description": "Masukkan seluruh komponen rakitan yang kompatibel ke keranjang sebagai satu grup build_id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"cpu\": \"{{product_id}}\",\n  \"motherboard\": \"{{motherboard_id}}\",\n  \"ram\": \"{{ram_id}}\",\n  \"gpu\": \"{{gpu_id}}\",\n  \"ssd\": \"{{ssd_id}}\",\n  \"psu\": \"{{psu_id}}\",\n  \"case\": \"{{case_id}}\",\n  \"build_name\": \"Rakitan Uji Postman\",\n  \"quantities\": {\n    \"{{product_id}}\": 1\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ganti Isi Rakitan di Keranjang",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/builder/builds/{{build_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "builder",
+                "builds",
+                "{{build_id}}"
+              ]
+            },
+            "description": "Full-replace isi satu rakitan di keranjang dengan revalidasi kompatibilitas.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"cpu\": \"{{product_id}}\",\n  \"motherboard\": \"{{motherboard_id}}\",\n  \"ram\": \"{{ram_id}}\",\n  \"gpu\": \"{{gpu_id}}\",\n  \"ssd\": \"{{ssd_id}}\",\n  \"psu\": \"{{psu_id}}\",\n  \"case\": \"{{case_id}}\",\n  \"build_name\": \"Rakitan Uji Postman (Revisi)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Alamat & Ulasan",
+      "item": [
+        {
+          "name": "List Alamat",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/addresses?user_id={{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "addresses"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{user_id}}"
+                }
+              ]
+            },
+            "description": "Daftar alamat pengiriman milik pengguna."
+          }
+        },
+        {
+          "name": "Tambah Alamat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/addresses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "addresses"
+              ]
+            },
+            "description": "Tambah alamat (maksimal 5 alamat per akun).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"label\": \"Rumah\",\n  \"recipient\": \"Budi Santoso\",\n  \"phone\": \"081200000002\",\n  \"address\": \"Jl. Contoh No. 1, Denpasar, Bali\",\n  \"city\": \"Denpasar\",\n  \"is_default\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data;",
+                  "  if (item) pm.collectionVariables.set('address_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Alamat",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/addresses/{{address_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "addresses",
+                "{{address_id}}"
+              ]
+            },
+            "description": "Ubah alamat milik pengguna.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"label\": \"Rumah\",\n  \"recipient\": \"Budi Santoso\",\n  \"phone\": \"081200000002\",\n  \"address\": \"Jl. Contoh No. 1, Denpasar, Bali\",\n  \"city\": \"Denpasar\",\n  \"is_default\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Hapus Alamat",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/addresses/{{address_id}}?user_id={{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "addresses",
+                "{{address_id}}"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{user_id}}"
+                }
+              ]
+            },
+            "description": "Hapus alamat milik pengguna."
+          }
+        },
+        {
+          "name": "List Ulasan Produk",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reviews?product_id={{product_id}}&page=1&per_page=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reviews"
+              ],
+              "query": [
+                {
+                  "key": "product_id",
+                  "value": "{{product_id}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Ulasan publik. Filter opsional: product_id, rating, page, per_page (maks 50)."
+          }
+        },
+        {
+          "name": "Tulis Ulasan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reviews",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reviews"
+              ]
+            },
+            "description": "Tambah ulasan produk (rating 1-5, satu ulasan per produk per akun).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id}}\",\n  \"rating\": 5,\n  \"comment\": \"Produk bagus dan pengiriman cepat.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data;",
+                  "  if (item) pm.collectionVariables.set('review_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hapus Ulasan (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reviews/{{review_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reviews",
+                "{{review_id}}"
+              ]
+            },
+            "description": "Admin menghapus ulasan."
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Pengaturan & Upload",
+      "item": [
+        {
+          "name": "Pengaturan Publik",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "settings"
+              ]
+            },
+            "description": "Nilai toko yang aman untuk checkout (ongkir, nama toko, kontak, dll)."
+          }
+        },
+        {
+          "name": "Pengaturan Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "settings"
+              ]
+            },
+            "description": "Seluruh pengaturan toko termasuk PPN, PPh, TTL pembayaran, dan biaya gateway."
+          }
+        },
+        {
+          "name": "Update Pengaturan (Superadmin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superadmin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "settings"
+              ]
+            },
+            "description": "Hanya superadmin. Semua field opsional; nilai baru langsung dipakai checkout dan laporan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipping_fee\": 25000,\n  \"qris_max_amount\": 10000000,\n  \"payment_ttl_hours\": 24,\n  \"credit_card_service_fee_percent\": 2.9,\n  \"ppn_rate\": 11,\n  \"pph_rate\": 0,\n  \"gateway_fee_bank_transfer\": 4000,\n  \"gateway_fee_qris_percent\": 0.7,\n  \"gateway_fee_credit_card_percent\": 2.9,\n  \"store_name\": \"BuildWise PC Store\",\n  \"store_email\": \"halo@buildwise.id\",\n  \"store_phone\": \"0361-1234567\",\n  \"store_address\": \"Bali, Indonesia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upload Gambar Produk/Banner (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/uploads",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "uploads"
+              ]
+            },
+            "description": "Multipart form-data field 'file' (jpg/jpeg/png/webp, maks 5 MB). Mengembalikan data.url.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload Avatar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/uploads/avatar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "uploads",
+                "avatar"
+              ]
+            },
+            "description": "Multipart form-data field 'file' (jpg/jpeg/png/webp, maks 2 MB).",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Admin: Pengguna & Statistik",
+      "item": [
+        {
+          "name": "List Pengguna",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users?role=customer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "customer"
+                }
+              ]
+            },
+            "description": "Daftar pengguna (bisa difilter role)."
+          }
+        },
+        {
+          "name": "Detail Pengguna",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "Detail satu pengguna."
+          }
+        },
+        {
+          "name": "Ubah Role Pengguna (Superadmin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superadmin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}/role",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{user_id}}",
+                "role"
+              ]
+            },
+            "description": "Hanya superadmin; tidak bisa menurunkan role diri sendiri.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tambah Akun (Superadmin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superadmin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            },
+            "description": "Superadmin membuat akun. Password opsional; jika kosong dibuat otomatis dan dikembalikan sekali.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Akun Uji Postman\",\n  \"email\": \"postman.staff@pcstore.id\",\n  \"username\": \"postman_staff\",\n  \"password\": \"Rahasia#123\",\n  \"phone\": \"081234567890\",\n  \"role\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Akun (Superadmin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superadmin_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "Ubah data akun oleh superadmin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"phone\": \"081200000002\",\n  \"role\": \"customer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Hapus Akun (Superadmin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{superadmin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "Hapus akun oleh superadmin."
+          }
+        },
+        {
+          "name": "Statistik Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "stats"
+              ]
+            },
+            "description": "Ringkasan jumlah user, produk, order, pendapatan, dll."
+          }
+        },
+        {
+          "name": "Tren Statistik",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/stats/trend?from=2026-12-01&to=2026-12-22&group=day",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "stats",
+                "trend"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-22"
+                },
+                {
+                  "key": "group",
+                  "value": "day"
+                }
+              ]
+            },
+            "description": "Tren penjualan/order. group=day|month. Format tanggal YYYY-MM-DD."
+          }
+        },
+        {
+          "name": "Produk Terlaris",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/top-products?limit=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "top-products"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Produk terlaris berdasarkan order terbayar pada periode (opsional from, to, limit)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Admin: Keuangan, Audit & Tutup Buku",
+      "item": [
+        {
+          "name": "Laporan Laba Rugi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/profit-loss?from=2026-12-01&to=2026-12-22",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "profit-loss"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-22"
+                }
+              ]
+            },
+            "description": "Laba rugi periode: penjualan, refund, HPP, laba kotor, biaya operasional, PPh estimasi, laba bersih setelah pajak. Tambah &format=csv|xlsx|pdf untuk ekspor."
+          }
+        },
+        {
+          "name": "Laporan PPN Keluaran & Masukan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/tax?from=2026-12-01&to=2026-12-22",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "tax"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-22"
+                }
+              ]
+            },
+            "description": "PPN keluaran, refund, PPN masukan pembelian, dan PPN kurang/lebih bayar. Tambah &format=csv|xlsx|pdf."
+          }
+        },
+        {
+          "name": "Laporan Margin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/margin?from=2026-12-01&to=2026-12-22&group_by=product",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "margin"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-22"
+                },
+                {
+                  "key": "group_by",
+                  "value": "product"
+                }
+              ]
+            },
+            "description": "Margin per produk/kategori/brand (group_by=product|category|brand). Tambah &format=csv|xlsx|pdf."
+          }
+        },
+        {
+          "name": "Laporan Arus Kas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/cash-flow?from=2026-12-01&to=2026-12-22",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "cash-flow"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-22"
+                }
+              ]
+            },
+            "description": "Kas masuk penjualan, refund, pembelian stok, biaya operasional, arus kas bersih. Tambah &format=csv|xlsx|pdf."
+          }
+        },
+        {
+          "name": "Rekonsiliasi Pembayaran",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/reconciliation?from=2026-12-01&to=2026-12-22",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "reconciliation"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-22"
+                }
+              ]
+            },
+            "description": "Rekonsiliasi nominal payment vs total order, status, selisih, biaya gateway, diterima bersih. Tambah &format=csv|xlsx|pdf."
+          }
+        },
+        {
+          "name": "Perbandingan Periode",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/comparison?from=2026-12-01&to=2026-12-22",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "comparison"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-22"
+                }
+              ]
+            },
+            "description": "Perbandingan laba rugi & arus kas dengan periode sebelumnya yang panjangnya sama."
+          }
+        },
+        {
+          "name": "List Biaya Operasional",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/expenses?from=2026-12-01&to=2026-12-22",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-22"
+                }
+              ]
+            },
+            "description": "Biaya operasional pada rentang tanggal."
+          }
+        },
+        {
+          "name": "Tambah Biaya Operasional",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/expenses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "expenses"
+              ]
+            },
+            "description": "Kategori: sewa, gaji, listrik_internet, iklan, pengiriman, administrasi, lainnya. Ditolak 422 jika periode sudah ditutup.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expense_date\": \"2026-12-20\",\n  \"category\": \"iklan\",\n  \"description\": \"Biaya iklan Postman\",\n  \"amount\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data;",
+                  "  if (item) pm.collectionVariables.set('expense_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Biaya Operasional",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/expenses/{{expense_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "expenses",
+                "{{expense_id}}"
+              ]
+            },
+            "description": "Ubah biaya operasional. Ditolak 422 jika tanggal lama/baru berada di periode tertutup.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expense_date\": \"2026-12-20\",\n  \"category\": \"iklan\",\n  \"description\": \"Biaya iklan Postman (Update)\",\n  \"amount\": 125000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Hapus Biaya Operasional",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/expenses/{{expense_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "expenses",
+                "{{expense_id}}"
+              ]
+            },
+            "description": "Hapus biaya operasional (ditolak jika periode sudah ditutup)."
+          }
+        },
+        {
+          "name": "List Pembelian",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/purchases?from=2026-12-01&to=2026-12-22&search=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "purchases"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-22"
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Riwayat pembelian stok pada rentang tanggal. Filter search: supplier, invoice, catatan, produk."
+          }
+        },
+        {
+          "name": "Catat Pembelian",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/purchases",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "purchases"
+              ]
+            },
+            "description": "Catat pembelian: stok bertambah, HPP rata-rata bergerak diperbarui, PPN masukan dihitung. Ditolak 422 jika periode ditutup.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplier\": \"PT Supplier Postman\",\n  \"invoice_number\": \"PO-POSTMAN-001\",\n  \"purchase_date\": \"2026-12-20\",\n  \"notes\": \"Contoh pembelian Postman\",\n  \"tax_rate\": 11,\n  \"tax_included\": false,\n  \"items\": [\n    {\n      \"product_id\": \"{{product_id}}\",\n      \"qty\": 1,\n      \"unit_cost\": 100000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data;",
+                  "  if (item) pm.collectionVariables.set('purchase_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jejak Audit Keuangan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/audit-logs?from=2026-12-01&to=2026-12-22&page=1&per_page=50",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-22"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Jejak audit perubahan biaya, pembelian, status order, pengaturan, dan tutup buku. Filter: from, to, action, search, page, per_page."
+          }
+        },
+        {
+          "name": "List Tutup Buku",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/closings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "closings"
+              ]
+            },
+            "description": "Daftar periode yang sudah ditutup beserta snapshot ringkasan laporan."
+          }
+        },
+        {
+          "name": "Tutup Buku Periode",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/closings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "closings"
+              ]
+            },
+            "description": "Tutup periode YYYY-MM (tidak boleh masa depan / sudah ditutup). Mengunci biaya & pembelian bertanggal di periode itu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": \"{{closing_period}}\",\n  \"notes\": \"Contoh tutup buku Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 'success') {",
+                  "  const item = json.data;",
+                  "  if (item) pm.collectionVariables.set('closing_id', item._id || item.id || item);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buka Kembali Periode",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{finance_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/finance/closings/{{closing_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "finance",
+                "closings",
+                "{{closing_id}}"
+              ]
+            },
+            "description": "Buka kembali periode yang sudah ditutup (snapshot dihapus, tercatat di jejak audit)."
+          }
+        }
+      ]
+    }
+  ]
 }

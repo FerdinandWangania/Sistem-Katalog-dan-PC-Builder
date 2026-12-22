@@ -10,6 +10,7 @@ use App\Models\Promotion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class BrandController extends Controller
 {
@@ -232,10 +233,18 @@ class BrandController extends Controller
      */
     private function productCounts(): array
     {
-        return Product::query()
-            ->get(['brand'])
-            ->groupBy(static fn (Product $product): string => strtolower((string) $product->brand))
-            ->map(static fn ($products): int => $products->count())
-            ->all();
+        $counts = [];
+        $cursor = DB::connection('mongodb')
+            ->getMongoDB()
+            ->selectCollection((new Product)->getTable())
+            ->aggregate([
+                ['$group' => ['_id' => ['$toLower' => '$brand'], 'count' => ['$sum' => 1]]],
+            ]);
+
+        foreach ($cursor as $row) {
+            $counts[(string) $row['_id']] = (int) $row['count'];
+        }
+
+        return $counts;
     }
 }

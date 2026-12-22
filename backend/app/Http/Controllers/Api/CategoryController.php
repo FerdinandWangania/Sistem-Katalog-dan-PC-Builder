@@ -10,6 +10,7 @@ use App\Support\SpecNormalizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
@@ -231,10 +232,19 @@ class CategoryController extends Controller
      */
     private function productCounts(): array
     {
-        return Product::query()
-            ->get(['category'])
-            ->groupBy(static fn (Product $product): string => SpecNormalizer::category($product->category))
-            ->map(static fn ($products): int => $products->count())
-            ->all();
+        $counts = [];
+        $cursor = DB::connection('mongodb')
+            ->getMongoDB()
+            ->selectCollection((new Product)->getTable())
+            ->aggregate([
+                ['$group' => ['_id' => ['$toLower' => '$category'], 'count' => ['$sum' => 1]]],
+            ]);
+
+        foreach ($cursor as $row) {
+            $key = SpecNormalizer::category((string) $row['_id']);
+            $counts[$key] = ($counts[$key] ?? 0) + (int) $row['count'];
+        }
+
+        return $counts;
     }
 }
