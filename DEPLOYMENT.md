@@ -36,14 +36,13 @@ Catatan deployment aktif:
   `--setParameter indexBuildMinAvailableDiskSpaceMB=10` sehingga migrasi jalan. Ini hanya
   cukup untuk data demo; pindah ke MongoDB Atlas M0 bila data membesar.
 - `APP_DEBUG=false`, `LOG_CHANNEL=stderr`, `FRONTEND_URL` sudah ke domain Vercel. **Railway
-  memblokir port SMTP keluar 25/465/587** (sudah diuji: `smtp.gmail.com` timeout), jadi
-  Gmail App Password tidak bisa dipakai dari Railway. Saat ini `MAIL_MAILER=log` sehingga
-  kode OTP registrasi baru hanya terlihat di log Railway
-  (`railway logs --service backend --deployment`). Untuk email asli, pakai relay SMTP
-  lewat port 443 dengan SSL, misalnya SMTP2GO (`mail.smtp2go.com:443`, `MAIL_SCHEME=smtps`),
-  atau mailer `gmail_api` (Gmail API via OAuth2 di HTTPS) yang sudah tersedia di repo —
-  set `MAIL_MAILER=gmail_api`, `GMAIL_OAUTH_CLIENT_ID`, `GMAIL_OAUTH_CLIENT_SECRET`,
-  `GMAIL_OAUTH_REFRESH_TOKEN`, dan `MAIL_FROM_ADDRESS` ke akun Gmail pengirim.
+  memblokir port SMTP keluar 25/465/587**, jadi email dikirim lewat mailer `gmail_api`
+  (Gmail API OAuth2 via HTTPS 443, scope `gmail.send`) dengan pengirim
+  `denandhebat@gmail.com`. OAuth client dan refresh token tersimpan di Railway Variables
+  (`GMAIL_OAUTH_CLIENT_ID`, `GMAIL_OAUTH_CLIENT_SECRET`, `GMAIL_OAUTH_REFRESH_TOKEN`);
+  pengiriman `VerifyEmailMail` sudah terverifikasi. Karena OAuth app `PC Store` masih
+  berstatus **Testing**, refresh token berlaku 7 hari — ulangi consent OAuth atau publish
+  app (butuh homepage/privacy policy URL) untuk token permanen.
 - `MIDTRANS_*` sudah diisi untuk sandbox (`MIDTRANS_IS_PRODUCTION=false`, `MIDTRANS_FINISH_URL`
   ke domain Vercel); `GET /api/payments/config` mengembalikan `gateway.enabled=true`.
   Server key dan client key sudah diverifikasi valid di sandbox (Snap token dan card token
