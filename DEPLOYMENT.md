@@ -40,7 +40,10 @@ Catatan deployment aktif:
   Gmail App Password tidak bisa dipakai dari Railway. Saat ini `MAIL_MAILER=log` sehingga
   kode OTP registrasi baru hanya terlihat di log Railway
   (`railway logs --service backend --deployment`). Untuk email asli, pakai relay SMTP
-  lewat port 443 dengan SSL, misalnya SMTP2GO (`mail.smtp2go.com:443`, `MAIL_SCHEME=smtps`).
+  lewat port 443 dengan SSL, misalnya SMTP2GO (`mail.smtp2go.com:443`, `MAIL_SCHEME=smtps`),
+  atau mailer `gmail_api` (Gmail API via OAuth2 di HTTPS) yang sudah tersedia di repo —
+  set `MAIL_MAILER=gmail_api`, `GMAIL_OAUTH_CLIENT_ID`, `GMAIL_OAUTH_CLIENT_SECRET`,
+  `GMAIL_OAUTH_REFRESH_TOKEN`, dan `MAIL_FROM_ADDRESS` ke akun Gmail pengirim.
 - `MIDTRANS_*` sudah diisi untuk sandbox (`MIDTRANS_IS_PRODUCTION=false`, `MIDTRANS_FINISH_URL`
   ke domain Vercel); `GET /api/payments/config` mengembalikan `gateway.enabled=true`.
   Server key dan client key sudah diverifikasi valid di sandbox (Snap token dan card token
@@ -137,6 +140,15 @@ Opsional (pembayaran):
 > **Relay email yang bisa dipakai di Railway:** daftar gratis di <https://www.smtp2go.com/>,
 > verifikasi alamat pengirim di **Sending → Verified Senders**, buat SMTP user di
 > **Sending → SMTP Users**, lalu isi variabel `MAIL_*` di atas dan `MAIL_MAILER=smtp`.
+>
+> **Opsi Gmail API (OAuth2, HTTPS):** mailer `gmail_api` tersedia di
+> `App\Mail\Transport\GmailApiTransport` (tanpa port SMTP). Buat OAuth client di Google
+> Cloud, aktifkan Gmail API, minta scope `https://www.googleapis.com/auth/gmail.send`,
+> dapatkan refresh token, lalu set `MAIL_MAILER=gmail_api`, `GMAIL_OAUTH_CLIENT_ID`,
+> `GMAIL_OAUTH_CLIENT_SECRET`, `GMAIL_OAUTH_REFRESH_TOKEN`, dan `MAIL_FROM_ADDRESS` =
+> alamat Gmail yang mengotorisasi. Di OAuth consent screen tipe External, status Testing
+> membuat refresh token hangus setelah 7 hari; klik **Publish app** (atau pakai mode
+> Personal) agar token tidak kedaluwarsa 7 hari.
 
 ### 2.3 Volume untuk upload
 
@@ -233,7 +245,7 @@ npx vercel --prod
 | Gambar upload 404 setelah redeploy | Volume `/app/storage` belum dipasang atau `APP_URL` salah. |
 | CORS error di browser | `config/cors.php` sudah `allowed_origins = ['*']`; pastikan `VITE_API_BASE_URL` menunjuk domain Railway, bukan `localhost`. |
 | Refresh halaman Vercel 404 | Pastikan `frontend/vercel.json` ikut ter-deploy dan Root Directory = `frontend`. |
-| OTP tidak diterima / `Connection timed out smtp.gmail.com:587` | Railway memblokir port SMTP keluar 25/465/587; Gmail App Password tidak bisa dipakai. Gunakan relay SMTP lewat port 443 SSL (SMTP2GO: `mail.smtp2go.com`, port `443`, `MAIL_SCHEME=smtps`) atau `MAIL_MAILER=log` untuk demo. |
+| OTP tidak diterima / `Connection timed out smtp.gmail.com:587` | Railway memblokir port SMTP keluar 25/465/587; Gmail App Password tidak bisa dipakai. Gunakan relay SMTP lewat port 443 SSL (SMTP2GO: `mail.smtp2go.com`, port `443`, `MAIL_SCHEME=smtps`), mailer `gmail_api` (Gmail API OAuth2 via HTTPS), atau `MAIL_MAILER=log` untuk demo. |
 | Reset password mengarah ke localhost | `FRONTEND_URL` masih default; ubah ke domain Vercel lalu redeploy. |
 | Midtrans tidak muncul | `MIDTRANS_SERVER_KEY`/`MIDTRANS_CLIENT_KEY` kosong; cek `GET /api/payments/config`. |
 | Webhook Midtrans tidak masuk | Set Notification URL ke `https://<railway>/api/payments/callback`. |
