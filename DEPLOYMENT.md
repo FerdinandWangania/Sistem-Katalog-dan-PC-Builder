@@ -13,6 +13,9 @@ Arsitektur produksi:
 > read-only (kecuali `/tmp`), upload tidak persisten, dan runtime komunitas `vercel-php`
 > sudah diarsipkan — ekstensi `mongodb` bahkan hilang di PHP 8.4/8.5.
 
+> **PHP 8.4 wajib.** `composer.lock` mengunci Laravel 13.33 + Symfony 8.1 yang mensyaratkan
+> PHP ≥ 8.4.1, jadi `backend/Dockerfile` memakai `php:8.4-cli-bookworm`, bukan 8.3.
+
 ---
 
 ## 1. MongoDB Atlas

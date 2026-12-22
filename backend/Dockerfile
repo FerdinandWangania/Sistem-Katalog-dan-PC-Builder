@@ -1,6 +1,6 @@
 # BuildWise backend — Laravel 13 + MongoDB di Railway
 # Root directory service Railway harus diarahkan ke folder `backend/`.
-FROM php:8.3-cli-bookworm
+FROM php:8.4-cli-bookworm
 
 # Dependensi sistem untuk ekstensi PHP dan Composer
 RUN apt-get update && apt-get install -y --no-install-recommends \
