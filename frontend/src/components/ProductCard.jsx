@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   AudioLines,
   Box,
@@ -124,15 +124,18 @@ export function CategoryArt({ category, className = '', compact = false }) {
 }
 
 export function ProductCard({ product, onAdd, wishlisted, onWish, minimal = false }) {
+  const location = useLocation();
   if (!product) return null;
   const pct = discountPercent(product);
   const stock = product.stock;
   const label = categoryLabel(product.category);
+  const from = `${location.pathname}${location.search}`;
 
   return (
     <div className="group relative flex h-full flex-col rounded-[20px] border border-border bg-surface text-ink transition-colors focus-within:border-primary hover:border-primary">
       <Link
         to={`/produk/${product._id || product.id}`}
+        state={{ from }}
         className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] no-underline outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         aria-label={`Lihat ${product.name}`}
       >

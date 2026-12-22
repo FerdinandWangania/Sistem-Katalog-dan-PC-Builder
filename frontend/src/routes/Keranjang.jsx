@@ -528,6 +528,7 @@ function KeranjangInner() {
                       </p>
                       <Link
                         to={`/produk/${item.product_id}`}
+                        state={{ from: '/keranjang' }}
                         title={p.name || 'Produk'}
                         className="mt-0.5 block truncate py-0.5 text-[0.92rem] font-bold text-ink no-underline hover:text-primary"
                       >

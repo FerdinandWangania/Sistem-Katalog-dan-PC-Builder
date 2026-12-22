@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -54,6 +54,7 @@ function powerOf(product) {
 function DetailInner() {
   const toast = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
   const [searchParams] = useSearchParams();
 
@@ -176,9 +177,19 @@ function DetailInner() {
     }
   };
 
+  const stateFrom = typeof location.state?.from === 'string' && location.state.from.startsWith('/')
+    ? location.state.from
+    : null;
+  const fallbackPath = isBuilder ? returnTo : (stateFrom || '/katalog');
+
+  // Kembali ke halaman asal user (katalog, beranda, paket, keranjang, builder, dll).
   const goBack = () => {
-    if (window.history.length > 1) navigate(-1);
-    else navigate(isBuilder ? returnTo : '/katalog');
+    const historyIndex = window.history.state?.idx;
+    if (typeof historyIndex === 'number' && historyIndex > 0) {
+      navigate(-1);
+      return;
+    }
+    navigate(fallbackPath);
   };
 
   const chooseComponent = () => {
@@ -248,7 +259,7 @@ function DetailInner() {
           onClick={goBack}
           className="inline-flex min-h-10 items-center gap-1 rounded-full border border-border bg-surface px-3 text-[0.82rem] font-bold text-secondary transition-colors hover:text-ink"
         >
-          <ChevronLeft className="h-4 w-4" /> Kembali ke {isBuilder ? 'Builder' : 'Katalog'}
+          <ChevronLeft className="h-4 w-4" /> Kembali
         </button>
         <nav aria-label="breadcrumb" className="flex flex-wrap items-center gap-2 text-[0.8rem]">
           <Link to="/" className="py-1 text-secondary no-underline hover:text-ink">
@@ -287,9 +298,9 @@ function DetailInner() {
           <EmptyState title="Produk tidak ditemukan">
             <p className="text-[0.85rem]">Produk yang kamu cari tidak ada atau sudah dihapus.</p>
             <div className="mt-2 flex justify-center gap-2">
-              <Link to="/katalog" className={btnClasses('primary', 'sm')}>
-                <ArrowLeft className="w-4 h-4" /> Kembali ke Katalog
-              </Link>
+              <button type="button" onClick={goBack} className={btnClasses('primary', 'sm')}>
+                <ArrowLeft className="w-4 h-4" /> Kembali
+              </button>
               <Link to="/" className={btnClasses('secondary', 'sm')}>
                 Beranda
               </Link>
@@ -501,7 +512,7 @@ function DetailInner() {
                     {outOfStock ? 'STOK HABIS' : slot ? `PILIH UNTUK ${slot.toUpperCase()}` : 'PILIH KOMPONEN'}
                   </button>
                   <button className={btnClasses('secondary', null, 'w-full')} onClick={goBack}>
-                    <ArrowLeft className="w-4 h-4" /> Kembali{slot ? ` ke slot ${slot}` : ''}
+                    <ArrowLeft className="w-4 h-4" /> Kembali
                   </button>
                 </div>
               ) : (

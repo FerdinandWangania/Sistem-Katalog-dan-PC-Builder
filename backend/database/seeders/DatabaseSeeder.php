@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             ProductSeeder::class,
             BrandSeeder::class,
             PrebuiltPackageSeeder::class,
+            PackageImageSeeder::class,
             PromotionSeeder::class,
             PromoCodeSeeder::class,
         ]);

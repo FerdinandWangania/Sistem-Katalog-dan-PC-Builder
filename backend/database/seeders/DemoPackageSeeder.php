@@ -59,6 +59,8 @@ class DemoPackageSeeder extends Seeder
             ],
         );
 
+        $this->call(PackageImageSeeder::class);
+
         $this->command->info('✓ Paket prebuilt demo berhasil di-seed (idempotent).');
     }
 

@@ -188,6 +188,7 @@ export default function PaketDetail() {
                         </span>
                         <Link
                           to={`/produk/${productId}`}
+                          state={{ from: `/paket/${id}` }}
                           className="line-clamp-2 py-0.5 font-semibold text-ink no-underline hover:text-primary sm:line-clamp-1"
                           title={product.name}
                         >

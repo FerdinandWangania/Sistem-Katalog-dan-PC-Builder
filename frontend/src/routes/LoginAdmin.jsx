@@ -136,7 +136,7 @@ export default function LoginAdmin() {
               className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border bg-subtle px-4 py-3 text-left text-[0.9rem] font-bold text-ink transition hover:border-primary/50"
             >
               <span>
-                Akun demo untuk juri
+                Akun demo
                 <span className="block text-[0.72rem] font-normal text-muted">
                   Klik untuk melihat akun per role
                 </span>
