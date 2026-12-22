@@ -1,0 +1,67 @@
+services:
+  - type: web
+    name: buildwise-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: BuildWise
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: DB_CONNECTION
+        value: mongodb
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DATABASE
+        value: pc_store
+      - key: SESSION_DRIVER
+        value: file
+      - key: CACHE_STORE
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: FILESYSTEM_DISK
+        value: public
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_TTL
+        value: "43200"
+      - key: PPN_RATE
+        value: "11"
+      - key: PPH_RATE
+        value: "0"
+      - key: PAYMENT_STATUS_SYNC_ENABLED
+        value: "true"
+      - key: MIDTRANS_SERVER_KEY
+        sync: false
+      - key: MIDTRANS_CLIENT_KEY
+        sync: false
+      - key: MIDTRANS_IS_PRODUCTION
+        value: "false"
+      - key: MIDTRANS_FINISH_URL
+        sync: false
+      - key: MAIL_MAILER
+        value: log
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: BuildWise
+      - key: GOOGLE_CLIENT_ID
+        sync: false
