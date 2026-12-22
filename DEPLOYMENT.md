@@ -1,0 +1,200 @@
+# Deployment — BuildWise PC Store
+
+Arsitektur produksi:
+
+| Bagian | Host | Keterangan |
+| --- | --- | --- |
+| Frontend React + Vite | **Vercel** | Static build, SPA rewrite ke `index.html` |
+| Backend Laravel 13 | **Railway** (Docker) | Butuh ekstensi PHP `mongodb`, filesystem persisten untuk upload |
+| Database MongoDB | **MongoDB Atlas** (M0 gratis) | MongoDB lokal tidak bisa dipakai dari cloud |
+| Gambar upload | Railway Volume di `/app/storage` | Tanpa volume, file hilang setiap redeploy |
+
+> Backend sengaja tidak ditaruh di Vercel. Vercel adalah platform serverless: filesystem
+> read-only (kecuali `/tmp`), upload tidak persisten, dan runtime komunitas `vercel-php`
+> sudah diarsipkan — ekstensi `mongodb` bahkan hilang di PHP 8.4/8.5.
+
+---
+
+## 1. MongoDB Atlas
+
+1. Daftar di <https://www.mongodb.com/cloud/atlas/register>.
+2. **Create** cluster → pilih **M0 Free** → region **Singapore (ap-southeast-1)**.
+3. **Database Access** → **Add New Database User**:
+   - Authentication: Password
+   - Username: `buildwise`
+   - Password: buat password kuat, simpan di password manager
+   - Role: **Read and write to any database**
+4. **Network Access** → **Add IP Address** → **Allow access from anywhere** (`0.0.0.0/0`).
+   Railway memakai IP keluar yang berubah, jadi allowlist per-IP tidak praktis.
+5. **Connect** → **Drivers** → salin connection string:
+
+   ```text
+   mongodb+srv://buildwise:<password>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+   ```
+
+   Ganti `<password>` dengan password asli. Kalau password mengandung karakter
+   `@ : / ? # [ ] %`, URL-encode dulu (contoh `@` → `%40`).
+
+---
+
+## 2. Backend di Railway
+
+### 2.1 Buat service
+
+1. Buka <https://railway.com/new> → **Deploy from GitHub repo** → pilih repo ini.
+2. Buka service → **Settings** → **Source**:
+   - **Root Directory**: `backend`
+   - Branch: `main` (atau branch PR yang sedang diuji)
+3. Railway otomatis memakai `backend/Dockerfile` dan `backend/railway.json`.
+
+### 2.2 Environment variables
+
+Buka tab **Variables**, tambahkan:
+
+| Variabel | Nilai |
+| --- | --- |
+| `APP_NAME` | `BuildWise` |
+| `APP_ENV` | `production` |
+| `APP_DEBUG` | `false` (lihat catatan OTP di bawah) |
+| `APP_KEY` | hasil `php artisan key:generate --show` |
+| `APP_URL` | `https://<domain-railway>` (isi setelah generate domain) |
+| `FRONTEND_URL` | `https://<domain-vercel>` (isi setelah Vercel jadi) |
+| `JWT_SECRET` | `php -r "echo bin2hex(random_bytes(32));"` |
+| `JWT_TTL` | `43200` (menit = 30 hari) |
+| `LOG_CHANNEL` | `stderr` |
+| `LOG_LEVEL` | `info` |
+| `DB_CONNECTION` | `mongodb` |
+| `MONGODB_URI` | connection string Atlas dari langkah 1 |
+| `MONGODB_DATABASE` | `pc_store` |
+| `SESSION_DRIVER` | `file` |
+| `CACHE_STORE` | `file` |
+| `QUEUE_CONNECTION` | `sync` |
+| `FILESYSTEM_DISK` | `local` |
+| `MAIL_MAILER` | `smtp` (atau `log` untuk demo) |
+| `MAIL_HOST` | `smtp.gmail.com` |
+| `MAIL_PORT` | `587` |
+| `MAIL_USERNAME` | alamat Gmail pengirim |
+| `MAIL_PASSWORD` | App Password Gmail 16 karakter |
+| `MAIL_FROM_ADDRESS` | alamat Gmail pengirim |
+| `MAIL_FROM_NAME` | `BuildWise` |
+
+Opsional (pembayaran):
+
+| Variabel | Nilai |
+| --- | --- |
+| `MIDTRANS_SERVER_KEY` | `SB-Mid-server-...` (sandbox) atau key production |
+| `MIDTRANS_CLIENT_KEY` | client key Midtrans |
+| `MIDTRANS_IS_PRODUCTION` | `false` untuk sandbox |
+| `MIDTRANS_FINISH_URL` | `https://<domain-vercel>/orders/finish` |
+| `PAYMENT_STATUS_SYNC_ENABLED` | `true` |
+
+> **OTP saat demo:** kalau `MAIL_MAILER=log`, kode OTP hanya masuk ke log Railway.
+> Untuk demo cepat, set `APP_DEBUG=true` agar `data.otp` ikut di respons register
+> (jangan dipakai di produksi sungguhan). Cara aman: isi SMTP Gmail.
+
+### 2.3 Volume untuk upload
+
+1. Service → **Settings** → **Volumes** → **Add Volume**.
+2. Mount path: `/app/storage`.
+3. Redeploy. Entrypoint akan membuat subfolder yang dibutuhkan dan menjalankan
+   `php artisan storage:link`.
+
+### 2.4 Domain publik
+
+1. **Settings** → **Networking** → **Generate Domain**.
+2. Salin URL, misalnya `https://buildwise-api-production.up.railway.app`.
+3. Isi `APP_URL` dengan URL itu, lalu **Redeploy**.
+
+Cek cepat: buka `https://<domain-railway>/api` — harus membalas `{"status":"success", ...}`.
+
+### 2.5 Isi data awal
+
+Sekali saja, setelah service hidup. Pakai Railway CLI:
+
+```sh
+npm i -g @railway/cli
+railway login
+railway link            # pilih project + service backend
+railway ssh php artisan db:seed --force
+```
+
+Atau jalankan dari mesin lokal dengan environment Railway:
+
+```sh
+railway run php artisan db:seed --force
+```
+
+Akun seed ada di `README.md` (superadmin/admin/keuangan/customer).
+
+---
+
+## 3. Frontend di Vercel
+
+1. Buka <https://vercel.com/new> → import repo GitHub yang sama.
+2. **Root Directory**: `frontend`.
+3. Framework terdeteksi **Vite**; biarkan:
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+4. **Environment Variables**:
+
+   | Variabel | Nilai |
+   | --- | --- |
+   | `VITE_API_BASE_URL` | `https://<domain-railway>/api` |
+   | `VITE_USE_MOCK` | `false` |
+   | `VITE_GOOGLE_CLIENT_ID` | opsional |
+
+5. **Deploy**, lalu salin domain produksi (`https://<project>.vercel.app`).
+6. Kembali ke Railway, set `FRONTEND_URL` ke domain Vercel, lalu **Redeploy** backend
+   agar tautan reset password dan email mengarah ke alamat yang benar.
+
+`frontend/vercel.json` sudah mengatur SPA rewrite supaya refresh di `/katalog`,
+`/admin/...`, dan route lain tidak 404.
+
+### Deploy lewat CLI (opsional)
+
+```sh
+cd frontend
+npx vercel login
+npx vercel --prod
+```
+
+---
+
+## 4. Checklist verifikasi
+
+- [ ] `GET https://<railway>/api` → `status: success`
+- [ ] `GET https://<vercel>` → halaman home tampil, bukan 404
+- [ ] Refresh di `/katalog` dan `/login` tetap tampil
+- [ ] Register akun baru → OTP masuk email (atau muncul di respons bila `APP_DEBUG=true`)
+- [ ] Login customer dan admin (`/login-admin`)
+- [ ] Katalog memuat produk hasil seeder
+- [ ] Upload avatar/produk berhasil, gambar bisa dibuka setelah redeploy
+- [ ] Checkout membuat order (Midtrans hanya jika key diisi)
+- [ ] Log Railway bersih dari error 500
+
+---
+
+## 5. Troubleshooting
+
+| Gejala | Penyebab dan solusi |
+| --- | --- |
+| Deploy gagal: `APP_KEY belum di-set` | Isi `APP_KEY` di Variables Railway. |
+| 500 di semua endpoint | Cek log Railway. Biasanya `MONGODB_URI` salah atau IP Atlas belum di-allow. |
+| `Authentication failed` MongoDB | Password salah atau karakter khusus belum di-URL-encode. |
+| `could not find driver mongodb` | Image dibangun bukan dari `backend/Dockerfile`. Set Root Directory ke `backend`. |
+| Gambar upload 404 setelah redeploy | Volume `/app/storage` belum dipasang atau `APP_URL` salah. |
+| CORS error di browser | `config/cors.php` sudah `allowed_origins = ['*']`; pastikan `VITE_API_BASE_URL` menunjuk domain Railway, bukan `localhost`. |
+| Refresh halaman Vercel 404 | Pastikan `frontend/vercel.json` ikut ter-deploy dan Root Directory = `frontend`. |
+| OTP tidak diterima | `MAIL_MAILER=log` → cek log Railway, atau isi SMTP Gmail dengan App Password. |
+| Reset password mengarah ke localhost | `FRONTEND_URL` masih default; ubah ke domain Vercel lalu redeploy. |
+| Midtrans tidak muncul | `MIDTRANS_SERVER_KEY`/`MIDTRANS_CLIENT_KEY` kosong; cek `GET /api/payments/config`. |
+| Webhook Midtrans tidak masuk | Set Notification URL ke `https://<railway>/api/payments/callback`. |
+
+---
+
+## 6. Catatan keamanan
+
+- Jangan commit `.env`, `APP_KEY`, `JWT_SECRET`, atau Midtrans Server Key.
+- Set `APP_DEBUG=false` di produksi; debug membocorkan stack trace dan environment.
+- Ganti password akun seed setelah demo.
+- Batasi akses Atlas bila nanti punya IP statis (Railway private networking / proxy).
