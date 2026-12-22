@@ -40,8 +40,8 @@ Catatan deployment aktif:
   (`railway logs --service backend --deployment`) sampai SMTP diisi.
 - `MIDTRANS_*` sudah diisi untuk sandbox (`MIDTRANS_IS_PRODUCTION=false`, `MIDTRANS_FINISH_URL`
   ke domain Vercel); `GET /api/payments/config` mengembalikan `gateway.enabled=true`.
-  Pastikan `MIDTRANS_CLIENT_KEY` diambil dari environment **Sandbox** (berawalan
-  `SB-Mid-client-`) dan Notification URL di dashboard Midtrans mengarah ke
+  Server key dan client key sudah diverifikasi valid di sandbox (Snap token dan card token
+  berhasil dibuat). Notification URL di dashboard Midtrans harus mengarah ke
   `https://backend-production-be346a41.up.railway.app/api/payments/callback`.
 - Env frontend: `VITE_API_BASE_URL=https://backend-production-be346a41.up.railway.app/api`,
   `VITE_USE_MOCK=false`.
