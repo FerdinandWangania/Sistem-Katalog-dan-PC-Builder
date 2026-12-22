@@ -20,6 +20,11 @@ Arsitektur produksi:
 
 ## 1. MongoDB Atlas
 
+> Alternatif: Railway punya database MongoDB bawaan (menu **+ New → Database → MongoDB**).
+> Namun di plan trial volume dibatasi 500 MB dan MongoDB menolak membuat index
+> (`available disk space ... less than required minimum of 524288000`). Pakai Atlas M0
+> yang gratis, atau upgrade Railway ke Hobby lalu resize volume ke ≥ 5 GB.
+
 1. Daftar di <https://www.mongodb.com/cloud/atlas/register>.
 2. **Create** cluster → pilih **M0 Free** → region **Singapore (ap-southeast-1)**.
 3. **Database Access** → **Add New Database User**:
@@ -184,6 +189,8 @@ npx vercel --prod
 | Deploy gagal: `APP_KEY belum di-set` | Isi `APP_KEY` di Variables Railway. |
 | 500 di semua endpoint | Cek log Railway. Biasanya `MONGODB_URI` salah atau IP Atlas belum di-allow. |
 | `Authentication failed` MongoDB | Password salah atau karakter khusus belum di-URL-encode. |
+| `migrate` gagal: `available disk space ... less than required minimum of 524288000` | Volume MongoDB Railway trial dibatasi 500 MB; MongoDB menolak index build. Pakai MongoDB Atlas M0 (gratis) dan set `MONGODB_URI` ke Atlas, atau upgrade ke Hobby lalu resize volume ke ≥ 5 GB. |
+| Data kosong setelah migrate | Jalankan seeder: `railway run php artisan db:seed --force` dari folder `backend`. |
 | `could not find driver mongodb` | Image dibangun bukan dari `backend/Dockerfile`. Set Root Directory ke `backend`. |
 | Gambar upload 404 setelah redeploy | Volume `/app/storage` belum dipasang atau `APP_URL` salah. |
 | CORS error di browser | `config/cors.php` sudah `allowed_origins = ['*']`; pastikan `VITE_API_BASE_URL` menunjuk domain Railway, bukan `localhost`. |
