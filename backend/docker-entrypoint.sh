@@ -3,6 +3,12 @@ set -e
 
 cd /var/www/html
 
+# Railway dapat memuat lebih dari satu MPM saat runtime pada image php:*-apache.
+# mod_php membutuhkan prefork, jadi matikan MPM lain sebelum Apache dijalankan.
+a2dismod mpm_event mpm_worker >/dev/null 2>&1 || true
+rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*
+a2enmod mpm_prefork >/dev/null 2>&1 || true
+
 # Platform seperti Railway/Render mengisi PORT; default 8080.
 PORT="${PORT:-8080}"
 sed -ri "s/Listen 80/Listen ${PORT}/g" /etc/apache2/ports.conf
