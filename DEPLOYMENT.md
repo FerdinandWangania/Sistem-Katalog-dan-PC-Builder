@@ -35,9 +35,12 @@ Catatan deployment aktif:
   disk < 500 MB. Start command service MongoDB sudah ditambah
   `--setParameter indexBuildMinAvailableDiskSpaceMB=10` sehingga migrasi jalan. Ini hanya
   cukup untuk data demo; pindah ke MongoDB Atlas M0 bila data membesar.
-- `APP_DEBUG=false`, `LOG_CHANNEL=stderr`, `MAIL_MAILER=log`, `FRONTEND_URL` sudah ke domain
-  Vercel. Kode OTP registrasi baru hanya terlihat di log Railway
-  (`railway logs --service backend --deployment`) sampai SMTP diisi.
+- `APP_DEBUG=false`, `LOG_CHANNEL=stderr`, `FRONTEND_URL` sudah ke domain Vercel. **Railway
+  memblokir port SMTP keluar 25/465/587** (sudah diuji: `smtp.gmail.com` timeout), jadi
+  Gmail App Password tidak bisa dipakai dari Railway. Saat ini `MAIL_MAILER=log` sehingga
+  kode OTP registrasi baru hanya terlihat di log Railway
+  (`railway logs --service backend --deployment`). Untuk email asli, pakai relay SMTP
+  lewat port 443 dengan SSL, misalnya SMTP2GO (`mail.smtp2go.com:443`, `MAIL_SCHEME=smtps`).
 - `MIDTRANS_*` sudah diisi untuk sandbox (`MIDTRANS_IS_PRODUCTION=false`, `MIDTRANS_FINISH_URL`
   ke domain Vercel); `GET /api/payments/config` mengembalikan `gateway.enabled=true`.
   Server key dan client key sudah diverifikasi valid di sandbox (Snap token dan card token
@@ -109,11 +112,12 @@ Buka tab **Variables**, tambahkan:
 | `QUEUE_CONNECTION` | `sync` |
 | `FILESYSTEM_DISK` | `local` |
 | `MAIL_MAILER` | `smtp` (atau `log` untuk demo) |
-| `MAIL_HOST` | `smtp.gmail.com` |
-| `MAIL_PORT` | `587` |
-| `MAIL_USERNAME` | alamat Gmail pengirim |
-| `MAIL_PASSWORD` | App Password Gmail 16 karakter |
-| `MAIL_FROM_ADDRESS` | alamat Gmail pengirim |
+| `MAIL_HOST` | `mail.smtp2go.com` (Gmail SMTP diblokir Railway) |
+| `MAIL_PORT` | `443` |
+| `MAIL_SCHEME` | `smtps` (SSL/implicit TLS untuk port 443) |
+| `MAIL_USERNAME` | SMTP username dari SMTP2GO |
+| `MAIL_PASSWORD` | SMTP password dari SMTP2GO |
+| `MAIL_FROM_ADDRESS` | alamat pengirim yang sudah diverifikasi di SMTP2GO |
 | `MAIL_FROM_NAME` | `BuildWise` |
 
 Opsional (pembayaran):
@@ -128,7 +132,11 @@ Opsional (pembayaran):
 
 > **OTP saat demo:** kalau `MAIL_MAILER=log`, kode OTP hanya masuk ke log Railway.
 > Untuk demo cepat, set `APP_DEBUG=true` agar `data.otp` ikut di respons register
-> (jangan dipakai di produksi sungguhan). Cara aman: isi SMTP Gmail.
+> (jangan dipakai di produksi sungguhan). Cara aman: pakai relay SMTP port 443 (SMTP2GO).
+>
+> **Relay email yang bisa dipakai di Railway:** daftar gratis di <https://www.smtp2go.com/>,
+> verifikasi alamat pengirim di **Sending → Verified Senders**, buat SMTP user di
+> **Sending → SMTP Users**, lalu isi variabel `MAIL_*` di atas dan `MAIL_MAILER=smtp`.
 
 ### 2.3 Volume untuk upload
 
@@ -225,7 +233,7 @@ npx vercel --prod
 | Gambar upload 404 setelah redeploy | Volume `/app/storage` belum dipasang atau `APP_URL` salah. |
 | CORS error di browser | `config/cors.php` sudah `allowed_origins = ['*']`; pastikan `VITE_API_BASE_URL` menunjuk domain Railway, bukan `localhost`. |
 | Refresh halaman Vercel 404 | Pastikan `frontend/vercel.json` ikut ter-deploy dan Root Directory = `frontend`. |
-| OTP tidak diterima | `MAIL_MAILER=log` → cek log Railway, atau isi SMTP Gmail dengan App Password. |
+| OTP tidak diterima / `Connection timed out smtp.gmail.com:587` | Railway memblokir port SMTP keluar 25/465/587; Gmail App Password tidak bisa dipakai. Gunakan relay SMTP lewat port 443 SSL (SMTP2GO: `mail.smtp2go.com`, port `443`, `MAIL_SCHEME=smtps`) atau `MAIL_MAILER=log` untuk demo. |
 | Reset password mengarah ke localhost | `FRONTEND_URL` masih default; ubah ke domain Vercel lalu redeploy. |
 | Midtrans tidak muncul | `MIDTRANS_SERVER_KEY`/`MIDTRANS_CLIENT_KEY` kosong; cek `GET /api/payments/config`. |
 | Webhook Midtrans tidak masuk | Set Notification URL ke `https://<railway>/api/payments/callback`. |
