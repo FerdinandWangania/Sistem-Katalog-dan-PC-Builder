@@ -67,6 +67,38 @@ final class ReportTemplate
      * @param  array{name: string, role: string}  $actor
      * @param  array<string, mixed>  $report
      */
+    public static function pdf(array $store, array $actor, array $report): string
+    {
+        $storeName = self::storeName($store);
+
+        return PdfWriter::buildReport([
+            'sheet' => $report['sheet'],
+            'logo_path' => public_path('images/buildwise-logo.png'),
+            'store_name' => $storeName,
+            'store_contact' => self::contactLine($store),
+            'title' => $report['title'],
+            'period' => $report['period'],
+            'printed_by' => $actor['name'],
+            'printed_at' => self::printedAt(),
+            'meta' => $report['meta'],
+            'columns' => $report['columns'],
+            'rows' => $report['rows'],
+            'totals' => $report['totals'] ?? null,
+            'notes' => $report['notes'] ?? [],
+            'signature' => [
+                'label' => 'Dibuat oleh,',
+                'name' => $actor['name'],
+                'role' => $actor['role'] !== $actor['name'] ? $actor['role'] : '',
+            ],
+            'footer' => 'Dokumen ini dihasilkan otomatis oleh '.$storeName.'.',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $store
+     * @param  array{name: string, role: string}  $actor
+     * @param  array<string, mixed>  $report
+     */
     public static function csv(array $store, array $actor, array $report): string
     {
         $storeName = self::storeName($store);

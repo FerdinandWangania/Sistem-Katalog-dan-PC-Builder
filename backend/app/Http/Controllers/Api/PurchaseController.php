@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Services\FinanceAuditService;
+use App\Services\PeriodClosingService;
 use App\Services\PurchaseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +22,11 @@ use Throwable;
  */
 class PurchaseController extends Controller
 {
-    public function __construct(private readonly PurchaseService $purchases) {}
+    public function __construct(
+        private readonly PurchaseService $purchases,
+        private readonly PeriodClosingService $closings,
+        private readonly FinanceAuditService $audit,
+    ) {}
 
     /**
      * Daftar pembelian terbaru (maksimal 200 catatan).
@@ -104,11 +110,16 @@ class PurchaseController extends Controller
             'invoice_number' => ['nullable', 'string', 'max:100'],
             'purchase_date' => ['required', 'date'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:30'],
+            'tax_included' => ['sometimes', 'boolean'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'string', 'distinct'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:100000'],
             'items.*.unit_cost' => ['required', 'numeric', 'min:1'],
         ]);
+
+        $purchaseDate = Carbon::parse($validated['purchase_date'])->startOfDay();
+        $this->closings->assertOpen($purchaseDate, 'purchase_date');
 
         $productIds = array_map(
             static fn (array $item): string => (string) $item['product_id'],
@@ -136,16 +147,20 @@ class PurchaseController extends Controller
 
         $notes = trim((string) ($validated['notes'] ?? ''));
         $invoice = trim((string) ($validated['invoice_number'] ?? ''));
+        $taxRate = (float) ($validated['tax_rate'] ?? 0);
+        $taxIncluded = (bool) ($validated['tax_included'] ?? false);
 
         try {
             $purchase = $this->purchases->record(
                 supplier: trim($validated['supplier']),
                 invoiceNumber: $invoice !== '' ? $invoice : null,
-                purchaseDate: Carbon::parse($validated['purchase_date'])->startOfDay(),
+                purchaseDate: $purchaseDate,
                 items: $validated['items'],
                 products: $products,
                 notes: $notes !== '' ? $notes : null,
                 user: $request->user(),
+                taxRate: $taxRate,
+                taxIncluded: $taxIncluded,
             );
         } catch (Throwable $exception) {
             report($exception);
@@ -155,6 +170,24 @@ class PurchaseController extends Controller
                 'message' => 'Pembelian gagal disimpan. Perubahan stok dibatalkan.',
             ], 500);
         }
+
+        $this->audit->log(
+            'purchase.created',
+            'Pembelian stok dari '.$purchase->supplier.($purchase->invoice_number ? " ({$purchase->invoice_number})" : ''),
+            $request->user(),
+            'purchase',
+            (string) $purchase->_id,
+            (float) ($purchase->grand_total ?? $purchase->total_amount),
+            null,
+            [
+                'supplier' => $purchase->supplier,
+                'invoice_number' => $purchase->invoice_number,
+                'total_amount' => (float) $purchase->total_amount,
+                'tax_amount' => (float) ($purchase->tax_amount ?? 0),
+                'grand_total' => (float) ($purchase->grand_total ?? $purchase->total_amount),
+                'total_qty' => (int) $purchase->total_qty,
+            ],
+        );
 
         return response()->json([
             'status' => 'success',
@@ -191,6 +224,11 @@ class PurchaseController extends Controller
             ], $items),
             'total_amount' => (float) $purchase->total_amount,
             'total_qty' => (int) $purchase->total_qty,
+            'tax_rate' => (float) ($purchase->tax_rate ?? 0),
+            'tax_included' => (bool) ($purchase->tax_included ?? false),
+            'tax_amount' => (float) ($purchase->tax_amount ?? 0),
+            'dpp_amount' => (float) ($purchase->dpp_amount ?? $purchase->total_amount),
+            'grand_total' => (float) ($purchase->grand_total ?? $purchase->total_amount),
             'created_by' => $purchase->created_by,
             'created_by_name' => $purchase->created_by_name,
             'created_at' => $purchase->created_at?->toIso8601String(),

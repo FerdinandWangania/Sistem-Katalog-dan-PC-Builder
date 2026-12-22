@@ -16,6 +16,7 @@ use App\Models\PromoCode;
 use App\Models\User;
 use App\Services\CartMergeService;
 use App\Services\CompatibilityService;
+use App\Services\FinanceAuditService;
 use App\Services\OrderStockService;
 use App\Services\PromoCodeService;
 use App\Services\StoreSettingsService;
@@ -35,6 +36,7 @@ class OrderController extends Controller
         private readonly OrderStockService $orderStockService,
         private readonly StoreSettingsService $storeSettings,
         private readonly CartMergeService $cartMerge,
+        private readonly FinanceAuditService $audit,
     ) {}
 
     /**
@@ -424,7 +426,13 @@ class OrderController extends Controller
         if ($newStatus === 'refunded') {
             Payment::where('order_id', $order->_id)
                 ->where('status', 'paid')
-                ->update(['status' => 'refunded']);
+                ->update(['status' => 'refunded', 'refunded_at' => now()]);
+
+            // Data lama yang sudah berstatus refunded tetapi belum punya refunded_at.
+            Payment::where('order_id', $order->_id)
+                ->where('status', 'refunded')
+                ->whereNull('refunded_at')
+                ->update(['refunded_at' => now()]);
 
             // Barang yang belum dikirim masih bisa dikembalikan ke stok.
             if ($previous === 'processing') {
@@ -434,6 +442,17 @@ class OrderController extends Controller
             $this->orderStockService->restore($order);
             Payment::where('order_id', $order->_id)->where('status', 'pending')->update(['status' => 'expired']);
         }
+
+        $this->audit->log(
+            'order.status_changed',
+            "Status order {$order->order_number}: {$previous} → {$newStatus}",
+            $request->user(),
+            'order',
+            (string) $order->_id,
+            (float) $order->total_amount,
+            ['status' => $previous],
+            ['status' => $newStatus],
+        );
 
         $order->load(['items.product', 'payments']);
 

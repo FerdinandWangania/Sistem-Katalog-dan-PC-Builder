@@ -5,8 +5,13 @@ import {
   Check,
   ChevronDown,
   Download,
+  FileDown,
   FileSpreadsheet,
   FileText,
+  History,
+  Info,
+  Lock,
+  LockOpen,
   Pencil,
   Plus,
   RefreshCw,
@@ -27,26 +32,110 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
+  closePeriod,
   createOperatingExpense,
   deleteOperatingExpense,
   downloadFinanceReport,
   formatDate,
+  formatDateTime,
   formatIDR,
   getAdmin,
+  getCashFlowReport,
+  getComparisonReport,
   getMarginReport,
   getProfitLoss,
+  getReconciliationReport,
   getTaxReport,
+  listFinanceAuditLogs,
   listOperatingExpenses,
+  listPeriodClosings,
   logoutAdmin,
+  reopenPeriod,
   updateOperatingExpense,
 } from '@/lib/admin.js';
 
 const TABS = [
   { key: 'profit-loss', label: 'Laba Rugi' },
   { key: 'tax', label: 'PPN Keluaran' },
+  { key: 'cash-flow', label: 'Arus Kas' },
   { key: 'margin', label: 'Margin' },
+  { key: 'comparison', label: 'Perbandingan' },
+  { key: 'reconciliation', label: 'Rekonsiliasi' },
   { key: 'expenses', label: 'Biaya Operasional' },
+  { key: 'audit', label: 'Audit & Tutup Buku' },
 ];
+
+const DOWNLOADABLE_TABS = ['profit-loss', 'tax', 'cash-flow', 'margin', 'reconciliation'];
+
+const REPORT_FETCHERS = {
+  tax: getTaxReport,
+  margin: getMarginReport,
+  'cash-flow': getCashFlowReport,
+  reconciliation: getReconciliationReport,
+  comparison: getComparisonReport,
+  expenses: listOperatingExpenses,
+};
+
+const AUDIT_ACTIONS = {
+  'expense.created': 'Biaya ditambah',
+  'expense.updated': 'Biaya diubah',
+  'expense.deleted': 'Biaya dihapus',
+  'purchase.created': 'Pembelian dicatat',
+  'order.status_changed': 'Status order',
+  'payment.refunded': 'Refund pembayaran',
+  'settings.updated': 'Pengaturan diubah',
+  'closing.created': 'Tutup buku',
+  'closing.reopened': 'Buka buku',
+};
+
+const ROLE_LABELS = {
+  keuangan: 'Keuangan',
+  superadmin: 'Superadmin',
+  admin: 'Admin',
+};
+
+function defaultClosingPeriod() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function formatSigned(value, unit) {
+  const number = Number(value || 0);
+  const sign = number > 0 ? '+' : '';
+  if (unit === 'integer') return `${sign}${number.toLocaleString('id-ID')}`;
+  if (number < 0) return `-${formatIDR(Math.abs(number))}`;
+  return `${sign}${formatIDR(number)}`;
+}
+
+const PERIOD_PRESETS = [
+  { key: 'this-month', label: 'Bulan ini' },
+  { key: 'last-month', label: 'Bulan lalu' },
+  { key: 'last-30', label: '30 hari terakhir' },
+  { key: 'this-year', label: 'Tahun ini' },
+];
+
+const PAYMENT_METHOD_LABELS = {
+  bank_transfer: 'Transfer Bank',
+  qris: 'QRIS',
+  credit_card: 'Kartu Kredit',
+};
+
+const PAYMENT_STATUS_LABELS = {
+  paid: 'Terbayar',
+  refunded: 'Refund',
+  pending: 'Menunggu',
+  expired: 'Kedaluwarsa',
+  failed: 'Gagal',
+};
+
+const ORDER_STATUS_LABELS = {
+  pending: 'Menunggu',
+  processing: 'Diproses',
+  shipped: 'Dikirim',
+  delivered: 'Diterima',
+  cancelled: 'Dibatalkan',
+  refunded: 'Refund',
+};
 
 const GROUPS = [
   { value: 'product', label: 'Per produk' },
@@ -73,6 +162,24 @@ function isoDate(date) {
 function defaultPeriod() {
   const now = new Date();
   return { from: isoDate(new Date(now.getFullYear(), now.getMonth(), 1)), to: isoDate(now) };
+}
+
+function presetPeriod(key) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+
+  if (key === 'last-month') {
+    return { from: isoDate(new Date(year, month - 1, 1)), to: isoDate(new Date(year, month, 0)) };
+  }
+  if (key === 'last-30') {
+    const start = new Date(year, month, now.getDate() - 29);
+    return { from: isoDate(start), to: isoDate(now) };
+  }
+  if (key === 'this-year') {
+    return { from: `${year}-01-01`, to: isoDate(now) };
+  }
+  return { from: isoDate(new Date(year, month, 1)), to: isoDate(now) };
 }
 
 function percent(value) {
@@ -126,6 +233,14 @@ export default function AdminKeuangan() {
   const [expenseDeleting, setExpenseDeleting] = useState(false);
   const [expenseDeleteError, setExpenseDeleteError] = useState(null);
 
+  const [closingPeriod, setClosingPeriod] = useState(defaultClosingPeriod);
+  const [closingNotes, setClosingNotes] = useState('');
+  const [closingSaving, setClosingSaving] = useState(false);
+  const [closingError, setClosingError] = useState(null);
+  const [closingToReopen, setClosingToReopen] = useState(null);
+  const [closingReopening, setClosingReopening] = useState(false);
+  const [closingReopenError, setClosingReopenError] = useState(null);
+
   const handleAuthError = useCallback(
     (err) => {
       if (err?.status !== 401) return false;
@@ -143,20 +258,26 @@ export default function AdminKeuangan() {
 
   const load = useCallback(async () => {
     if (!allowed) return;
-    if (from && to && to < from) return;
+    if (tab !== 'audit' && from && to && to < from) return;
     setLoading(true);
     setError(null);
     setData(null);
     try {
-      const fetcher = tab === 'tax'
-        ? getTaxReport
-        : tab === 'margin'
-          ? getMarginReport
-          : tab === 'expenses'
-            ? listOperatingExpenses
-            : getProfitLoss;
-      const res = await fetcher(query);
-      setData(res.data || null);
+      if (tab === 'audit') {
+        const [closingsRes, logsRes] = await Promise.all([
+          listPeriodClosings(),
+          listFinanceAuditLogs({ from: from || undefined, to: to || undefined, per_page: 100 }),
+        ]);
+        setData({
+          closings: closingsRes.data || [],
+          logs: logsRes.data || [],
+          meta: logsRes.meta || null,
+        });
+      } else {
+        const fetcher = REPORT_FETCHERS[tab] || getProfitLoss;
+        const res = await fetcher(query);
+        setData(res.data || null);
+      }
     } catch (err) {
       if (handleAuthError(err)) return;
       setError(err);
@@ -164,7 +285,7 @@ export default function AdminKeuangan() {
     } finally {
       setLoading(false);
     }
-  }, [allowed, tab, query, handleAuthError]);
+  }, [allowed, tab, query, handleAuthError, from, to]);
 
   useEffect(() => {
     load();
@@ -274,9 +395,48 @@ export default function AdminKeuangan() {
     }
   };
 
+  const submitClosing = async (event) => {
+    event?.preventDefault?.();
+    if (closingSaving) return;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(closingPeriod)) {
+      setClosingError({ message: 'Pilih periode bulan yang valid.' });
+      return;
+    }
+    setClosingSaving(true);
+    setClosingError(null);
+    try {
+      const res = await closePeriod({ period: closingPeriod, notes: closingNotes.trim() || null });
+      setClosingNotes('');
+      setNotice(res.message || 'Periode berhasil ditutup.');
+      await load();
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      setClosingError(err);
+    } finally {
+      setClosingSaving(false);
+    }
+  };
+
+  const confirmReopen = async () => {
+    if (!closingToReopen || closingReopening) return;
+    setClosingReopening(true);
+    setClosingReopenError(null);
+    try {
+      const res = await reopenPeriod(closingToReopen.id || closingToReopen._id);
+      setClosingToReopen(null);
+      setNotice(res.message || 'Periode dibuka kembali.');
+      await load();
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      setClosingReopenError(err);
+    } finally {
+      setClosingReopening(false);
+    }
+  };
+
   if (!allowed) {
     return (
-      <AdminShell title="Keuangan" description="Laporan laba rugi, PPN, dan margin.">
+      <AdminShell title="Keuangan" description="Laporan laba rugi, arus kas, PPN, margin, perbandingan, rekonsiliasi, audit, dan tutup buku.">
         <Alert variant="destructive">
           <ShieldAlert />
           <AlertTitle>Akses ditolak</AlertTitle>
@@ -294,13 +454,13 @@ export default function AdminKeuangan() {
   return (
     <AdminShell
       title="Keuangan"
-      description="Laporan dari order yang sudah terbayar. PPN inklusif mengikuti konfigurasi toko."
+      description="Laporan dari order terbayar dan refund per periode. PPN inklusif mengikuti konfigurasi toko."
       actions={
         <>
           <Button variant="outline" className="h-11" onClick={load} disabled={loading || invalidRange}>
             <RefreshCw className="size-4" /> Muat ulang
           </Button>
-          {tab !== 'expenses' && (
+          {DOWNLOADABLE_TABS.includes(tab) && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -321,6 +481,9 @@ export default function AdminKeuangan() {
                 <DropdownMenuItem className="min-h-11 gap-2 px-3" onClick={() => download('csv')}>
                   <FileText className="size-4" /> CSV (.csv)
                 </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11 gap-2 px-3" onClick={() => download('pdf')}>
+                  <FileDown className="size-4" /> PDF (.pdf)
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -329,29 +492,8 @@ export default function AdminKeuangan() {
     >
       <div className="grid gap-4">
         <div className="rounded-2xl border border-border bg-surface p-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="grid gap-1.5">
-              <Label htmlFor="fin-from">Dari tanggal</Label>
-              <Input id="fin-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-11 w-[170px]" />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="fin-to">Sampai tanggal</Label>
-              <Input id="fin-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-11 w-[170px]" />
-            </div>
-            {tab === 'margin' && (
-              <div className="grid gap-1.5">
-                <Label>Kelompokkan</Label>
-                <Select items={GROUPS} value={groupBy} onValueChange={setGroupBy}>
-                  <SelectTrigger className="h-11 w-[180px] data-[size=default]:h-11"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {GROUPS.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <div className="ml-auto flex flex-wrap gap-1.5" role="tablist" aria-label="Jenis laporan">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Jenis laporan">
               {TABS.map((item) => (
                 <Button
                   key={item.key}
@@ -362,6 +504,49 @@ export default function AdminKeuangan() {
                   onClick={() => setTab(item.key)}
                 >
                   {item.label}
+                </Button>
+              ))}
+            </div>
+            {tab === 'margin' && (
+              <div className="grid gap-1.5 sm:ml-auto">
+                <Label>Kelompokkan</Label>
+                <Select items={GROUPS} value={groupBy} onValueChange={setGroupBy}>
+                  <SelectTrigger className="h-11 w-[140px] data-[size=default]:h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {GROUPS.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-3 border-t border-border pt-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="grid gap-1.5">
+                <Label htmlFor="fin-from">{tab === 'audit' ? 'Log dari tanggal' : 'Dari tanggal'}</Label>
+                <Input id="fin-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-11 w-[170px]" />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="fin-to">Sampai tanggal</Label>
+                <Input id="fin-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-11 w-[170px]" />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 sm:border-s sm:border-border sm:ps-4">
+              <span className="text-[0.78rem] font-semibold text-secondary">Periode cepat</span>
+              {PERIOD_PRESETS.map((preset) => (
+                <Button
+                  key={preset.key}
+                  type="button"
+                  variant="outline"
+                  className="h-11"
+                  onClick={() => {
+                    const next = presetPeriod(preset.key);
+                    setFrom(next.from);
+                    setTo(next.to);
+                  }}
+                >
+                  {preset.label}
                 </Button>
               ))}
             </div>
@@ -399,15 +584,23 @@ export default function AdminKeuangan() {
         {!loading && !error && data && tab === 'profit-loss' && (
           <>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-              <Stat label="Pendapatan bersih" value={formatIDR(data.revenue_net)} note={`${data.orders_count || 0} order terbayar`} />
-              <Stat label="HPP" value={formatIDR(data.cogs)} note={Number(data.missing_hpp_lines) > 0 ? `${data.missing_hpp_lines} baris tanpa HPP` : 'Semua baris punya HPP'} />
+              <Stat
+                label="Pendapatan bersih"
+                value={formatIDR(data.revenue_net_after_refunds ?? data.revenue_net)}
+                note={`${data.orders_count || 0} order, ${data.refunds_count || 0} refund`}
+              />
+              <Stat
+                label="HPP"
+                value={formatIDR(data.cogs_after_refunds ?? data.cogs)}
+                note={Number(data.missing_hpp_lines) > 0 ? `${data.missing_hpp_lines} baris tanpa HPP` : 'Semua baris punya HPP'}
+              />
               <Stat label="Laba kotor" value={formatIDR(data.profit)} note={`Margin ${percent(data.profit_margin_percent)}`} tone={Number(data.profit) >= 0 ? 'good' : 'bad'} />
               <Stat label="Biaya operasional" value={formatIDR(data.operating_expenses)} note={`${data.operating_expenses_count || 0} catatan`} />
               <Stat
                 label="Laba bersih"
-                value={formatIDR(data.net_profit)}
-                note={`Margin ${percent(data.net_profit_margin_percent)}`}
-                tone={Number(data.net_profit) >= 0 ? 'good' : 'bad'}
+                value={formatIDR(data.net_profit_after_tax ?? data.net_profit)}
+                note={`Setelah PPh ${percent(data.tax_rate_percent)} · Margin ${percent(data.net_profit_after_tax_margin_percent ?? data.net_profit_margin_percent)}`}
+                tone={Number(data.net_profit_after_tax ?? data.net_profit) >= 0 ? 'good' : 'bad'}
               />
             </div>
 
@@ -424,16 +617,54 @@ export default function AdminKeuangan() {
                   <TableRow><TableCell>Item terjual</TableCell><TableCell className="text-end tabular-nums">{data.items_sold || 0}</TableCell></TableRow>
                   <TableRow><TableCell>Pendapatan kotor (harga list)</TableCell><TableCell className="text-end tabular-nums">{formatIDR(data.revenue_gross)}</TableCell></TableRow>
                   <TableRow><TableCell>Diskon</TableCell><TableCell className="text-end tabular-nums">-{formatIDR(data.discount_total)}</TableCell></TableRow>
-                  <TableRow><TableCell>Pendapatan bersih</TableCell><TableCell className="text-end font-semibold tabular-nums">{formatIDR(data.revenue_net)}</TableCell></TableRow>
-                  <TableRow><TableCell>HPP (COGS)</TableCell><TableCell className="text-end tabular-nums">{formatIDR(data.cogs)}</TableCell></TableRow>
+                  <TableRow><TableCell>Pendapatan bersih penjualan</TableCell><TableCell className="text-end font-semibold tabular-nums">{formatIDR(data.revenue_net)}</TableCell></TableRow>
+                  <TableRow>
+                    <TableCell>Refund (nilai item, {data.refunds_count || 0} order)</TableCell>
+                    <TableCell className="text-end tabular-nums">-{formatIDR(data.refunds_amount)}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>Pendapatan bersih setelah refund</TableCell>
+                    <TableCell className="text-end font-semibold tabular-nums">{formatIDR(data.revenue_net_after_refunds ?? data.revenue_net)}</TableCell>
+                  </TableRow>
+                  <TableRow><TableCell>HPP penjualan (COGS)</TableCell><TableCell className="text-end tabular-nums">{formatIDR(data.cogs)}</TableCell></TableRow>
+                  <TableRow>
+                    <TableCell>HPP refund (pengembalian)</TableCell>
+                    <TableCell className="text-end tabular-nums">-{formatIDR(data.refunds_cogs)}</TableCell>
+                  </TableRow>
+                  <TableRow><TableCell>HPP bersih</TableCell><TableCell className="text-end tabular-nums">{formatIDR(data.cogs_after_refunds ?? data.cogs)}</TableCell></TableRow>
                   <TableRow><TableCell>Laba kotor</TableCell><TableCell className="text-end font-semibold tabular-nums">{formatIDR(data.profit)}</TableCell></TableRow>
                   <TableRow><TableCell>Biaya operasional</TableCell><TableCell className="text-end tabular-nums">-{formatIDR(data.operating_expenses)}</TableCell></TableRow>
-                  <TableRow><TableCell className="font-semibold text-ink">Laba bersih</TableCell><TableCell className="text-end font-extrabold tabular-nums">{formatIDR(data.net_profit)}</TableCell></TableRow>
+                  <TableRow><TableCell>Laba sebelum pajak (EBT)</TableCell><TableCell className="text-end font-semibold tabular-nums">{formatIDR(data.net_profit)}</TableCell></TableRow>
+                  <TableRow>
+                    <TableCell>
+                      PPh estimasi ({percent(data.tax_rate_percent)})
+                      {Number(data.tax_rate_percent) === 0 && (
+                        <span className="ms-2 text-[0.72rem] text-muted">Atur tarif PPh di Pengaturan</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-end tabular-nums">-{formatIDR(data.income_tax)}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-semibold text-ink">Laba bersih setelah pajak</TableCell>
+                    <TableCell className="text-end font-extrabold tabular-nums">{formatIDR(data.net_profit_after_tax ?? data.net_profit)}</TableCell>
+                  </TableRow>
                   <TableRow><TableCell>Margin kotor</TableCell><TableCell className="text-end tabular-nums">{percent(data.profit_margin_percent)}</TableCell></TableRow>
-                  <TableRow><TableCell>Margin bersih</TableCell><TableCell className="text-end tabular-nums">{percent(data.net_profit_margin_percent)}</TableCell></TableRow>
+                  <TableRow><TableCell>Margin bersih sebelum pajak</TableCell><TableCell className="text-end tabular-nums">{percent(data.net_profit_margin_percent)}</TableCell></TableRow>
+                  <TableRow><TableCell>Margin bersih setelah pajak</TableCell><TableCell className="text-end tabular-nums">{percent(data.net_profit_after_tax_margin_percent ?? data.net_profit_margin_percent)}</TableCell></TableRow>
                 </TableBody>
               </Table>
             </div>
+
+            {Number(data.refunds_count) > 0 && (
+              <Alert variant="info">
+                <Info />
+                <AlertTitle>Ada refund pada periode ini</AlertTitle>
+                <AlertDescription>
+                  Refund {data.refunds_count} order senilai {formatIDR(data.refunds_amount)} dikurangkan di periode refund diproses.
+                  Pendapatan periode penjualan sebelumnya tidak berubah.
+                </AlertDescription>
+              </Alert>
+            )}
 
             {Number(data.missing_hpp_lines) > 0 && (
               <Alert variant="warning">
@@ -448,12 +679,142 @@ export default function AdminKeuangan() {
           </>
         )}
 
-        {!loading && !error && data && tab === 'tax' && (
+        {!loading && !error && data && tab === 'tax' && (() => {
+          const taxRows = [
+            ...(data.orders || []).map((row) => ({ ...row, kind: 'Penjualan', sign: 1 })),
+            ...(data.refunds || []).map((row) => ({ ...row, kind: 'Refund', sign: -1 })),
+          ];
+          return (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <Stat
+                  label="Penjualan"
+                  value={formatIDR(data.gross_amount)}
+                  note={`${data.orders_count || 0} order · DPP ${formatIDR(data.dpp)} · Tarif ${percent(data.tax_rate_percent)}`}
+                />
+                <Stat label="PPN keluaran" value={formatIDR(data.ppn)} note="PPN inklusif dalam harga" />
+                <Stat
+                  label="Refund"
+                  value={formatIDR(data.refund_gross_amount)}
+                  note={`${data.refunds_count || 0} refund · PPN ${formatIDR(data.refund_ppn)}`}
+                />
+                <Stat
+                  label="PPN neto keluaran"
+                  value={formatIDR(data.net_ppn)}
+                  note="PPN keluaran - PPN refund"
+                  tone={Number(data.net_ppn) >= 0 ? 'good' : 'bad'}
+                />
+                <Stat
+                  label="PPN masukan"
+                  value={formatIDR(data.input_ppn)}
+                  note={`${data.input_purchases_count || 0} pembelian · DPP ${formatIDR(data.input_dpp)}`}
+                />
+                <Stat
+                  label="PPN kurang bayar"
+                  value={formatIDR(data.tax_payable)}
+                  note={Number(data.tax_payable) < 0 ? 'Lebih bayar (PPN masukan lebih besar)' : 'PPN neto keluaran - PPN masukan'}
+                  tone={Number(data.tax_payable) < 0 ? 'good' : 'ink'}
+                />
+              </div>
+
+              <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Jenis</TableHead>
+                        <TableHead>No. Order</TableHead>
+                        <TableHead>Tanggal</TableHead>
+                        <TableHead className="text-end">Total</TableHead>
+                        <TableHead className="text-end">DPP</TableHead>
+                        <TableHead className="text-end">PPN</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {taxRows.length === 0 && <EmptyRows colSpan={6} text="Belum ada order terbayar pada periode ini." />}
+                      {taxRows.map((row, index) => (
+                        <TableRow key={`${row.kind}-${row.order_id}-${index}`}>
+                          <TableCell>
+                            <Badge variant={row.kind === 'Refund' ? 'destructive' : 'secondary'}>{row.kind}</Badge>
+                          </TableCell>
+                          <TableCell className="font-semibold text-ink">{row.order_number}</TableCell>
+                          <TableCell className="text-secondary">{row.date || '—'}</TableCell>
+                          <TableCell className="text-end tabular-nums">{formatIDR(row.sign * row.gross_amount)}</TableCell>
+                          <TableCell className="text-end tabular-nums">{formatIDR(row.sign * row.dpp)}</TableCell>
+                          <TableCell className="text-end tabular-nums">{formatIDR(row.sign * row.ppn)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+
+              {Number(data.refunds_count) > 0 && (
+                <Alert variant="info">
+                  <Info />
+                  <AlertTitle>Refund mengurangi PPN periode ini</AlertTitle>
+                  <AlertDescription>
+                    PPN keluaran {formatIDR(data.ppn)} dikurangi PPN refund {formatIDR(data.refund_ppn)} menjadi {formatIDR(data.net_ppn)}.
+                    Penjualan pada periode sebelumnya tetap tercatat.
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+                <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+                  <p className="m-0 text-[0.9rem] font-bold text-ink">PPN Masukan (Pembelian)</p>
+                  <Separator orientation="vertical" className="h-4" />
+                  <p className="m-0 text-[0.78rem] text-muted">
+                    {data.input_purchases_count || 0} pembelian dengan PPN masukan · total {formatIDR(data.input_ppn)}
+                  </p>
+                </div>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>No. Faktur</TableHead>
+                        <TableHead>Supplier</TableHead>
+                        <TableHead>Tanggal</TableHead>
+                        <TableHead className="text-end">DPP</TableHead>
+                        <TableHead className="text-end">PPN Masukan</TableHead>
+                        <TableHead className="text-end">Total Bayar</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {(data.input_taxes || []).length === 0 && (
+                        <EmptyRows colSpan={6} text="Belum ada pembelian dengan PPN masukan pada periode ini." />
+                      )}
+                      {(data.input_taxes || []).map((row) => (
+                        <TableRow key={row.purchase_id}>
+                          <TableCell className="font-semibold text-ink">{row.invoice_number || '—'}</TableCell>
+                          <TableCell className="text-secondary">{row.supplier}</TableCell>
+                          <TableCell className="text-secondary">{row.date || '—'}</TableCell>
+                          <TableCell className="text-end tabular-nums">{formatIDR(row.dpp)}</TableCell>
+                          <TableCell className="text-end font-semibold tabular-nums">{formatIDR(row.ppn)}</TableCell>
+                          <TableCell className="text-end tabular-nums">{formatIDR(row.total)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            </>
+          );
+        })()}
+
+        {!loading && !error && data && tab === 'cash-flow' && (
           <>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Stat label="Total penjualan" value={formatIDR(data.gross_amount)} note={`${data.orders_count || 0} order`} />
-              <Stat label="DPP" value={formatIDR(data.dpp)} note={`Tarif PPN ${percent(data.tax_rate_percent)}`} />
-              <Stat label="PPN keluaran" value={formatIDR(data.ppn)} note="PPN inklusif dalam harga" />
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+              <Stat label="Kas masuk" value={formatIDR(data.cash_in)} note={`${data.sales_payments_count || 0} pembayaran`} tone="good" />
+              <Stat label="Refund pelanggan" value={formatIDR(data.refunds)} note={`${data.refunds_count || 0} refund`} />
+              <Stat label="Pembelian stok" value={formatIDR(data.purchases)} note={`${data.purchases_count || 0} pembelian`} />
+              <Stat label="Biaya operasional" value={formatIDR(data.operating_expenses)} note={`${data.operating_expenses_count || 0} catatan`} />
+              <Stat
+                label="Arus kas bersih"
+                value={formatIDR(data.net_cash_flow)}
+                note="Kas masuk - kas keluar"
+                tone={Number(data.net_cash_flow) >= 0 ? 'good' : 'bad'}
+              />
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-border bg-surface">
@@ -461,22 +822,194 @@ export default function AdminKeuangan() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>No. Order</TableHead>
-                      <TableHead>Tanggal</TableHead>
-                      <TableHead className="text-end">Total</TableHead>
-                      <TableHead className="text-end">DPP</TableHead>
-                      <TableHead className="text-end">PPN</TableHead>
+                      <TableHead>Kategori</TableHead>
+                      <TableHead>Keterangan</TableHead>
+                      <TableHead>Arus</TableHead>
+                      <TableHead className="text-end">Jumlah</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {(data.orders || []).length === 0 && <EmptyRows colSpan={5} text="Belum ada order terbayar pada periode ini." />}
-                    {(data.orders || []).map((row) => (
-                      <TableRow key={row.order_id}>
-                        <TableCell className="font-semibold text-ink">{row.order_number}</TableCell>
-                        <TableCell className="text-secondary">{row.date || '—'}</TableCell>
-                        <TableCell className="text-end tabular-nums">{formatIDR(row.gross_amount)}</TableCell>
-                        <TableCell className="text-end tabular-nums">{formatIDR(row.dpp)}</TableCell>
-                        <TableCell className="text-end tabular-nums">{formatIDR(row.ppn)}</TableCell>
+                    {(data.rows || []).map((row) => (
+                      <TableRow key={row.label}>
+                        <TableCell className="text-secondary">{row.category}</TableCell>
+                        <TableCell className="font-semibold text-ink">
+                          {row.label}
+                          <span className="ms-2 text-[0.78rem] font-normal text-muted">{row.count || 0} transaksi</span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={row.direction === 'in' ? 'success' : 'destructive'}>
+                            {row.direction === 'in' ? 'Masuk' : 'Keluar'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className={`text-end font-semibold tabular-nums ${Number(row.signed_amount) < 0 ? 'text-danger' : 'text-success'}`}>
+                          {formatIDR(row.signed_amount)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          </>
+        )}
+
+        {!loading && !error && data && tab === 'comparison' && (
+          <>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Stat label="Periode ini" value={`${data.period?.from || from} – ${data.period?.to || to}`} note={`${data.days || 0} hari`} />
+              <Stat
+                label="Periode sebelumnya"
+                value={`${data.previous_period?.from || '—'} – ${data.previous_period?.to || '—'}`}
+                note={`${data.days || 0} hari, tepat sebelum periode ini`}
+              />
+              <Stat label="Tarif PPh estimasi" value={percent(data.tax_rate_percent)} note="Dipakai di laba bersih setelah pajak" />
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Metrik</TableHead>
+                      <TableHead className="text-end">Periode ini</TableHead>
+                      <TableHead className="text-end">Periode sebelumnya</TableHead>
+                      <TableHead className="text-end">Selisih</TableHead>
+                      <TableHead className="text-end">% Perubahan</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(data.rows || []).length === 0 && <EmptyRows colSpan={5} text="Belum ada data perbandingan." />}
+                    {(data.rows || []).map((row) => {
+                      const formatValue = row.unit === 'integer'
+                        ? (value) => Number(value || 0).toLocaleString('id-ID')
+                        : formatIDR;
+                      const change = Number(row.change || 0);
+                      const highlight = row.key === 'net_profit_after_tax' || row.key === 'net_cash_flow';
+
+                      return (
+                        <TableRow key={row.key}>
+                          <TableCell className={highlight ? 'font-semibold text-ink' : ''}>{row.label}</TableCell>
+                          <TableCell className="text-end font-semibold tabular-nums">{formatValue(row.current)}</TableCell>
+                          <TableCell className="text-end tabular-nums">{formatValue(row.previous)}</TableCell>
+                          <TableCell className={`text-end font-semibold tabular-nums ${change > 0 ? 'text-success' : change < 0 ? 'text-danger' : ''}`}>
+                            {formatSigned(row.change, row.unit)}
+                          </TableCell>
+                          <TableCell className="text-end tabular-nums">
+                            {row.change_percent === null || row.change_percent === undefined ? (
+                              <span className="text-muted">—</span>
+                            ) : (
+                              <Badge variant={change > 0 ? 'success' : change < 0 ? 'destructive' : 'secondary'}>
+                                {change > 0 ? '+' : ''}{percent(row.change_percent)}
+                              </Badge>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          </>
+        )}
+
+        {!loading && !error && data && tab === 'reconciliation' && (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <Stat label="Pembayaran diperiksa" value={String(data.payments_count || 0)} note={formatIDR(data.payments_total)} />
+              <Stat label="Cocok" value={String(data.matched_count || 0)} note="Nominal dan status sesuai" tone="good" />
+              <Stat
+                label="Perlu ditinjau"
+                value={String(data.issue_count || 0)}
+                note="Selisih, status, atau order hilang"
+                tone={Number(data.issue_count) > 0 ? 'bad' : 'good'}
+              />
+              <Stat
+                label="Selisih nominal"
+                value={formatIDR(data.mismatch_total)}
+                note={`${data.amount_mismatch_count || 0} transaksi`}
+                tone={Number(data.mismatch_total) > 0 ? 'bad' : 'good'}
+              />
+              <Stat
+                label="Biaya gateway"
+                value={formatIDR(data.gateway_fee_total)}
+                note="Aktual bila tercatat, sisanya estimasi pengaturan"
+              />
+              <Stat
+                label="Diterima bersih"
+                value={formatIDR(data.net_received_total)}
+                note={`Nominal bayar - biaya gateway · ${data.refunds_count || 0} refund`}
+              />
+            </div>
+
+            {Number(data.issue_count) > 0 && (
+              <Alert variant="warning">
+                <AlertTriangle />
+                <AlertTitle>Ada transaksi yang perlu ditinjau</AlertTitle>
+                <AlertDescription>
+                  {data.issue_count} pembayaran memiliki selisih nominal, status yang belum sinkron, atau order yang tidak ditemukan.
+                  Baris bermasalah ditampilkan paling atas.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+              <div className="overflow-x-auto">
+                <Table className="[&_th]:px-2 [&_td]:px-2">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>No. Order</TableHead>
+                      <TableHead>Status bayar</TableHead>
+                      <TableHead>Status order</TableHead>
+                      <TableHead>Metode</TableHead>
+                      <TableHead className="text-end">Nominal bayar</TableHead>
+                      <TableHead className="text-end">Total order</TableHead>
+                      <TableHead className="text-end">Selisih</TableHead>
+                      <TableHead className="text-end">Biaya gateway</TableHead>
+                      <TableHead className="text-end">Diterima bersih</TableHead>
+                      <TableHead>Keterangan</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(data.rows || []).length === 0 && <EmptyRows colSpan={10} text="Belum ada pembayaran pada periode ini." />}
+                    {(data.rows || []).map((row) => (
+                      <TableRow key={`${row.order_id}-${row.paid_at || row.refunded_at || ''}`}>
+                        <TableCell className="font-semibold text-ink">
+                          {row.order_number}
+                          {row.refunded_at && (
+                            <span className="block text-[0.72rem] font-normal text-muted">Refund {formatDateTime(row.refunded_at)}</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={row.payment_status === 'refunded' ? 'destructive' : 'secondary'}>
+                            {PAYMENT_STATUS_LABELS[row.payment_status] || row.payment_status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-secondary">
+                          {row.order_status ? (ORDER_STATUS_LABELS[row.order_status] || row.order_status) : '—'}
+                        </TableCell>
+                        <TableCell className="text-secondary">
+                          {PAYMENT_METHOD_LABELS[row.payment_method] || row.payment_method || '—'}
+                        </TableCell>
+                        <TableCell className="text-end tabular-nums">{formatIDR(row.payment_amount)}</TableCell>
+                        <TableCell className="text-end tabular-nums">
+                          {row.order_total !== null && row.order_total !== undefined ? formatIDR(row.order_total) : '—'}
+                        </TableCell>
+                        <TableCell className={`text-end tabular-nums ${Number(row.difference) !== 0 ? 'font-semibold text-danger' : ''}`}>
+                          {row.difference !== null && row.difference !== undefined ? formatIDR(row.difference) : '—'}
+                        </TableCell>
+                        <TableCell className="text-end tabular-nums">
+                          {formatIDR(row.gateway_fee || 0)}
+                          {row.gateway_fee_estimated && (
+                            <span className="block text-[0.7rem] text-muted">estimasi</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-end font-semibold tabular-nums">
+                          {formatIDR(row.net_received ?? row.payment_amount)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={row.is_match ? 'success' : 'destructive'}>{row.issue_label}</Badge>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -609,7 +1142,169 @@ export default function AdminKeuangan() {
             </div>
           </>
         )}
+
+        {!loading && !error && data && tab === 'audit' && (
+          <>
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+              <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+                <Lock className="size-4 text-primary" />
+                <p className="m-0 text-[0.9rem] font-bold text-ink">Tutup Buku Periode</p>
+                <Separator orientation="vertical" className="h-4" />
+                <p className="m-0 text-[0.78rem] text-muted">
+                  Kunci periode agar biaya operasional dan pembelian bertanggal di dalamnya tidak bisa ditambah, diubah, atau dihapus.
+                </p>
+              </div>
+
+              <form onSubmit={submitClosing} className="grid gap-3 p-4">
+                {closingError && (
+                  <Alert variant="destructive">
+                    <AlertTriangle />
+                    <AlertTitle>Periode belum bisa ditutup</AlertTitle>
+                    <AlertDescription>{closingError.message}</AlertDescription>
+                  </Alert>
+                )}
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="closing-period">Periode (bulan)</Label>
+                    <Input
+                      id="closing-period"
+                      type="month"
+                      className="h-11 w-[190px]"
+                      value={closingPeriod}
+                      onChange={(event) => {
+                        setClosingPeriod(event.target.value);
+                        setClosingError(null);
+                      }}
+                    />
+                  </div>
+                  <div className="grid min-w-[220px] flex-1 gap-1.5">
+                    <Label htmlFor="closing-notes">Catatan (opsional)</Label>
+                    <Input
+                      id="closing-notes"
+                      className="h-11"
+                      maxLength={500}
+                      value={closingNotes}
+                      onChange={(event) => setClosingNotes(event.target.value)}
+                      placeholder="cth. Tutup buku akhir bulan"
+                    />
+                  </div>
+                  <Button type="submit" className="h-11" isLoading={closingSaving}>
+                    <Lock className="size-4" /> Tutup Periode
+                  </Button>
+                </div>
+              </form>
+
+              <div className="overflow-x-auto border-t border-border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Periode</TableHead>
+                      <TableHead className="text-end">Laba bersih saat tutup</TableHead>
+                      <TableHead className="text-end">Arus kas bersih</TableHead>
+                      <TableHead className="text-end">PPN kurang bayar</TableHead>
+                      <TableHead>Ditutup oleh</TableHead>
+                      <TableHead>Waktu</TableHead>
+                      <TableHead className="text-end">Aksi</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(data.closings || []).length === 0 && <EmptyRows colSpan={7} text="Belum ada periode yang ditutup." />}
+                    {(data.closings || []).map((row) => (
+                      <TableRow key={row.id || row._id}>
+                        <TableCell className="font-semibold text-ink">{row.period}</TableCell>
+                        <TableCell className="text-end font-semibold tabular-nums">{formatIDR(row.summary?.net_profit_after_tax || 0)}</TableCell>
+                        <TableCell className="text-end tabular-nums">{formatIDR(row.summary?.net_cash_flow || 0)}</TableCell>
+                        <TableCell className="text-end tabular-nums">{formatIDR(row.summary?.tax_payable || 0)}</TableCell>
+                        <TableCell className="text-secondary">{row.closed_by_name || '—'}</TableCell>
+                        <TableCell className="whitespace-nowrap text-secondary">{formatDateTime(row.closed_at)}</TableCell>
+                        <TableCell className="text-end">
+                          <Button
+                            variant="outline"
+                            className="h-11"
+                            onClick={() => {
+                              setClosingToReopen(row);
+                              setClosingReopenError(null);
+                            }}
+                            aria-label={`Buka kembali periode ${row.period}`}
+                          >
+                            <LockOpen className="size-4" /> Buka Kembali
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+              <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+                <History className="size-4 text-primary" />
+                <p className="m-0 text-[0.9rem] font-bold text-ink">Jejak Audit</p>
+                <Separator orientation="vertical" className="h-4" />
+                <p className="m-0 text-[0.78rem] text-muted">
+                  {data.meta?.total ?? (data.logs || []).length} aktivitas pada rentang tanggal terpilih
+                </p>
+              </div>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Waktu</TableHead>
+                      <TableHead>Pengguna</TableHead>
+                      <TableHead>Aksi</TableHead>
+                      <TableHead>Keterangan</TableHead>
+                      <TableHead className="text-end">Nominal</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(data.logs || []).length === 0 && <EmptyRows colSpan={5} text="Belum ada aktivitas keuangan pada rentang tanggal ini." />}
+                    {(data.logs || []).map((row) => (
+                      <TableRow key={row.id || row._id}>
+                        <TableCell className="whitespace-nowrap text-secondary">{formatDateTime(row.created_at)}</TableCell>
+                        <TableCell>
+                          <p className="m-0 font-semibold text-ink">{row.user_name || 'Sistem'}</p>
+                          <p className="m-0 text-[0.72rem] text-muted">{ROLE_LABELS[row.user_role] || row.user_role || '—'}</p>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">{AUDIT_ACTIONS[row.action] || row.action}</Badge>
+                        </TableCell>
+                        <TableCell className="max-w-[420px] min-w-[220px] whitespace-normal text-ink">{row.description}</TableCell>
+                        <TableCell className="text-end font-semibold tabular-nums">
+                          {row.amount === null || row.amount === undefined ? '—' : formatIDR(row.amount)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          </>
+        )}
       </div>
+
+      <Dialog open={!!closingToReopen} onOpenChange={(open) => (!open && !closingReopening ? setClosingToReopen(null) : null)}>
+        <DialogContent size="md">
+          <DialogHeader>
+            <DialogTitle>Buka kembali periode {closingToReopen?.period}?</DialogTitle>
+            <DialogDescription>
+              Setelah dibuka, biaya operasional dan pembelian bertanggal di periode ini bisa ditambah, diubah, atau dihapus lagi.
+              Snapshot tutup buku periode ini akan dihapus dan aktivitasnya tercatat di jejak audit.
+            </DialogDescription>
+          </DialogHeader>
+          {closingReopenError && (
+            <Alert variant="destructive">
+              <AlertTriangle />
+              <AlertTitle>Periode tidak bisa dibuka</AlertTitle>
+              <AlertDescription>{closingReopenError.message}</AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter>
+            <Button variant="outline" className="h-11" onClick={() => setClosingToReopen(null)} disabled={closingReopening}>Batal</Button>
+            <Button variant="destructive" className="h-11" onClick={confirmReopen} isLoading={closingReopening}>Buka Kembali Periode</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!expenseForm} onOpenChange={(open) => (!open && !expenseSaving ? setExpenseForm(null) : null)}>
         <DialogContent size="md" className="flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0">

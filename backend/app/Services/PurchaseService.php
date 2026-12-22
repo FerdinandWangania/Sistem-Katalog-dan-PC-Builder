@@ -28,6 +28,8 @@ class PurchaseService
         Collection $products,
         ?string $notes = null,
         ?User $user = null,
+        float $taxRate = 0.0,
+        bool $taxIncluded = false,
     ): Purchase {
         $lines = [];
         $totalAmount = 0.0;
@@ -76,14 +78,35 @@ class PurchaseService
                 $totalQty += $qty;
             }
 
+            $totalAmount = round($totalAmount, 2);
+            $taxRate = max(0.0, round($taxRate, 2));
+            $dppAmount = $totalAmount;
+            $taxAmount = 0.0;
+
+            if ($taxRate > 0) {
+                if ($taxIncluded) {
+                    $taxAmount = round($totalAmount * $taxRate / (100 + $taxRate), 2);
+                    $dppAmount = round($totalAmount - $taxAmount, 2);
+                } else {
+                    $taxAmount = round($totalAmount * $taxRate / 100, 2);
+                }
+            }
+
+            $grandTotal = $taxIncluded ? $totalAmount : round($totalAmount + $taxAmount, 2);
+
             $purchase = Purchase::create([
                 'purchase_date' => $purchaseDate,
                 'supplier' => $supplier,
                 'invoice_number' => $invoiceNumber,
                 'notes' => $notes,
                 'items' => $lines,
-                'total_amount' => round($totalAmount, 2),
+                'total_amount' => $totalAmount,
                 'total_qty' => $totalQty,
+                'tax_rate' => $taxRate,
+                'tax_included' => $taxIncluded,
+                'tax_amount' => $taxAmount,
+                'dpp_amount' => $dppAmount,
+                'grand_total' => $grandTotal,
                 'created_by' => $user ? (string) $user->_id : null,
                 'created_by_name' => $user?->name,
             ]);

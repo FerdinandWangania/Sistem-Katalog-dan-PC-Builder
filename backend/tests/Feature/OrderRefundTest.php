@@ -60,7 +60,9 @@ class OrderRefundTest extends TestCase
             ->assertJsonPath('data.status', 'refunded');
 
         $this->assertSame('refunded', $order->fresh()->status);
-        $this->assertSame('refunded', Payment::where('order_id', $order->_id)->first()->status);
+        $payment = Payment::where('order_id', $order->_id)->first();
+        $this->assertSame('refunded', $payment->status);
+        $this->assertNotNull($payment->refunded_at);
         $this->assertSame(10, (int) $product->fresh()->stock);
     }
 

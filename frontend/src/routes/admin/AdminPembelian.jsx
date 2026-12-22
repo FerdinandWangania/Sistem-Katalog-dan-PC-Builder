@@ -15,6 +15,7 @@ import {
 import { AdminShell } from '@/components/admin/AdminShell';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -169,7 +170,7 @@ export default function AdminPembelian() {
 
   const filteredSummary = useMemo(() => filtered.reduce((acc, purchase) => {
     acc.qty += Number(purchase.total_qty || 0);
-    acc.amount += Number(purchase.total_amount || 0);
+    acc.amount += Number(purchase.grand_total ?? purchase.total_amount ?? 0);
     return acc;
   }, { qty: 0, amount: 0 }), [filtered]);
 
@@ -191,12 +192,41 @@ export default function AdminPembelian() {
     }, 0);
   }, [purchaseForm]);
 
+  const purchaseTaxPreview = useMemo(() => {
+    const rate = Number(purchaseForm?.tax_rate);
+    const included = !!purchaseForm?.tax_included;
+    const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 0;
+    let tax = 0;
+    let dpp = purchaseTotal;
+    let grandTotal = purchaseTotal;
+
+    if (safeRate > 0) {
+      if (included) {
+        tax = (purchaseTotal * safeRate) / (100 + safeRate);
+        dpp = purchaseTotal - tax;
+      } else {
+        tax = (purchaseTotal * safeRate) / 100;
+        grandTotal = purchaseTotal + tax;
+      }
+    }
+
+    return {
+      rate: safeRate,
+      included,
+      tax: Math.round(tax * 100) / 100,
+      dpp: Math.round(dpp * 100) / 100,
+      grandTotal: Math.round(grandTotal * 100) / 100,
+    };
+  }, [purchaseForm, purchaseTotal]);
+
   const openCreate = () => {
     setPurchaseForm({
       supplier: '',
       invoice_number: '',
       purchase_date: isoDate(new Date()),
       notes: '',
+      tax_rate: '',
+      tax_included: false,
       items: [],
     });
     setFieldErrors({});
@@ -276,6 +306,10 @@ export default function AdminPembelian() {
     if (!purchaseForm.supplier.trim()) errors.supplier = 'Supplier wajib diisi.';
     if (!purchaseForm.purchase_date) errors.purchase_date = 'Tanggal pembelian wajib diisi.';
     if (purchaseForm.items.length === 0) errors.items = 'Tambahkan minimal satu produk.';
+    const taxRate = purchaseForm.tax_rate === '' ? 0 : Number(purchaseForm.tax_rate);
+    if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 30) {
+      errors.tax_rate = 'Tarif PPN masukan harus 0 sampai 30%.';
+    }
 
     purchaseForm.items.forEach((item, index) => {
       const qty = Number(item.qty);
@@ -301,6 +335,8 @@ export default function AdminPembelian() {
         invoice_number: invoice !== '' ? invoice : null,
         purchase_date: purchaseForm.purchase_date,
         notes: notes !== '' ? notes : null,
+        tax_rate: taxRate,
+        tax_included: !!purchaseForm.tax_included,
         items: purchaseForm.items.map((item) => ({
           product_id: item.product_id,
           qty: Number(item.qty),
@@ -452,7 +488,12 @@ export default function AdminPembelian() {
                         {(purchase.items || []).length} produk · {purchase.total_qty || 0} unit
                       </p>
                     </TableCell>
-                    <TableCell className="text-end font-semibold tabular-nums">{formatIDR(purchase.total_amount)}</TableCell>
+                    <TableCell className="text-end">
+                      <p className="m-0 font-semibold tabular-nums">{formatIDR(purchase.grand_total ?? purchase.total_amount)}</p>
+                      {Number(purchase.tax_amount) > 0 && (
+                        <p className="m-0 text-[0.72rem] text-muted">PPN masukan {formatIDR(purchase.tax_amount)}</p>
+                      )}
+                    </TableCell>
                     <TableCell className="text-end">
                       <Button variant="outline" className="h-11" onClick={() => setDetail(purchase)}>
                         <Eye className="size-4" /> Detail
@@ -490,9 +531,24 @@ export default function AdminPembelian() {
                 <p className="m-0 mt-0.5 text-[0.85rem] font-semibold tabular-nums text-ink">{detail?.total_qty || 0} unit</p>
               </div>
               <div className="rounded-xl border border-border bg-subtle/40 px-3 py-2">
-                <p className="m-0 text-[0.72rem] font-semibold text-secondary">Total pembelian</p>
+                <p className="m-0 text-[0.72rem] font-semibold text-secondary">Subtotal harga beli</p>
                 <p className="m-0 mt-0.5 text-[0.85rem] font-extrabold tabular-nums text-ink">{formatIDR(detail?.total_amount || 0)}</p>
               </div>
+              {Number(detail?.tax_amount) > 0 && (
+                <>
+                  <div className="rounded-xl border border-border bg-subtle/40 px-3 py-2">
+                    <p className="m-0 text-[0.72rem] font-semibold text-secondary">
+                      PPN masukan ({Number(detail?.tax_rate || 0).toLocaleString('id-ID')}%{detail?.tax_included ? ', termasuk' : ', di luar harga'})
+                    </p>
+                    <p className="m-0 mt-0.5 text-[0.85rem] font-extrabold tabular-nums text-ink">{formatIDR(detail?.tax_amount || 0)}</p>
+                    <p className="m-0 mt-0.5 text-[0.72rem] text-muted">DPP {formatIDR(detail?.dpp_amount || 0)}</p>
+                  </div>
+                  <div className="rounded-xl border border-border bg-subtle/40 px-3 py-2">
+                    <p className="m-0 text-[0.72rem] font-semibold text-secondary">Total bayar termasuk PPN</p>
+                    <p className="m-0 mt-0.5 text-[0.85rem] font-extrabold tabular-nums text-ink">{formatIDR(detail?.grand_total || 0)}</p>
+                  </div>
+                </>
+              )}
             </div>
 
             {detail?.notes && (
@@ -607,6 +663,47 @@ export default function AdminPembelian() {
                     onChange={(event) => setField('notes', event.target.value)}
                     placeholder="cth. Pengiriman batch pertama"
                   />
+                </div>
+              </div>
+
+              <div className="grid items-start gap-3 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="purchase-tax-rate">PPN masukan (%)</Label>
+                  <Input
+                    id="purchase-tax-rate"
+                    type="number"
+                    min="0"
+                    max="30"
+                    step="any"
+                    inputMode="decimal"
+                    className="h-11"
+                    value={purchaseForm?.tax_rate ?? ''}
+                    onChange={(event) => setField('tax_rate', event.target.value)}
+                    placeholder="0 = tanpa PPN masukan"
+                  />
+                  {fieldErrors.tax_rate && <p className="m-0 text-[0.78rem] font-semibold text-danger">{fieldErrors.tax_rate}</p>}
+                  <p className="m-0 text-[0.72rem] text-muted">
+                    Dicatat sebagai PPN masukan di laporan PPN. HPP tetap memakai harga beli item di bawah.
+                  </p>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label>Perlakuan PPN</Label>
+                  <label
+                    htmlFor="purchase-tax-included"
+                    className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-subtle/40 px-3 text-[0.82rem] font-semibold text-ink"
+                  >
+                    <Checkbox
+                      id="purchase-tax-included"
+                      checked={!!purchaseForm?.tax_included}
+                      onCheckedChange={(checked) => setField('tax_included', !!checked)}
+                    />
+                    Harga beli sudah termasuk PPN
+                  </label>
+                  <p className="m-0 text-[0.72rem] text-muted">
+                    {purchaseForm?.tax_included
+                      ? 'PPN dihitung dari dalam subtotal, total bayar sama dengan subtotal.'
+                      : 'PPN dihitung dari luar subtotal dan ditambahkan ke total bayar.'}
+                  </p>
                 </div>
               </div>
 
@@ -745,9 +842,32 @@ export default function AdminPembelian() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-subtle/40 px-3 py-2">
-                <p className="m-0 text-[0.78rem] text-secondary">{purchaseQty} unit dari {purchaseForm?.items.length || 0} produk</p>
-                <p className="m-0 text-[0.95rem] font-extrabold tabular-nums text-ink">{formatIDR(purchaseTotal)}</p>
+              <div className="grid gap-1.5 rounded-xl border border-border bg-subtle/40 px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="m-0 text-[0.78rem] text-secondary">{purchaseQty} unit dari {purchaseForm?.items.length || 0} produk</p>
+                  <p className="m-0 text-[0.82rem] tabular-nums text-secondary">
+                    Subtotal <span className="font-semibold text-ink">{formatIDR(purchaseTotal)}</span>
+                  </p>
+                </div>
+                {purchaseTaxPreview.rate > 0 ? (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[0.8rem] text-secondary">
+                      <span>
+                        PPN masukan {purchaseTaxPreview.rate.toLocaleString('id-ID')}% ({purchaseTaxPreview.included ? 'termasuk' : 'di luar harga'})
+                      </span>
+                      <span className="font-semibold tabular-nums text-ink">{formatIDR(purchaseTaxPreview.tax)}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-1.5">
+                      <span className="text-[0.82rem] font-semibold text-ink">Total bayar</span>
+                      <p className="m-0 text-[0.95rem] font-extrabold tabular-nums text-ink">{formatIDR(purchaseTaxPreview.grandTotal)}</p>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-1.5">
+                    <span className="text-[0.82rem] font-semibold text-ink">Total bayar</span>
+                    <p className="m-0 text-[0.95rem] font-extrabold tabular-nums text-ink">{formatIDR(purchaseTotal)}</p>
+                  </div>
+                )}
               </div>
             </div>
 

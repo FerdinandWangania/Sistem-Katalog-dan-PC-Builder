@@ -35,6 +35,10 @@ const NUMERIC_FIELDS = [
   { key: 'payment_ttl_hours', label: 'Batas waktu bayar (jam)', step: '1', min: 1, max: 168 },
   { key: 'credit_card_service_fee_percent', label: 'Fee kartu kredit (%)', step: 'any', min: 0, max: 10 },
   { key: 'ppn_rate', label: 'PPN (%)', step: 'any', min: 0, max: 30, hint: 'Inklusif di harga jual dan dipakai laporan pajak.' },
+  { key: 'pph_rate', label: 'PPh (%)', step: 'any', min: 0, max: 50, hint: 'Estimasi PPh atas laba sebelum pajak. Isi 0 jika belum dihitung.' },
+  { key: 'gateway_fee_bank_transfer', label: 'Biaya gateway VA (Rp)', step: 'any', min: 0, max: 100000, hint: 'Estimasi biaya tetap per transaksi transfer bank / virtual account.' },
+  { key: 'gateway_fee_qris_percent', label: 'Biaya gateway QRIS (%)', step: 'any', min: 0, max: 10, hint: 'Estimasi persentase biaya per transaksi QRIS.' },
+  { key: 'gateway_fee_credit_card_percent', label: 'Biaya gateway kartu kredit (%)', step: 'any', min: 0, max: 10, hint: 'Estimasi persentase biaya per transaksi kartu kredit.' },
 ];
 
 const TEXT_FIELDS = [

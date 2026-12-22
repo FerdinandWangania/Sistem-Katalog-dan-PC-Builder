@@ -142,12 +142,44 @@ export function getMarginReport(params) {
   return api.get('/admin/finance/margin', { query: params });
 }
 
+export function getCashFlowReport(params) {
+  return api.get('/admin/finance/cash-flow', { query: params });
+}
+
+export function getReconciliationReport(params) {
+  return api.get('/admin/finance/reconciliation', { query: params });
+}
+
+export function getComparisonReport(params) {
+  return api.get('/admin/finance/comparison', { query: params });
+}
+
+export function listFinanceAuditLogs(params) {
+  return api.get('/admin/finance/audit-logs', { query: params });
+}
+
+export function listPeriodClosings() {
+  return api.get('/admin/finance/closings');
+}
+
+export function closePeriod(payload) {
+  return api.post('/admin/finance/closings', { body: payload });
+}
+
+export function reopenPeriod(id) {
+  return api.delete(`/admin/finance/closings/${id}`);
+}
+
+const FINANCE_REPORT_PATHS = {
+  'profit-loss': '/admin/finance/profit-loss',
+  tax: '/admin/finance/tax',
+  margin: '/admin/finance/margin',
+  'cash-flow': '/admin/finance/cash-flow',
+  reconciliation: '/admin/finance/reconciliation',
+};
+
 export function downloadFinanceReport(kind, params, format = 'csv') {
-  const path = kind === 'profit-loss'
-    ? '/admin/finance/profit-loss'
-    : kind === 'tax'
-      ? '/admin/finance/tax'
-      : '/admin/finance/margin';
+  const path = FINANCE_REPORT_PATHS[kind] || FINANCE_REPORT_PATHS['profit-loss'];
   return api.download(path, { query: { ...params, format } });
 }
 

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\OperatingExpense;
+use App\Services\FinanceAuditService;
+use App\Services\PeriodClosingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -15,6 +17,11 @@ use Illuminate\Validation\Rule;
  */
 class OperatingExpenseController extends Controller
 {
+    public function __construct(
+        private readonly PeriodClosingService $closings,
+        private readonly FinanceAuditService $audit,
+    ) {}
+
     /**
      * Daftar biaya operasional pada rentang tanggal (opsional).
      * GET /api/admin/finance/expenses?from=&to=
@@ -77,15 +84,28 @@ class OperatingExpenseController extends Controller
     {
         $validated = $request->validate($this->rules());
         $user = $request->user();
+        $expenseDate = Carbon::parse($validated['expense_date'])->startOfDay();
+        $this->closings->assertOpen($expenseDate, 'expense_date');
 
         $expense = OperatingExpense::create([
-            'expense_date' => Carbon::parse($validated['expense_date'])->startOfDay(),
+            'expense_date' => $expenseDate,
             'category' => $validated['category'],
             'description' => trim($validated['description']),
             'amount' => round((float) $validated['amount'], 2),
             'created_by' => $user ? (string) $user->_id : null,
             'created_by_name' => $user?->name,
         ]);
+
+        $this->audit->log(
+            'expense.created',
+            'Biaya operasional ditambah: '.$expense->description,
+            $user,
+            'operating_expense',
+            (string) $expense->_id,
+            (float) $expense->amount,
+            null,
+            $this->auditSnapshot($expense),
+        );
 
         return response()->json([
             'status' => 'success',
@@ -111,15 +131,31 @@ class OperatingExpenseController extends Controller
 
         $validated = $request->validate($this->rules());
         $user = $request->user();
+        $before = $this->auditSnapshot($expense);
+        $expenseDate = Carbon::parse($validated['expense_date'])->startOfDay();
+        $this->closings->assertOpen(Carbon::parse($expense->expense_date), 'expense_date');
+        $this->closings->assertOpen($expenseDate, 'expense_date');
 
         $expense->update([
-            'expense_date' => Carbon::parse($validated['expense_date'])->startOfDay(),
+            'expense_date' => $expenseDate,
             'category' => $validated['category'],
             'description' => trim($validated['description']),
             'amount' => round((float) $validated['amount'], 2),
             'updated_by' => $user ? (string) $user->_id : null,
             'updated_by_name' => $user?->name,
         ]);
+
+        $fresh = $expense->fresh();
+        $this->audit->log(
+            'expense.updated',
+            'Biaya operasional diubah: '.$fresh->description,
+            $user,
+            'operating_expense',
+            (string) $fresh->_id,
+            (float) $fresh->amount,
+            $before,
+            $this->auditSnapshot($fresh),
+        );
 
         return response()->json([
             'status' => 'success',
@@ -143,12 +179,38 @@ class OperatingExpenseController extends Controller
             ], 404);
         }
 
+        $this->closings->assertOpen(Carbon::parse($expense->expense_date), 'expense_date');
+        $before = $this->auditSnapshot($expense);
         $expense->delete();
+
+        $this->audit->log(
+            'expense.deleted',
+            'Biaya operasional dihapus: '.$expense->description,
+            request()->user(),
+            'operating_expense',
+            (string) $expense->_id,
+            (float) $expense->amount,
+            $before,
+            null,
+        );
 
         return response()->json([
             'status' => 'success',
             'message' => 'Biaya operasional berhasil dihapus',
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function auditSnapshot(OperatingExpense $expense): array
+    {
+        return [
+            'date' => $expense->expense_date?->toDateString(),
+            'category' => $expense->category,
+            'description' => $expense->description,
+            'amount' => (float) $expense->amount,
+        ];
     }
 
     /**

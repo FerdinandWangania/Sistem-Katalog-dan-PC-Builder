@@ -16,6 +16,8 @@ use MongoDB\Laravel\Eloquent\Model;
  * @property float $amount
  * @property string $status -- pending | paid | failed | expired | refunded
  * @property Carbon|null $paid_at
+ * @property Carbon|null $refunded_at
+ * @property float|null $gateway_fee -- biaya gateway aktual bila tersedia
  * @property string|null $snap_token
  * @property string|null $snap_redirect_url
  * @property string|null $va_number
@@ -35,6 +37,8 @@ class Payment extends Model
         'amount',
         'status',
         'paid_at',
+        'refunded_at',
+        'gateway_fee',
         'snap_token',
         'snap_redirect_url',
         'va_number',
@@ -46,6 +50,8 @@ class Payment extends Model
         return [
             'amount' => 'float',
             'paid_at' => 'datetime',
+            'refunded_at' => 'datetime',
+            'gateway_fee' => 'float',
         ];
     }
 

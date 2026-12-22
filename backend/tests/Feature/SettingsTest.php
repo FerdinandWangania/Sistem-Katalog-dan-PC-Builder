@@ -235,6 +235,44 @@ class SettingsTest extends TestCase
             ->assertJsonPath('data.ppn', 107_142.86);
     }
 
+    public function test_superadmin_can_update_tax_and_gateway_fee_settings(): void
+    {
+        $this->withHeader('Authorization', 'Bearer '.$this->superadminToken)
+            ->putJson('/api/admin/settings', [
+                'pph_rate' => 22,
+                'gateway_fee_bank_transfer' => 3_500,
+                'gateway_fee_qris_percent' => 0.8,
+                'gateway_fee_credit_card_percent' => 3,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.pph_rate', 22)
+            ->assertJsonPath('data.gateway_fee_bank_transfer', 3_500)
+            ->assertJsonPath('data.gateway_fee_qris_percent', 0.8)
+            ->assertJsonPath('data.gateway_fee_credit_card_percent', 3);
+
+        $this->getJson('/api/settings')
+            ->assertOk()
+            ->assertJsonMissingPath('data.pph_rate')
+            ->assertJsonMissingPath('data.gateway_fee_bank_transfer')
+            ->assertJsonMissingPath('data.gateway_fee_qris_percent')
+            ->assertJsonMissingPath('data.gateway_fee_credit_card_percent');
+
+        $this->withHeader('Authorization', 'Bearer '.$this->superadminToken)
+            ->putJson('/api/admin/settings', [
+                'pph_rate' => 51,
+                'gateway_fee_bank_transfer' => -1,
+                'gateway_fee_qris_percent' => 11,
+                'gateway_fee_credit_card_percent' => 11,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'pph_rate',
+                'gateway_fee_bank_transfer',
+                'gateway_fee_qris_percent',
+                'gateway_fee_credit_card_percent',
+            ]);
+    }
+
     private function makeUser(string $name, string $role): User
     {
         $user = User::create([

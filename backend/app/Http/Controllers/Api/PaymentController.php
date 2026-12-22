@@ -348,6 +348,10 @@ class PaymentController extends Controller
             $paymentUpdates['paid_at'] = $payment->paid_at ?? now();
         }
 
+        if ($reconciledStatus === 'refunded' && $payment->refunded_at === null) {
+            $paymentUpdates['refunded_at'] = now();
+        }
+
         if (in_array($payment->status, ['paid', 'refunded'], true) && in_array($reconciledStatus, ['pending', 'failed', 'expired'], true)) {
             return response()->json([
                 'status' => 'ignored',

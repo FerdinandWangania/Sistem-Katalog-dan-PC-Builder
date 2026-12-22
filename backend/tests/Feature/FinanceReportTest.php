@@ -260,11 +260,15 @@ class FinanceReportTest extends TestCase
             'profit-loss' => "from={$this->period}&to={$this->period}",
             'tax' => "from={$this->period}&to={$this->period}",
             'margin' => "group_by=category&from={$this->period}&to={$this->period}",
+            'cash-flow' => "from={$this->period}&to={$this->period}",
+            'reconciliation' => "from={$this->period}&to={$this->period}",
         ];
         $titles = [
             'profit-loss' => 'LAPORAN LABA RUGI',
             'tax' => 'LAPORAN PPN KELUARAN',
             'margin' => 'LAPORAN MARGIN',
+            'cash-flow' => 'LAPORAN ARUS KAS',
+            'reconciliation' => 'LAPORAN REKONSILIASI PEMBAYARAN',
         ];
 
         foreach ($queries as $kind => $query) {
@@ -303,6 +307,49 @@ class FinanceReportTest extends TestCase
             $this->assertStringNotContainsString('Jakarta', $sheet);
             $this->assertStringContainsString('Dibuat oleh,', $sheet);
             $this->assertStringContainsString('Dokumen ini dihasilkan otomatis oleh BuildWise PC Store.', $sheet);
+        }
+    }
+
+    public function test_all_reports_can_be_exported_as_pdf(): void
+    {
+        $queries = [
+            'profit-loss' => "from={$this->period}&to={$this->period}",
+            'tax' => "from={$this->period}&to={$this->period}",
+            'margin' => "group_by=category&from={$this->period}&to={$this->period}",
+            'cash-flow' => "from={$this->period}&to={$this->period}",
+            'reconciliation' => "from={$this->period}&to={$this->period}",
+        ];
+        $titles = [
+            'profit-loss' => 'LAPORAN LABA RUGI',
+            'tax' => 'LAPORAN PPN KELUARAN',
+            'margin' => 'LAPORAN MARGIN',
+            'cash-flow' => 'LAPORAN ARUS KAS',
+            'reconciliation' => 'LAPORAN REKONSILIASI PEMBAYARAN',
+        ];
+
+        foreach ($queries as $kind => $query) {
+            $response = $this->withHeader('Authorization', 'Bearer '.$this->token)
+                ->get("/api/admin/finance/{$kind}?{$query}&format=pdf")
+                ->assertOk();
+
+            $this->assertStringContainsString('application/pdf', (string) $response->headers->get('content-type'));
+            $this->assertStringContainsString('.pdf', (string) $response->headers->get('content-disposition'));
+
+            $content = $response->streamedContent();
+
+            $this->assertStringStartsWith('%PDF-1.4', $content);
+            $this->assertStringContainsString($titles[$kind], $content);
+            $this->assertStringContainsString('BuildWise PC Store', $content);
+            $this->assertStringContainsString('Bali, Indonesia', $content);
+            $this->assertStringContainsString('0361-1234567', $content);
+            $this->assertStringContainsString('Dicetak oleh: Finance Test', $content);
+            $this->assertStringContainsString('WITA', $content);
+            $this->assertStringContainsString('Dibuat oleh,', $content);
+            $this->assertStringContainsString('Staff Keuangan', $content);
+            $this->assertStringContainsString('Dokumen ini dihasilkan otomatis oleh BuildWise PC Store.', $content);
+            $this->assertStringContainsString('/Subtype /Image', $content);
+            $this->assertStringContainsString('/SMask', $content);
+            $this->assertStringContainsString('Halaman 1 dari', $content);
         }
     }
 
