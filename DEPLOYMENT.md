@@ -38,8 +38,11 @@ Catatan deployment aktif:
 - `APP_DEBUG=false`, `LOG_CHANNEL=stderr`, `MAIL_MAILER=log`, `FRONTEND_URL` sudah ke domain
   Vercel. Kode OTP registrasi baru hanya terlihat di log Railway
   (`railway logs --service backend --deployment`) sampai SMTP diisi.
-- `MIDTRANS_*` masih kosong (gateway nonaktif). Isi key sandbox di Variables Railway lalu
-  redeploy untuk mengaktifkan pembayaran.
+- `MIDTRANS_*` sudah diisi untuk sandbox (`MIDTRANS_IS_PRODUCTION=false`, `MIDTRANS_FINISH_URL`
+  ke domain Vercel); `GET /api/payments/config` mengembalikan `gateway.enabled=true`.
+  Pastikan `MIDTRANS_CLIENT_KEY` diambil dari environment **Sandbox** (berawalan
+  `SB-Mid-client-`) dan Notification URL di dashboard Midtrans mengarah ke
+  `https://backend-production-be346a41.up.railway.app/api/payments/callback`.
 - Env frontend: `VITE_API_BASE_URL=https://backend-production-be346a41.up.railway.app/api`,
   `VITE_USE_MOCK=false`.
 
