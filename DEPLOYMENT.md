@@ -16,6 +16,33 @@ Arsitektur produksi:
 > **PHP 8.4 wajib.** `composer.lock` mengunci Laravel 13.33 + Symfony 8.1 yang mensyaratkan
 > PHP ≥ 8.4.1, jadi `backend/Dockerfile` memakai `php:8.4-cli-bookworm`, bukan 8.3.
 
+## Status deployment aktif
+
+| Resource | Lokasi |
+| --- | --- |
+| Frontend | <https://buildwise-beige.vercel.app> (Vercel project `buildwise`, Root Directory `frontend`) |
+| Backend API | <https://backend-production-be346a41.up.railway.app> (Railway project `buildwise`, service `backend`) |
+| Database | Service `MongoDB` di project Railway yang sama (`mongodb.railway.internal`, volume `/data/db`) |
+| Volume upload | `backend-volume` → `/app/storage` |
+| Seed | 7 user, 45 kategori, 3802 produk, 234 brand, package, 3 promosi, 2 kode promo |
+
+Catatan deployment aktif:
+
+- Backend di-deploy dari mesin lokal dengan `railway up` (bukan auto-deploy GitHub).
+  Frontend di-deploy dengan `npx vercel --prod`. Untuk auto-deploy saat push, hubungkan
+  GitHub di dashboard Vercel (Login Connections) dan di service Railway.
+- Volume MongoDB plan trial hanya 500 MB dan MongoDB 8 menolak index build bila sisa
+  disk < 500 MB. Start command service MongoDB sudah ditambah
+  `--setParameter indexBuildMinAvailableDiskSpaceMB=10` sehingga migrasi jalan. Ini hanya
+  cukup untuk data demo; pindah ke MongoDB Atlas M0 bila data membesar.
+- `APP_DEBUG=false`, `LOG_CHANNEL=stderr`, `MAIL_MAILER=log`, `FRONTEND_URL` sudah ke domain
+  Vercel. Kode OTP registrasi baru hanya terlihat di log Railway
+  (`railway logs --service backend --deployment`) sampai SMTP diisi.
+- `MIDTRANS_*` masih kosong (gateway nonaktif). Isi key sandbox di Variables Railway lalu
+  redeploy untuk mengaktifkan pembayaran.
+- Env frontend: `VITE_API_BASE_URL=https://backend-production-be346a41.up.railway.app/api`,
+  `VITE_USE_MOCK=false`.
+
 ---
 
 ## 1. MongoDB Atlas
@@ -189,7 +216,7 @@ npx vercel --prod
 | Deploy gagal: `APP_KEY belum di-set` | Isi `APP_KEY` di Variables Railway. |
 | 500 di semua endpoint | Cek log Railway. Biasanya `MONGODB_URI` salah atau IP Atlas belum di-allow. |
 | `Authentication failed` MongoDB | Password salah atau karakter khusus belum di-URL-encode. |
-| `migrate` gagal: `available disk space ... less than required minimum of 524288000` | Volume MongoDB Railway trial dibatasi 500 MB; MongoDB menolak index build. Pakai MongoDB Atlas M0 (gratis) dan set `MONGODB_URI` ke Atlas, atau upgrade ke Hobby lalu resize volume ke ≥ 5 GB. |
+| `migrate` gagal: `available disk space ... less than required minimum of 524288000` | Volume MongoDB Railway trial dibatasi 500 MB; MongoDB menolak index build. Pakai MongoDB Atlas M0 (gratis) dan set `MONGODB_URI` ke Atlas, atau upgrade ke Hobby lalu resize volume ke ≥ 5 GB. Workaround plan trial: tambahkan `--setParameter indexBuildMinAvailableDiskSpaceMB=10` di start command service MongoDB (sudah dipakai deployment aktif). |
 | Data kosong setelah migrate | Jalankan seeder: `railway run php artisan db:seed --force` dari folder `backend`. |
 | `could not find driver mongodb` | Image dibangun bukan dari `backend/Dockerfile`. Set Root Directory ke `backend`. |
 | Gambar upload 404 setelah redeploy | Volume `/app/storage` belum dipasang atau `APP_URL` salah. |
