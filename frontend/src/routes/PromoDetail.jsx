@@ -9,7 +9,7 @@ import { btnClasses } from '../components/Button.jsx';
 
 function formatDate(value) {
   if (!value) return '';
-  return new Date(value).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+  return new Date(value).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Asia/Makassar' });
 }
 
 export default function PromoDetail() {

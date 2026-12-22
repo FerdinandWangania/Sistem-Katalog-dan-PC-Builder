@@ -120,12 +120,12 @@ export function entityId(entity) {
 
 export function formatDate(value) {
   if (!value) return '—';
-  return new Date(value).toLocaleDateString('id-ID', { dateStyle: 'medium' });
+  return new Date(value).toLocaleDateString('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Makassar' });
 }
 
 export function formatDateTime(value) {
   if (!value) return '—';
-  return new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' });
 }
 
 // ---------- Laporan keuangan (FR-023 / FE-18) ----------
@@ -142,13 +142,37 @@ export function getMarginReport(params) {
   return api.get('/admin/finance/margin', { query: params });
 }
 
-export function downloadFinanceReport(kind, params) {
+export function downloadFinanceReport(kind, params, format = 'csv') {
   const path = kind === 'profit-loss'
     ? '/admin/finance/profit-loss'
     : kind === 'tax'
       ? '/admin/finance/tax'
       : '/admin/finance/margin';
-  return api.download(path, { query: { ...params, format: 'csv' } });
+  return api.download(path, { query: { ...params, format } });
+}
+
+export function listOperatingExpenses(params) {
+  return api.get('/admin/finance/expenses', { query: params });
+}
+
+export function createOperatingExpense(payload) {
+  return api.post('/admin/finance/expenses', { body: payload });
+}
+
+export function updateOperatingExpense(id, payload) {
+  return api.put(`/admin/finance/expenses/${id}`, { body: payload });
+}
+
+export function deleteOperatingExpense(id) {
+  return api.delete(`/admin/finance/expenses/${id}`);
+}
+
+export function listPurchases(params) {
+  return api.get('/admin/finance/purchases', { query: params });
+}
+
+export function createPurchase(payload) {
+  return api.post('/admin/finance/purchases', { body: payload });
 }
 
 // ---------- Promosi (FR-015 / FE-17) ----------

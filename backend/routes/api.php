@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\FinanceController;
+use App\Http\Controllers\Api\OperatingExpenseController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PCBuilderController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Api\PrebuiltPackageController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\PromoCodeController;
 use App\Http\Controllers\Api\PromotionController;
+use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\StatsController;
@@ -146,6 +148,12 @@ Route::get('/admin/payment-logs/{id}', [PaymentController::class, 'logDetail'])-
 Route::get('/admin/finance/profit-loss', [FinanceController::class, 'profitLoss'])->middleware(['auth.token', 'finance']);
 Route::get('/admin/finance/tax', [FinanceController::class, 'tax'])->middleware(['auth.token', 'finance']);
 Route::get('/admin/finance/margin', [FinanceController::class, 'margin'])->middleware(['auth.token', 'finance']);
+Route::get('/admin/finance/expenses', [OperatingExpenseController::class, 'index'])->middleware(['auth.token', 'finance']);
+Route::post('/admin/finance/expenses', [OperatingExpenseController::class, 'store'])->middleware(['auth.token', 'finance']);
+Route::put('/admin/finance/expenses/{id}', [OperatingExpenseController::class, 'update'])->middleware(['auth.token', 'finance']);
+Route::delete('/admin/finance/expenses/{id}', [OperatingExpenseController::class, 'destroy'])->middleware(['auth.token', 'finance']);
+Route::get('/admin/finance/purchases', [PurchaseController::class, 'index'])->middleware(['auth.token', 'finance']);
+Route::post('/admin/finance/purchases', [PurchaseController::class, 'store'])->middleware(['auth.token', 'finance']);
 
 // Shopping Cart (user_id wajib milik token; guest pakai session_id)
 Route::get('/cart', [CartController::class, 'show'])->middleware('owner');

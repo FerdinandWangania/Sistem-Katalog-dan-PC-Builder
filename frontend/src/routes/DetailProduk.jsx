@@ -618,7 +618,7 @@ function DetailInner() {
                             <strong className="block text-[0.9rem] text-ink">{review.user_name || 'Pengguna'}</strong>
                             <span className="text-[0.72rem] text-muted">
                               {review.created_at
-                                ? new Date(review.created_at).toLocaleDateString('id-ID', { dateStyle: 'medium' })
+                                ? new Date(review.created_at).toLocaleDateString('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Makassar' })
                                 : ''}
                             </span>
                           </div>

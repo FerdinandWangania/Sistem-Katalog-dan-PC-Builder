@@ -12,7 +12,7 @@ function idOf(promo) {
 
 function periodOf(promo) {
   if (!promo?.start_date || !promo?.end_date) return 'Selama persediaan';
-  const format = (value) => new Date(value).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  const format = (value) => new Date(value).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Makassar' });
   return `${format(promo.start_date)} – ${format(promo.end_date)}`;
 }
 

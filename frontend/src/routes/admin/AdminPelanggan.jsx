@@ -13,7 +13,7 @@ import { listCustomers, logoutAdmin } from '@/lib/admin.js';
 
 function formatDate(value) {
   if (!value) return '—';
-  return new Date(value).toLocaleDateString('id-ID', { dateStyle: 'medium' });
+  return new Date(value).toLocaleDateString('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Makassar' });
 }
 
 export default function AdminPelanggan() {

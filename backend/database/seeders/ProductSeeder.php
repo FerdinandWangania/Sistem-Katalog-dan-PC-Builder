@@ -91,7 +91,7 @@ class ProductSeeder extends Seeder
                     'sku' => $product['sku'] !== '' ? $product['sku'] : null,
                     'price' => (float) $product['price'],
                     'discount_price' => 0.0,
-                    'hpp' => null,
+                    'hpp' => ProductHppSeeder::calculateHpp((float) $product['price']),
                     'stock' => (int) ($product['stock'] ?? 10),
                     'image' => self::IMAGE_BY_CATEGORY[$category] ?? self::FALLBACK_IMAGE,
                     'badge' => null,

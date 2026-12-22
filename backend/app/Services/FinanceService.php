@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\OperatingExpense;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
@@ -25,6 +26,10 @@ class FinanceService
     public function profitLoss(Carbon $from, Carbon $to): array
     {
         $orderIds = $this->paidOrderIds($from, $to);
+        $expenses = OperatingExpense::where('expense_date', '>=', $from)
+            ->where('expense_date', '<=', $to)
+            ->get(['amount']);
+        $operatingExpenses = round((float) $expenses->sum('amount'), 2);
 
         $base = [
             'period' => $this->period($from, $to),
@@ -36,6 +41,10 @@ class FinanceService
             'cogs' => 0.0,
             'profit' => 0.0,
             'profit_margin_percent' => 0.0,
+            'operating_expenses' => $operatingExpenses,
+            'operating_expenses_count' => $expenses->count(),
+            'net_profit' => round(-$operatingExpenses, 2),
+            'net_profit_margin_percent' => 0.0,
             'missing_hpp_lines' => 0,
         ];
 
@@ -72,6 +81,7 @@ class FinanceService
         }
 
         $profit = $net - $cogs;
+        $netProfit = $profit - $operatingExpenses;
 
         return array_merge($base, [
             'orders_count' => Order::whereIn('_id', $orderIds)->count(),
@@ -82,6 +92,8 @@ class FinanceService
             'cogs' => round($cogs, 2),
             'profit' => round($profit, 2),
             'profit_margin_percent' => $net > 0 ? round($profit / $net * 100, 2) : 0.0,
+            'net_profit' => round($netProfit, 2),
+            'net_profit_margin_percent' => $net > 0 ? round($netProfit / $net * 100, 2) : 0.0,
             'missing_hpp_lines' => $missingHpp,
         ]);
     }

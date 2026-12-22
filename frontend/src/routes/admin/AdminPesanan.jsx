@@ -46,7 +46,7 @@ const NEXT_ITEMS = ['processing', 'shipped', 'delivered', 'cancelled'].map((valu
 
 function formatDate(value) {
   if (!value) return '—';
-  return new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' });
 }
 
 function StatusBadge({ status }) {

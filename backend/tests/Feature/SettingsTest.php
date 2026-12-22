@@ -87,6 +87,8 @@ class SettingsTest extends TestCase
             ->assertJsonPath('data.qris_max_amount', 10_000_000)
             ->assertJsonPath('data.credit_card_service_fee_percent', 2.9)
             ->assertJsonPath('data.store_name', 'BuildWise PC Store')
+            ->assertJsonPath('data.store_address', 'Bali, Indonesia')
+            ->assertJsonPath('data.store_phone', '0361-1234567')
             ->assertJsonMissingPath('data.ppn_rate')
             ->assertJsonMissingPath('data.payment_ttl_hours');
     }

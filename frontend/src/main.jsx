@@ -20,6 +20,7 @@ import PaketDetail from './routes/PaketDetail.jsx';
 import AdminPesanan from './routes/admin/AdminPesanan.jsx';
 import AdminPelanggan from './routes/admin/AdminPelanggan.jsx';
 import AdminKeuangan from './routes/admin/AdminKeuangan.jsx';
+import AdminPembelian from './routes/admin/AdminPembelian.jsx';
 import AdminPromo from './routes/admin/AdminPromo.jsx';
 import AdminPromoKode from './routes/admin/AdminPromoKode.jsx';
 import AdminAkun from './routes/admin/AdminAkun.jsx';
@@ -78,6 +79,7 @@ const router = createBrowserRouter([
   { path: '/admin/brand', element: <AdminBrand /> },
   { path: '/admin/pembayaran', element: <AdminPembayaran /> },
   { path: '/admin/keuangan', element: <AdminKeuangan /> },
+  { path: '/admin/pembelian', element: <AdminPembelian /> },
   { path: '/admin/akun', element: <AdminAkun /> },
   { path: '/admin/pengaturan', element: <AdminPengaturan /> },
   { path: '/ui-preview', element: <UiPreview /> },

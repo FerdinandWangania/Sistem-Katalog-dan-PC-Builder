@@ -30,8 +30,8 @@ class StoreSettingsService
             'ppn_rate' => (float) config('finance.ppn_rate', 11),
             'store_name' => 'BuildWise PC Store',
             'store_email' => 'halo@buildwise.id',
-            'store_phone' => '021-12345678',
-            'store_address' => 'Jakarta, Indonesia',
+            'store_phone' => '0361-1234567',
+            'store_address' => 'Bali, Indonesia',
         ];
     }
 

@@ -10,7 +10,7 @@ export const DEFAULT_STORE_SETTINGS = {
   credit_card_service_fee_percent: 2.9,
   store_name: 'BuildWise PC Store',
   store_email: 'halo@buildwise.id',
-  store_phone: '021-12345678',
+  store_phone: '0361-1234567',
   store_address: 'Bali, Indonesia',
 };
 

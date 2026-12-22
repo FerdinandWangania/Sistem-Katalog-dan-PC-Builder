@@ -11,6 +11,7 @@ import {
   ReceiptText,
   Settings,
   ShieldCheck,
+  ShoppingCart,
   Star,
   Tag,
   Tags,
@@ -37,6 +38,7 @@ const NAV = [
   { to: '/admin/brand', label: 'Brand', icon: Tags, roles: ['admin', 'superadmin'] },
   { to: '/admin/pembayaran', label: 'Riwayat Transaksi', icon: CreditCard, roles: ['admin', 'superadmin', 'keuangan'] },
   { to: '/admin/keuangan', label: 'Keuangan', icon: Wallet, roles: ['keuangan', 'superadmin'] },
+  { to: '/admin/pembelian', label: 'Pembelian', icon: ShoppingCart, roles: ['keuangan', 'superadmin'] },
   { to: '/admin/akun', label: 'Manajemen Akun', icon: ShieldCheck, roles: ['superadmin'] },
   { to: '/admin/pengaturan', label: 'Pengaturan', icon: Settings, roles: ['admin', 'superadmin', 'keuangan'] },
 ];
