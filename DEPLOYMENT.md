@@ -122,7 +122,7 @@ Laravel menjadwalkan `orders:expire` tiap menit (`backend/routes/console.php`). 
 
 - **Midtrans (sandbox)**: isi `MIDTRANS_SERVER_KEY` & `MIDTRANS_CLIENT_KEY` sandbox. Di dashboard Midtrans, set Payment Notification URL ke `https://<domain-backend>/api/payments/callback`. `PAYMENT_STATUS_SYNC_ENABLED=true` tetap menjadi jaring pengaman.
 - **Google Login** (opsional): di Google Cloud Console -> OAuth Client (Web), tambahkan `https://<domain-vercel>` ke Authorized JavaScript origins. Isi `VITE_GOOGLE_CLIENT_ID` (frontend) dan `GOOGLE_CLIENT_ID` (backend) dengan nilai yang sama.
-- **Email OTP/reset password**: default `MAIL_MAILER=log` hanya menulis ke log container. Untuk produksi gunakan SMTP (lihat contoh di `backend/.env.production.example`).
+- **Email OTP/reset password**: default `MAIL_MAILER=log` hanya menulis ke log container. Untuk produksi gunakan SMTP (lihat contoh di `backend/.env.production.example`). Jika host memblokir port SMTP keluar 25/465/587 (mis. Railway), pakai mailer `gmail_api` (Gmail API OAuth2 lewat HTTPS 443; isi `GMAIL_OAUTH_CLIENT_ID`, `GMAIL_OAUTH_CLIENT_SECRET`, `GMAIL_OAUTH_REFRESH_TOKEN`, scope `gmail.send`) atau relay SMTP yang mendukung port 443 (mis. SMTP2GO: `mail.smtp2go.com:443`, `MAIL_SCHEME=smtps`).
 - **CORS**: `backend/config/cors.php` sudah `allowed_origins => ['*']` dan auth memakai Bearer token (tanpa cookie), jadi frontend Vercel ke backend Railway/Render aman.
 
 ---
