@@ -20,7 +20,18 @@ File konfigurasi yang sudah disiapkan:
 - `render.yaml` - Blueprint Render untuk web service backend.
 - `backend/.env.production.example` - daftar environment variable produksi.
 
-Tidak ada deploy yang dijalankan dari panduan ini.
+## Status deployment aktif
+
+| Bagian | Lokasi / konfigurasi |
+| --- | --- |
+| Frontend | <https://buildwise-beige.vercel.app> — Vercel project `buildwise`, Root Directory `frontend`, Production Branch `main`, GitHub terhubung (auto-deploy saat push ke `main`) |
+| Backend | <https://backend-production-be346a41.up.railway.app> — Railway project `buildwise`, service `backend`, source GitHub `main`, Root Directory `backend`, auto-deploy aktif |
+| Volume upload | `backend-volume` di Railway, mount `/var/www/html/storage`, `FILESYSTEM_DISK=public` |
+| Database | Service `MongoDB` di project Railway yang sama (`/data/db`), parameter `indexBuildMinAvailableDiskSpaceMB=10` untuk plan trial 500 MB |
+| Email OTP | Mailer `gmail_api` (Gmail API OAuth2 via HTTPS 443) karena Railway memblokir port SMTP keluar; refresh token OAuth app masih berstatus Testing (berlaku 7 hari) |
+| Pembayaran | Midtrans sandbox aktif (`MIDTRANS_IS_PRODUCTION=false`) |
+
+Catatan: image `php:8.4-apache` di Railway dapat memuat MPM ganda saat runtime; `backend/docker-entrypoint.sh` sudah menonaktifkan `mpm_event`/`mpm_worker` dan mengaktifkan `mpm_prefork` sebelum Apache start. Push/merge ke branch `main` otomatis men-deploy frontend (Vercel) dan backend (Railway).
 
 ---
 
