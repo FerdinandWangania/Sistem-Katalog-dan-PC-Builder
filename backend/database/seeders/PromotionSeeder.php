@@ -14,7 +14,7 @@ class PromotionSeeder extends Seeder
         $promos = [
             [
                 'title' => 'Promo Harbolnas ASUS',
-                'banner_image' => '/banners/promo-nvidia.svg',
+                'banner_image' => '/banners/promo-harbolnas-asus.svg',
                 'click_target_type' => 'brand',
                 'click_target_value' => 'ASUS',
                 'brands' => ['ASUS'],
@@ -28,7 +28,7 @@ class PromotionSeeder extends Seeder
             ],
             [
                 'title' => 'Diskon Akhir Tahun MSI & Corsair',
-                'banner_image' => '/banners/promo-intel-corsair.svg',
+                'banner_image' => '/banners/promo-diskon-akhir-tahun-msi-corsair.svg',
                 'click_target_type' => 'brand',
                 'click_target_value' => 'Intel',
                 'brands' => ['Intel', 'Corsair'],
@@ -42,7 +42,7 @@ class PromotionSeeder extends Seeder
             ],
             [
                 'title' => 'Flash Sale Samsung SSD',
-                'banner_image' => '/banners/promo-flash-ssd.svg',
+                'banner_image' => '/banners/promo-flash-sale-samsung-ssd.svg',
                 'click_target_type' => 'category',
                 'click_target_value' => 'ssd',
                 'brands' => ['Samsung'],
