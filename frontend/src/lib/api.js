@@ -72,13 +72,13 @@ export async function request(method, path, { query, body } = {}) {
  * Unduh respons biner (mis. CSV laporan keuangan) beserta nama file dari
  * header Content-Disposition. Token tetap dikirim via Bearer.
  */
-export async function download(path, { query } = {}) {
+export async function download(path, { query, fallbackName = 'unduhan.csv' } = {}) {
   const res = await fetch(buildUrl(path, query), { headers: authHeaders() });
   if (!res.ok) throw new ApiError(res.status, await parseBody(res));
 
   const disposition = res.headers.get('Content-Disposition') || '';
   const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
-  const filename = match ? decodeURIComponent(match[1]) : 'unduhan.csv';
+  const filename = match ? decodeURIComponent(match[1]) : fallbackName;
 
   return { blob: await res.blob(), filename };
 }

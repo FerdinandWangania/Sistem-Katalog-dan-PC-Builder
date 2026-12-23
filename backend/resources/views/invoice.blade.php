@@ -15,6 +15,7 @@
     .top { display: table; width: 100%; margin-bottom: 28px; }
     .brand { display: table-cell; vertical-align: top; }
     .brand .store { font-size: 22px; font-weight: 800; color: #1a1a2e; letter-spacing: 0.5px; }
+    .brand .logo { display: block; width: 174px; height: 36px; }
     .brand .tagline { font-size: 10px; color: #6b7280; margin-top: 2px; }
     .title { display: table-cell; text-align: right; vertical-align: top; }
     .title h1 { font-size: 30px; font-weight: 800; color: #7c4ff0; margin: 0; letter-spacing: 2px; }
@@ -67,7 +68,11 @@
 
 <div class="top">
     <div class="brand">
-        <div class="store">{{ $store['store_name'] ?? 'BuildWise PC Store' }}</div>
+        @if (!empty($logo))
+            <img src="{{ $logo }}" alt="BuildWise" class="logo">
+        @else
+            <div class="store">{{ $store['store_name'] ?? 'BuildWise PC Store' }}</div>
+        @endif
         <div class="tagline">Sistem Katalog &amp; PC Builder</div>
     </div>
     <div class="title">

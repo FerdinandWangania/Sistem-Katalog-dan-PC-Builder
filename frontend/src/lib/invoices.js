@@ -3,9 +3,11 @@ import { api } from './api.js';
 import { checkoutIdentity } from './orders.js';
 
 /** Unduh invoice PDF pesanan ke perangkat pengguna. */
-export async function downloadInvoice(orderId) {
+export async function downloadInvoice(orderId, orderNumber = null) {
+  const fallbackName = `Invoice-${orderNumber || orderId}.pdf`;
   const { blob, filename } = await api.download(`/orders/${orderId}/invoice`, {
     query: checkoutIdentity(),
+    fallbackName,
   });
 
   const url = URL.createObjectURL(blob);

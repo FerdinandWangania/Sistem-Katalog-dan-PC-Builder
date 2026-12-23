@@ -263,7 +263,7 @@ function PesananDetailInner() {
     if (invoiceBusy) return;
     setInvoiceBusy(true);
     try {
-      await downloadInvoice(idOf(order));
+      await downloadInvoice(idOf(order), order?.order_number);
     } catch (e) {
       toast.error(e.message || 'Gagal mengunduh invoice.');
     } finally {

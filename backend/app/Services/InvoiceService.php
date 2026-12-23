@@ -104,6 +104,7 @@ class InvoiceService
             'order' => $order,
             'payment' => $payment,
             'signature' => $this->signatureDataUri(),
+            'logo' => $this->logoDataUri(),
         ])->render();
 
         $options = new Options;
@@ -119,6 +120,27 @@ class InvoiceService
         Storage::disk('local')->put($path, $dompdf->output());
 
         return $path;
+    }
+
+    /**
+     * Logo BuildWise sebagai data URI (SVG base64) untuk header invoice.
+     * Null bila file tidak tersedia.
+     */
+    private function logoDataUri(): ?string
+    {
+        $path = resource_path('images/logo-buildwise.svg');
+
+        if (! is_file($path)) {
+            return null;
+        }
+
+        $contents = file_get_contents($path);
+
+        if ($contents === false) {
+            return null;
+        }
+
+        return 'data:image/svg+xml;base64,'.base64_encode($contents);
     }
 
     /**
