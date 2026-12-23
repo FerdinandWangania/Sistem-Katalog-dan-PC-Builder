@@ -9,7 +9,7 @@ use App\Services\InvoiceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Invoice pembayaran: unduh PDF & kirim ulang ke email pembeli.
@@ -26,7 +26,7 @@ class InvoiceController extends Controller
      * Unduh file PDF invoice pesanan (pemilik atau admin/keuangan).
      * GET /api/orders/{id}/invoice
      */
-    public function download(Request $request, string $id): BinaryFileResponse|JsonResponse
+    public function download(Request $request, string $id): StreamedResponse|JsonResponse
     {
         $order = $this->findInvoiceable($request, $id);
 
