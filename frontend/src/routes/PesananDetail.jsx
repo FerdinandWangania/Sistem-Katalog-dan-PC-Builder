@@ -9,6 +9,8 @@ import {
   Clock,
   Copy,
   CreditCard,
+  FileDown,
+  Mail,
   Package,
   QrCode,
   RotateCcw,
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 import { cancelOrder, getOrder } from '../lib/orders.js';
 import { getPaymentConfig, loadSnap, requestSnapToken, syncPayment } from '../lib/payments.js';
+import { downloadInvoice, sendInvoiceEmail } from '../lib/invoices.js';
 import { effectivePrice, formatIDR } from '../lib/catalog.js';
 import { Shell } from '../components/Layout.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/States.jsx';
@@ -136,6 +139,8 @@ function PesananDetailInner() {
   const [payFailed, setPayFailed] = useState(false);
   const [payConfig, setPayConfig] = useState(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [invoiceBusy, setInvoiceBusy] = useState(false);
+  const [invoiceSent, setInvoiceSent] = useState(false);
 
   const refresh = async () => {
     try {
@@ -254,6 +259,32 @@ function PesananDetailInner() {
     }
   };
 
+  const handleDownloadInvoice = async () => {
+    if (invoiceBusy) return;
+    setInvoiceBusy(true);
+    try {
+      await downloadInvoice(idOf(order));
+    } catch (e) {
+      toast.error(e.message || 'Gagal mengunduh invoice.');
+    } finally {
+      setInvoiceBusy(false);
+    }
+  };
+
+  const handleSendInvoice = async () => {
+    if (invoiceBusy) return;
+    setInvoiceBusy(true);
+    try {
+      await sendInvoiceEmail(idOf(order));
+      setInvoiceSent(true);
+      toast.success('Invoice dikirim ke email Anda.');
+    } catch (e) {
+      toast.error(e.message || 'Gagal mengirim invoice.');
+    } finally {
+      setInvoiceBusy(false);
+    }
+  };
+
   return (
     <div className="max-w-[1200px] mx-auto px-5 py-6 max-md:px-4 max-md:pb-28">
       <div className="flex items-center gap-2 text-[0.82rem] mb-3">
@@ -339,6 +370,14 @@ function PesananDetailInner() {
                   <CopyValue value={identifier} label="Identifier" />
                 </div>
               </div>
+            </div>
+            <div className="flex gap-2 mt-4 flex-wrap">
+              <button className={btnClasses('secondary', 'sm')} disabled={invoiceBusy} onClick={handleDownloadInvoice}>
+                <FileDown className="w-4 h-4" /> Unduh Invoice
+              </button>
+              <button className={btnClasses('secondary', 'sm')} disabled={invoiceBusy} onClick={handleSendInvoice}>
+                <Mail className="w-4 h-4" /> {invoiceSent ? 'Invoice Terkirim' : 'Kirim Invoice ke Email'}
+              </button>
             </div>
           </section>
 

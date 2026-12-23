@@ -7,11 +7,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PaymentLog;
+use App\Services\InvoiceService;
 use App\Services\OrderStockService;
 use App\Services\SnapService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class PaymentController extends Controller
@@ -365,6 +367,8 @@ class PaymentController extends Controller
             if ($order->status === 'pending') {
                 $order->update(['status' => 'processing']);
             }
+
+            $this->issueInvoice($order);
         } elseif (in_array($reconciledStatus, ['expired', 'failed'], true)) {
             if (! $order->isFinal()) {
                 $order->update(['status' => 'cancelled']);
@@ -482,6 +486,24 @@ class PaymentController extends Controller
                 'payment_attempts' => $payments,
             ],
         ]);
+    }
+
+    /**
+     * Terbitkan invoice + kirim email saat pesanan dinyatakan lunas.
+     * Gagal generate/kirim tidak menggagalkan callback pembayaran.
+     */
+    private function issueInvoice(Order $order): void
+    {
+        try {
+            $service = app(InvoiceService::class);
+            $invoice = $service->ensureFor($order);
+
+            if (! $invoice->sent_at) {
+                $service->send($order, $invoice);
+            }
+        } catch (Throwable $exception) {
+            Log::error('Gagal menerbitkan invoice untuk '.$order->order_number.': '.$exception->getMessage());
+        }
     }
 
     private function snapResponse(Order $order, Payment $payment): JsonResponse

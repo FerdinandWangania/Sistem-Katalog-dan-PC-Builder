@@ -11,14 +11,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         g++ \
         git \
         libcurl4-openssl-dev \
+        libfreetype6-dev \
         libicu-dev \
+        libjpeg62-turbo-dev \
         libonig-dev \
+        libpng-dev \
         libssl-dev \
         libzip-dev \
         make \
         pkg-config \
         unzip \
-    && docker-php-ext-install -j"$(nproc)" bcmath curl intl mbstring zip \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" bcmath curl gd intl mbstring zip \
     && pecl install mongodb \
     && docker-php-ext-enable mongodb \
     && a2enmod rewrite headers \

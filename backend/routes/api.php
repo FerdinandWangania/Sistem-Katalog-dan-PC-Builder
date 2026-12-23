@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\FinanceAuditController;
 use App\Http\Controllers\Api\FinanceController;
+use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\OperatingExpenseController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
@@ -176,6 +177,10 @@ Route::get('/orders/{id}', [OrderController::class, 'show']);
 Route::post('/orders/checkout', [OrderController::class, 'checkout'])->middleware('owner');
 Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel']);
 Route::patch('/orders/{id}/status', [OrderController::class, 'updateStatus'])->middleware(['auth.token', 'admin']);
+
+// Invoice pembayaran (unduh PDF & kirim email; akses dicek di controller)
+Route::get('/orders/{id}/invoice', [InvoiceController::class, 'download']);
+Route::post('/orders/{id}/invoice/send', [InvoiceController::class, 'send']);
 
 // PC Builder Engine (auto-matching, kompatibilitas & wattage)
 Route::post('/builder/validate', [PCBuilderController::class, 'validateBuild']);
